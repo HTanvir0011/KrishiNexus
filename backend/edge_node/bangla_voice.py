@@ -18,8 +18,10 @@ import base64
 import binascii
 import importlib.util
 import io
+import math
 import os
 import re
+import threading
 from pathlib import Path
 from typing import Any, Literal
 from xml.sax.saxutils import escape, quoteattr
@@ -243,6 +245,7 @@ PHONETIC_GUIDE: dict[str, tuple[str, str]] = {
 # ---------------------------------------------------------------------------
 
 _WHISPER: Any = None
+_WHISPER_LOCK = threading.Lock()   # two first requests at once would each load the 238 MB model
 # krishi-whisper-bn-v1 as the Kaggle run exported it: int8 CTranslate2, scored on CPU with beam 5 (docs/training-plan.md 8c).
 WHISPER_DIR = Path(__file__).resolve().parent.parent / "models" / "whisper" / "krishi-whisper-bn-v1-ct2-int8"
 
@@ -291,12 +294,19 @@ def _transcribe_audio(audio_base64: str) -> tuple[str, str, float, float | None]
     global _WHISPER
     from faster_whisper import WhisperModel
 
-    if _WHISPER is None:
-        _WHISPER = WhisperModel(model_name, device="cpu", compute_type="int8")
+    with _WHISPER_LOCK:
+        if _WHISPER is None:
+            _WHISPER = WhisperModel(model_name, device="cpu", compute_type="int8")
     # vad_filter skips non-speech: without it a silent or noisy clip made Whisper generate junk for about 2 minutes.
-    segments, info = _WHISPER.transcribe(_decode_16k_mono(raw), language="bn", beam_size=5, vad_filter=True)
+    # without_timestamps: with timestamp tokens the int8 model looped on a clean 9 s clip ("কেছে কেছে কেছে…", character
+    # error 0.547) and dropped sentences of a long one; without them the same clip read at 0.141, in 4.0 s instead of 6.8 s.
+    found, info = _WHISPER.transcribe(_decode_16k_mono(raw), language="bn", beam_size=5, vad_filter=True,
+                                      without_timestamps=True)
+    segments = list(found)
     text = " ".join(segment.text.strip() for segment in segments)
-    return text, f"faster-whisper:{Path(model_name).name} (int8, CPU)", float(info.language_probability), float(info.duration)
+    # With the language forced, language_probability is always 1; the decoder's mean log-probability says how sure it was.
+    confidence = math.exp(sum(s.avg_logprob for s in segments) / len(segments)) if segments else 0.0
+    return text, f"faster-whisper:{Path(model_name).name} (int8, CPU)", min(1.0, confidence), float(info.duration)
 
 
 def _detect_dialect(text: str, hint: str | None) -> tuple[str, dict[str, int], bool]:

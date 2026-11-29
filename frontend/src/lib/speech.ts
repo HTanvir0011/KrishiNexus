@@ -3,11 +3,13 @@
 import { fetchBanglaSpeech } from "../api/client";
 
 interface RecognitionResultEvent {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  resultIndex: number;
+  results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
 
 interface Recognition {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: RecognitionResultEvent) => void) | null;
@@ -26,7 +28,12 @@ function recognitionCtor(): RecognitionCtor | null {
 
 export const speechRecognitionSupported = () => recognitionCtor() !== null;
 
-export function listenOnce(lang: string, onText: (text: string) => void, onError: (message: string) => void, onEnd: () => void): () => void {
+/**
+ * Listens until the farmer taps stop (or maxMs), not just to the first pause, and reports the words as they come.
+ * The whole question goes to onText once, after the recognizer has delivered its final words.
+ */
+export function listenOnce(lang: string, onText: (text: string) => void, onError: (message: string) => void, onEnd: () => void,
+  onInterim?: (text: string) => void, maxMs = 30_000): () => void {
   const Ctor = recognitionCtor();
   if (!Ctor) {
     onError("This browser has no Web Speech recognition; use a dialect preset instead.");
@@ -35,11 +42,33 @@ export function listenOnce(lang: string, onText: (text: string) => void, onError
   }
   const recognition = new Ctor();
   recognition.lang = lang;
-  recognition.interimResults = false;
+  recognition.continuous = true;
+  recognition.interimResults = true;
   recognition.maxAlternatives = 1;
-  recognition.onresult = (event) => onText(event.results[0]?.[0]?.transcript ?? "");
-  recognition.onerror = (event) => onError(`Speech recognition error: ${event.error}`);
-  recognition.onend = onEnd;
+  let heard = "";
+  let pending = "";
+  recognition.onresult = (event) => {
+    pending = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const words = (result[0]?.transcript ?? "").trim();
+      if (!result.isFinal) pending = `${pending} ${words}`.trim();
+      // Chrome on Android repeats the whole utterance in each final result; elsewhere each result is a new piece.
+      else heard = words.startsWith(heard) ? words : `${heard} ${words}`.trim();
+    }
+    onInterim?.(`${heard} ${pending}`.trim());
+  };
+  // "no-speech" and "aborted" just end the session; the farmer sees the button return to "speak".
+  recognition.onerror = (event) => {
+    if (event.error !== "no-speech" && event.error !== "aborted") onError(`Speech recognition error: ${event.error}`);
+  };
+  const timer = window.setTimeout(() => recognition.stop(), maxMs);
+  recognition.onend = () => {
+    window.clearTimeout(timer);
+    onEnd();
+    const text = `${heard} ${pending}`.trim();
+    if (text) onText(text);
+  };
   recognition.start();
   return () => recognition.stop();
 }

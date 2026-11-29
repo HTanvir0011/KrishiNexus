@@ -50,8 +50,8 @@ class Api {
     return _json(await _send(() => _client.post(_uri(path), headers: _headers(), body: jsonEncode(body ?? const <String, dynamic>{})), timeout));
   }
 
-  /// A POST whose answer is binary (the online Bangla voice, audio/mpeg).
-  static Future<Uint8List> postBytes(String path, Object body, {Duration timeout = const Duration(seconds: 40)}) async =>
+  /// A POST whose answer is binary (the online Bangla voice, audio/mpeg; the node's backup voice can take 72 s).
+  static Future<Uint8List> postBytes(String path, Object body, {Duration timeout = const Duration(seconds: 75)}) async =>
       (await _send(() => _client.post(_uri(path), headers: _headers(), body: jsonEncode(body)), timeout)).bodyBytes;
 
   static Future<http.Response> _send(Future<http.Response> Function() call, Duration timeout) async {

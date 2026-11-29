@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, ApiError, type Crop, type GradeableCrop, type SamplePreset, type VoiceInteractBody } from "../api/client";
 import { CameraDialog, downscalePhoto } from "../components/CameraCapture";
-import { CertificateCard, OpticalGraderCanvas, SCAN_DURATION_MS } from "../components/OpticalGraderCanvas";
+import { CertificateCard, OpticalGraderCanvas, SCAN_DURATION_MS, WarningNote } from "../components/OpticalGraderCanvas";
 import { Badge, Button, Spinner } from "../components/ui";
 import { bnDigits, cn, kg, tk } from "../lib/format";
 import { hasBanglaVoice, listenOnce, recordOnce, speak, speechRecognitionSupported } from "../lib/speech";
@@ -70,6 +70,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   const [heard, setHeard] = useState<string | null>(null);
   const [busy, setBusy] = useState<"voice" | "scan" | "photo" | "join" | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  // The question a follow-up asked about: the farmer's reply completes it, as the phone app does.
+  const clarifyFrom = useRef<string | null>(null);
   const [photoWidthMm, setPhotoWidthMm] = useState(0);
   const photoInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -111,6 +114,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   const runVoice = async (preset: FarmerPreset, spoken?: string, audio?: string) => {
     setSelected(preset);
     setHeard(spoken ?? null);
+    // A reply to "which crop / how much / where?" alone would lose what was said first (the price, the crop).
+    const asked = spoken && clarifyFrom.current ? `${clarifyFrom.current} ${spoken}` : spoken;
+    clarifyFrom.current = null;
     setBusy("voice");
     setJoined(null);
     setNotice(null);
@@ -122,8 +128,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
       : { district: preset.district, upazila: preset.upazila };
     const body: VoiceInteractBody = audio
       ? { audio_base64: audio, ...place }
-      : spoken
-        ? { text: spoken, ...place }
+      : asked
+        ? { text: asked, ...place }
         : { preset_id: preset.id };
     Object.assign(body, { offline_mode: getState().offlineMode, session_id: sessionId, farmer_id: me?.user_id });
     if (grade && grade.crop === preset.crop && scanDone) {
@@ -133,6 +139,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
     try {
       const response = await api.voiceInteract(body);
       if (audio) setHeard(response.data.transcription.raw_transcript);   // what the kiosk's Whisper heard
+      if (response.data.status === "NEEDS_CLARIFICATION") {
+        clarifyFrom.current = asked ?? (audio ? response.data.transcription.raw_transcript : preset.question);
+      }
       setState({ lastVoice: response.data, backendLive: response.live });
       const plan = response.data.orchestration?.state;
       if (plan?.syndicate_bypass_plan?.pool) setState({ focusPoolId: plan.syndicate_bypass_plan.pool.pool_id });
@@ -160,7 +169,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
     const warn = (message: string) => pushAlert("warn", "Microphone", message);
     // Offline, or without Web Speech (which streams audio to a cloud service), the kiosk transcribes with its own Whisper.
     // A node without Whisper (the hosted demo) falls back to the browser's speech service, or to typing.
-    const kioskWhisper = getState().health?.speechToText ?? true;
+    const kioskWhisper = getState().health?.speechToText ?? false;   // unknown until /health answers: don't assume it
     const webSpeech = speechRecognitionSupported();
     if (!kioskWhisper && !webSpeech) {
       warn("This server has no speech model and this browser has no speech recognition. Type your question instead.");
@@ -170,18 +179,20 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
     setListening(true);
     stopListening.current = (offline || !webSpeech) && kioskWhisper
       ? recordOnce((audio) => void runVoice(selected, undefined, audio), warn, () => setListening(false))
-      : listenOnce("bn-BD", (text) => text && void runVoice(selected, text), warn, () => setListening(false));
+      : listenOnce("bn-BD", (text) => void runVoice(selected, text), warn, () => setListening(false), (words) => setHeard(words));
   };
 
   const scan = async () => {
     setBusy("scan");
     setScanDone(false);
+    setPhotoError(null);
     try {
       const response = await api.gradeCrop(scanCrop, scanQuality, me?.district || selected.district, me?.user_id);
       setState({ lastGrade: response.data });
       setScanStartedAt(performance.now());
       window.setTimeout(() => setScanDone(true), SCAN_DURATION_MS);
     } catch (error) {
+      setState({ lastGrade: null });
       pushAlert("danger", "Scan failed", error instanceof ApiError ? error.message : String(error));
     } finally {
       setBusy(null);
@@ -191,6 +202,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   const gradePhoto = async (file: Blob) => {
     setBusy("photo");
     setScanDone(false);
+    setPhotoError(null);
     try {
       // Upright and at most 1600 px as JPEG; a format this browser cannot draw (HEIC on Chrome) goes as it is.
       const photoFile = await downscalePhoto(file).catch(() => file);
@@ -209,7 +221,15 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
       setScanStartedAt(null);
       setScanDone(true);
     } catch (error) {
-      pushAlert("danger", "Photo not graded", error instanceof ApiError ? error.message : String(error));
+      const message = error instanceof ApiError ? error.message : String(error);
+      // The previous photo's boxes and grade would read as this photo's result, so clear them.
+      setPhoto((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return null;
+      });
+      setState({ lastGrade: null });
+      setPhotoError(message);
+      pushAlert("danger", "Photo not graded", message);
     } finally {
       setBusy(null);
     }
@@ -348,6 +368,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               {SCAN_CROPS.map((crop) => <option key={crop}>{crop}</option>)}
             </select>
             <OpticalGraderCanvas result={grade} crop={grade?.crop ?? scanCrop} scanStartedAt={scanStartedAt} photo={photo} />
+            {photoError && <WarningNote text={`ছবিটি গ্রেড হয়নি · Photo not graded: ${photoError}`} />}
             {/* Each control sits above the button it feeds: lot quality for the sample scan, scene width for a photo */}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <select value={scanQuality} onChange={(e) => setScanQuality(e.target.value as SamplePreset)} aria-label="Sample lot"
@@ -391,8 +412,18 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             {grade && scanDone && <div className="mt-2"><CertificateCard result={grade} /></div>}
           </section>
 
-          {result?.status === "NEEDS_CLARIFICATION" && (
-            <p lang="bn" className="voice m-0 rounded-xl bg-amber-100/70 p-3 text-[16px] text-amber-900 ring-1 ring-inset ring-amber-600/25">{result.follow_up_question_bn}</p>
+          {result?.status === "NEEDS_CLARIFICATION" && busy !== "voice" && (
+            <div className="rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
+              <p lang="bn" className="voice m-0 text-[16px] text-amber-900">{result.follow_up_question_bn}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button variant="ghost" className="min-h-10" onClick={() => void listen("bn-BD")}>
+                  <Volume2 className="size-4" aria-hidden /> <span lang="bn">শুনুন</span>
+                </Button>
+                <span className="text-[12.5px] text-amber-900/80">
+                  <span lang="bn">মাইক চেপে উত্তর দিন</span> · Answer with the mic or by typing; what you said first is kept.
+                </span>
+              </div>
+            </div>
           )}
 
           {state && busy !== "voice" && (

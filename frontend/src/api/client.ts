@@ -75,6 +75,8 @@ export interface GradeCropResult {
   grade_letter: "A" | "B" | "C";
   grading_reasons: string[];
   warnings: string[];
+  /** Metric keys assumed rather than measured (moisture always; sizes without a scale). Older nodes omit it. */
+  assumed_metrics?: string[];
   price_premium_pct: number;
   premium_basis: string;
   digital_certificate: DigitalCertificate;
@@ -1024,7 +1026,8 @@ export async function fetchBanglaSpeech(text: string): Promise<Blob> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: text.slice(0, 1500) }),
-    signal: AbortSignal.timeout(40_000),
+    // The node's backup voice can take up to 72 s when the primary one fails, so wait past that.
+    signal: AbortSignal.timeout(75_000),
   });
   if (!response.ok) {
     const detail = await response.json().then((b: { detail?: string }) => b.detail).catch(() => undefined);

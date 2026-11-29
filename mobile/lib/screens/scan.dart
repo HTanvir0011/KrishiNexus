@@ -1203,8 +1203,8 @@ class _GradingScreenState extends State<GradingScreen> {
                 const SizedBox(height: 6),
                 Text(
                   t(
-                    'আকার, দাগ, পচন আর আর্দ্রতা মাপা হচ্ছে; তারপর সনদে সই হবে।',
-                    'Measuring size, bruising, rot and moisture, then signing the certificate.',
+                    'আকার, দাগ আর পচন মাপা হচ্ছে; তারপর সনদে সই হবে।',
+                    'Measuring size, bruising and rot, then signing the certificate.',
                   ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -1302,6 +1302,14 @@ class GradeResultScreen extends StatelessWidget {
                             style: theme.textTheme.titleLarge,
                           ),
                           const SizedBox(height: 6),
+                          if (!r.fromPhoto) ...[
+                            Pill(
+                              t('নমুনা লট', 'Sample lot'),
+                              tone: Tone.amber,
+                              icon: Icons.science_rounded,
+                            ),
+                            const SizedBox(height: 6),
+                          ],
                           if (r.premiumPct != 0)
                             Pill(
                               r.premiumPct > 0
@@ -1334,7 +1342,7 @@ class GradeResultScreen extends StatelessWidget {
                 ),
                 InfoRow(
                   t('পরীক্ষা', 'Checked by'),
-                  '${r.backend} · ${digits(r.latencyMs.toStringAsFixed(0))} ms',
+                  '${engineName(r)} · ${digits(r.latencyMs.toStringAsFixed(0))} ms',
                 ),
               ],
             ),

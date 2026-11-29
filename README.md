@@ -308,6 +308,7 @@ cd backend
 .venv/Scripts/python -m tests.check_privacy        # PII vault, scrubbed feedback
 .venv/Scripts/python -m tests.check_grader         # photo grading and the "no produce" refusal
 .venv/Scripts/python -m tests.check_config         # production settings refuse the development key
+.venv/Scripts/python -m tests.check_voice          # tool verdict guard, spoken place wins
 cd ..
 backend/.venv/Scripts/python deploy/cloudrun/tests/check_serve.py   # hosted server: limits, headers, downloads
 

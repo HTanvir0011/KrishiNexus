@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:krishinexus/core/format.dart';
 import 'package:krishinexus/core/models.dart';
 import 'package:krishinexus/core/state.dart';
+import 'package:krishinexus/widgets/grade_view.dart';
 
 void main() {
   test('grouped uses the South Asian grouping the website uses', () {
@@ -75,5 +76,26 @@ void main() {
     expect(r.piiHidden, 1);
     expect(r.quantityKg, 400);
     expect(r.graphPath, hasLength(2));
+  });
+
+  test('a grade names the engine that really ran and what it assumed', () {
+    app.lang = 'en';
+    // Older nodes named the trained model on every grade; inference_backend was always true.
+    GradeResult grade(String backend, String source, [List<String>? assumed]) => GradeResult({
+      'crop': 'Diamant Potato',
+      'source': source,
+      'inference_backend': backend,
+      'inspector_model_version': 'yolov11n-krishi-bd-v2.1',
+      'assumed_metrics': ?assumed,
+    });
+    final yolo = grade('ultralytics-yolo two-stage (run2: roi_best.pt + defect_best.pt)', 'uploaded_image');
+    final rules = grade('classical-cv', 'uploaded_image', ['estimated_moisture_pct', 'avg_diameter_mm', 'undersized_pct']);
+    final sample = grade('simulated-video-sweep', 'preset:high_grade_harvest', []);
+    expect(engineName(yolo), 'Trained model yolov11n-krishi-bd-v2.1');
+    expect(engineName(rules), 'Image rules, no trained model');
+    expect(engineName(sample), 'Sample sweep, simulated');
+    expect(sample.fromPhoto, isFalse);
+    expect(yolo.assumed, isEmpty); // an older node sends no list
+    expect(rules.assumed, contains('avg_diameter_mm'));
   });
 }

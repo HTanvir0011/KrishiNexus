@@ -63,7 +63,7 @@ export function fallbackGrade(crop: GradeableCrop, preset: SamplePreset): GradeC
   const rot = Number((0.3 + (35 * fungal) / boxes.length).toFixed(2));
   return {
     crop, district: "Bogura", source: `offline-preview:${preset}`, inference_backend: "client-fallback (backend offline)",
-    inspector_model_version: "yolov11n-krishi-bd-v2.1", frame_size: [1280, 720], video_frames_analyzed: 150, bounding_boxes: boxes,
+    inspector_model_version: "offline sample (no server)", frame_size: [1280, 720], video_frames_analyzed: 150, bounding_boxes: boxes,
     metrics: {
       sample_count: boxes.length, avg_diameter_mm: TYPICAL_MM[crop], size_uniformity_pct: 94.1,
       mechanical_bruising_pct: Number((bruise / boxes.length).toFixed(2)), rot_blight_risk_pct: rot,
@@ -74,7 +74,7 @@ export function fallbackGrade(crop: GradeableCrop, preset: SamplePreset): GradeC
     price_premium_pct: letter === "A" ? 27.5 : 8, premium_basis: "BAU benchmark: up to +32% from grading + MAP packaging",
     digital_certificate: {
       cert_id: `OFFLINE-PREVIEW-${hex(rand, 10).toUpperCase()}`, issued_at: new Date().toISOString(),
-      grade: letter, inspector_model_version: "yolov11n-krishi-bd-v2.1", inference_backend: "client-fallback (backend offline)",
+      grade: letter, inspector_model_version: "offline sample (no server)", inference_backend: "client-fallback (backend offline)",
       sha256_payload_hash: hex(rand, 64), verification_hash: hex(rand, 64),
     },
     latency_ms: 0,

@@ -12,6 +12,15 @@ import 'state.dart';
 /// How an answer was read out: the phone's own Bangla voice, the node's online voice (POST /edge/tts), or not at all.
 enum Spoken { device, online, none }
 
+/// Whether the phone can listen: yes, not until the microphone permission is given, or not at all (no recogniser).
+enum Mic { ready, denied, missing }
+
+/// What to tell the farmer when the microphone permission is off.
+String get micDeniedMessage => t(
+  'মাইক্রোফোনের অনুমতি নেই। ফোনের সেটিংসে KrishiNexus-কে মাইক্রোফোন ব্যবহারের অনুমতি দিন।',
+  'Microphone permission is off. Allow it for KrishiNexus in the phone settings.',
+);
+
 /// Speech in and out. Listening uses the phone's speech recogniser in Bangla (bn-BD; Google's on Android, the
 /// browser's on the web build). Reading uses the phone's Bangla voice and, when it has none, the node's online voice.
 class VoiceService {
@@ -25,7 +34,6 @@ class VoiceService {
   final _stt = SpeechToText();
   final _tts = FlutterTts();
   final _player = AudioPlayer();
-  bool? _ready;
   bool? _deviceBangla;
 
   /// True while an answer is being read out.
@@ -37,35 +45,47 @@ class VoiceService {
   void Function(String message)? _onError;
   VoidCallback? _onEnd;
   bool _ended = true;
+  Timer? _safety;
 
   bool get listening => _stt.isListening;
 
-  Future<bool> available() async {
-    if (_ready != null) return _ready!;
+  /// Asks again on every call (the plugin keeps only a success), so a refused microphone permission given later in
+  /// the phone settings works at the next tap.
+  Future<Mic> available() async {
     try {
-      _ready = await _stt.initialize(onError: _error, onStatus: _status);
+      if (await _stt.initialize(onError: _error, onStatus: _status)) return Mic.ready;
     } catch (_) {
-      _ready = false;
+      // no speech recognition service on this phone
     }
-    return _ready!;
+    try {
+      // On the web, hasPermission only says whether the browser has a recogniser at all.
+      return !kIsWeb && !await _stt.hasPermission ? Mic.denied : Mic.missing;
+    } catch (_) {
+      return Mic.missing;
+    }
   }
 
-  /// Starts listening in Bangla. [onWords] gets the words heard so far and, last, the final words.
-  /// Returns false when this phone has no speech recogniser (the caller offers typing instead).
-  Future<bool> listen({
+  /// Starts listening in Bangla. [onWords] gets the words heard so far and, last, the final words; [onEnd] follows
+  /// them. Anything but [Mic.ready] means it did not start (the caller explains, or offers typing).
+  Future<Mic> listen({
     required void Function(String words, bool isFinal) onWords,
     required void Function(String message) onError,
     required VoidCallback onEnd,
   }) async {
     await stopSpeaking();
-    if (!await available()) return false;
+    final mic = await available();
+    if (mic != Mic.ready) return mic;
+    _safety?.cancel();
     _onError = onError;
     _onEnd = onEnd;
     _ended = false;
     level.value = 0;
     try {
       await _stt.listen(
-        onResult: (r) => onWords(r.recognizedWords, r.finalResult),
+        onResult: (r) {
+          onWords(r.recognizedWords, r.finalResult);
+          if (r.finalResult) _finish();
+        },
         onSoundLevelChange: (db) => level.value = ((db + 2) / 12).clamp(0.0, 1.0),
         listenOptions: SpeechListenOptions(
           localeId: 'bn-BD',
@@ -80,11 +100,13 @@ class VoiceService {
       _finish();
       onError(t('মাইক্রোফোন চালু করা গেল না।', 'The microphone could not start.'));
     }
-    return true;
+    return Mic.ready;
   }
 
-  /// Stops listening; the recogniser then delivers its final words.
+  /// Stops listening. The session ends (onEnd) once the recogniser hands over its final words, so the last ones count.
   Future<void> stop() async {
+    level.value = 0; // the orb stops following the voice at the tap
+    _waitForFinal();
     try {
       await _stt.stop();
     } catch (_) {
@@ -101,11 +123,23 @@ class VoiceService {
     _finish();
   }
 
+  // speech_to_text 7.5 reports notListening before the final words; done comes after them (or when nothing was heard).
   void _status(String status) {
-    if (status == SpeechToText.doneStatus || status == SpeechToText.notListeningStatus) _finish();
+    if (status == SpeechToText.doneStatus) {
+      _finish();
+    } else if (status == SpeechToText.notListeningStatus) {
+      _waitForFinal();
+    }
+  }
+
+  // The plugin hands over the final words within 2 s of a stop (else it promotes the last partial); never hang on them.
+  void _waitForFinal() {
+    _safety?.cancel();
+    if (!_ended) _safety = Timer(const Duration(seconds: 5), _finish);
   }
 
   void _finish() {
+    _safety?.cancel();
     level.value = 0;
     if (_ended) return;
     _ended = true;
@@ -117,9 +151,8 @@ class VoiceService {
     final message = switch (code) {
       'error_no_match' || 'error_speech_timeout' || 'no-speech' || 'aborted' =>
         t('কিছু শুনতে পাইনি। আবার বলুন, একটু জোরে।', 'I did not catch that. Please say it again, a little louder.'),
-      'error_permission' || 'error_insufficient_permissions' || 'not-allowed' || 'service-not-allowed' || 'audio-capture' => t(
-          'মাইক্রোফোনের অনুমতি নেই। ফোনের সেটিংসে KrishiNexus-কে মাইক্রোফোন ব্যবহারের অনুমতি দিন।',
-          'Microphone permission is off. Allow it for KrishiNexus in the phone settings.'),
+      'error_permission' || 'error_insufficient_permissions' || 'not-allowed' || 'service-not-allowed' || 'audio-capture' =>
+        micDeniedMessage,
       'error_network' || 'error_network_timeout' || 'error_server_disconnected' || 'network' => t(
           'বাংলা শোনার জন্য ইন্টারনেট দরকার। লিখে পাঠাতে পারেন।',
           'Bangla speech recognition needs the internet here. You can type the question instead.'),
@@ -152,12 +185,14 @@ class VoiceService {
     if (text.trim().isEmpty) return Spoken.none;
     if (!bangla || await _hasDeviceBangla()) {
       try {
-        await _tts.setLanguage(bangla ? 'bn-BD' : 'en-US');
-        // flutter_tts doubles the rate on Android (0.5 = normal); browsers take it as is (1.0 = normal).
-        await _tts.setSpeechRate(kIsWeb ? (bangla ? 0.9 : 1.0) : (bangla ? 0.45 : 0.5));
-        speaking.value = true;
-        final result = await _tts.speak(text);
-        if (result == 1 || result == true) return Spoken.device;
+        // Only 1 means it switched: 0 (a listed voice whose data is missing) would read the answer in the old voice.
+        if (await _tts.setLanguage(bangla ? 'bn-BD' : 'en-US') == 1) {
+          // flutter_tts doubles the rate on Android (0.5 = normal); browsers take it as is (1.0 = normal).
+          await _tts.setSpeechRate(kIsWeb ? (bangla ? 0.9 : 1.0) : (bangla ? 0.45 : 0.5));
+          speaking.value = true;
+          final result = await _tts.speak(text);
+          if (result == 1 || result == true) return Spoken.device;
+        }
       } catch (_) {
         // fall through to the online voice
       }

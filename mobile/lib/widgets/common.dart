@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
@@ -7,6 +8,7 @@ import '../core/format.dart';
 import '../core/live.dart';
 import '../core/state.dart';
 import '../core/theme.dart';
+import '../core/voice.dart' show micDeniedMessage;
 import '../screens/guide.dart';
 import '../screens/scan.dart' show fadeRoute;
 
@@ -340,6 +342,18 @@ void snack(
     );
   if (tone == Tone.rose) HapticFeedback.heavyImpact();
 }
+
+/// The microphone permission is off: say so, with a way to this app's page in the phone settings.
+void micDeniedSnack(BuildContext context) => snack(
+  context,
+  micDeniedMessage,
+  icon: Icons.mic_off_rounded,
+  tone: Tone.amber,
+  action: SnackBarAction(
+    label: t('সেটিংস', 'Settings'),
+    onPressed: Geolocator.openAppSettings, // any permission's page, the microphone's too
+  ),
+);
 
 /// Opens [url] in the browser or the app that handles it (mail, a social app).
 Future<void> openLink(BuildContext context, String url) async {

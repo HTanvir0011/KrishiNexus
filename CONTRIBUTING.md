@@ -47,7 +47,7 @@ Local settings: copy `.env.example` to `.env` (Compose) and `backend/.env.exampl
 
 | Part | Command |
 |---|---|
-| Backend | from `backend/`: `python -m tests.check_auth`, `python -m tests.check_marketplace`, `python -m tests.check_privacy`, `python -m tests.check_grader`, `python -m tests.check_config` |
+| Backend | from `backend/`: `python -m tests.check_auth`, `python -m tests.check_marketplace`, `python -m tests.check_privacy`, `python -m tests.check_grader`, `python -m tests.check_config`, `python -m tests.check_voice` |
 | Regression suite | `POST /evals/run-regression` (see the smoke test in the [README](README.md#local-development)) |
 | Hosted server | from the repository root: `backend/.venv/Scripts/python deploy/cloudrun/tests/check_serve.py` |
 | Frontend | from `frontend/`: `npm run typecheck` and `npm run build` |

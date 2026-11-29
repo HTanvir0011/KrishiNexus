@@ -311,7 +311,7 @@ class LocalEdgeInferenceEngine:
         if profile is None:
             raise ValueError(f"unknown hardware_profile; choose one of {', '.join(HARDWARE_PROFILES)}")
         statuses = await self.probe_runtimes()
-        grounded = await ground_prompt(request.prompt) if spec.lora_adapter else None
+        grounded, verdict = await _ground(request.prompt) if spec.lora_adapter else (None, None)
         live = None
         if any(s.reachable for s in statuses):
             try:
@@ -322,9 +322,15 @@ class LocalEdgeInferenceEngine:
         if live is not None:
             runtime, text, prompt_tokens, output_tokens, latency, tps, vram = live
             generated_by, source = f"{runtime} live generation", "measured"
+            if verdict is not None and _first_label(text, verdict[2]) != verdict[0]:
+                # The tool decides, the model explains: a verdict or flood alert that differs from the tool result in the
+                # model's own prompt is replaced by the tool's answer, so a decision is never the model's guess.
+                text = verdict[1]
+                generated_by += "; its verdict differed from the tool's, so the tool's answer is shown"
             vram = vram or telemetry.vram_mb
         else:
-            text, generated_by = await self._offline_answer(spec, request.prompt)
+            text, generated_by = (verdict[1], "deterministic edge fallback: the tool's answer in the trained format (no local "
+                                  "runtime reachable)") if verdict is not None else await self._offline_answer(spec, request.prompt)
             runtime, source = "edge-fallback", "modelled"
             prompt_tokens, output_tokens = estimate_tokens(request.prompt), min(request.max_tokens, estimate_tokens(text))
             tps = telemetry.decode_tokens_per_s
@@ -395,6 +401,16 @@ V6_TEST_FRACTIONS = {"storage_qa": 0.20}
 # The prompt format the deployed krishi-bangla model was trained on; ground_prompt builds this one. 5 since
 # krishi-bangla-lora-v2 shipped (2026-11-10); set 4 to serve the v1 model (Ollama tag krishi-bangla:v4).
 PROMPT_VERSION = 5
+
+# The answers krishi-bangla was trained to give for a tool's verdict. The SFT builders write them into the training data,
+# and run_local_inference shows them when the model's own verdict disagrees with the tool's.
+VERDICT_DECISION_BN = {"BLOCK_SPOT_SALE": "এখন বিক্রি করবেন না; হিমাগারে রাখুন এবং রসিদের বিপরীতে ঋণ নিন।",
+                       "ALLOW_STORAGE": "হিমাগারে রাখলে বেশি লাভ, তবে চাইলে এখন বিক্রিও করতে পারেন।",
+                       "ALLOW_SPOT_SALE": "এখন বিক্রি করাই লাভজনক।", "WARN_STORAGE_LOSES_VALUE": "রাখলে লোকসান, এখন বিক্রি করুন।",
+                       "WARN_NO_STORAGE_CAPACITY": "হিমাগারে জায়গা নেই; যৌথ ট্রাকে সরাসরি বিক্রি করুন।"}
+FLOOD_ALERT_THRESHOLDS = {"red": 0.70, "orange": 0.45, "yellow": 0.20}
+FLOOD_ADVICE_BN = {"RED": "এখনই ৮০% পাকা ধান কেটে উঁচু জায়গায় সরান।", "ORANGE": "২৪ ঘণ্টার মধ্যে ধান কাটার যন্ত্র ও ট্রাক প্রস্তুত করুন।",
+                   "YELLOW": "শ্রমিক ও যন্ত্র প্রস্তুত রাখুন, পানি পর্যবেক্ষণ করুন।", "GREEN": "স্বাভাবিক সময়সূচিতে ধান কাটুন।"}
 _TO_BANGLA = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
 
@@ -573,13 +589,7 @@ def _arbitrage(i: int, rng: np.random.Generator, version: int = 4) -> SftExample
     params, r = _draw(target, sample, lambda drawn: drawn[1].verdict.value)
     q, spot, future, tariff = int(params.quantity_kg), params.spot_price_bdt, params.expected_future_price_bdt, params.storage_tariff_bdt
     handling, lam, months = params.handling_cost_bdt, params.lambda_rot, params.holding_months
-    storage, spot_value, delta_pi = round(r.storage_branch_value_bdt), round(r.spot_branch_value_bdt), round(r.delta_pi_bdt)
-    decision_bn = {"BLOCK_SPOT_SALE": "এখন বিক্রি করবেন না; হিমাগারে রাখুন এবং রসিদের বিপরীতে ঋণ নিন।",
-                   "ALLOW_STORAGE": "হিমাগারে রাখলে বেশি লাভ, তবে চাইলে এখন বিক্রিও করতে পারেন।",
-                   "ALLOW_SPOT_SALE": "এখন বিক্রি করাই লাভজনক।", "WARN_STORAGE_LOSES_VALUE": "রাখলে লোকসান, এখন বিক্রি করুন।",
-                   "WARN_NO_STORAGE_CAPACITY": "হিমাগারে জায়গা নেই; যৌথ ট্রাকে সরাসরি বিক্রি করুন।"}[r.verdict.value]
-    response = (f"<arbitrage_math_trace>storage = {q}*(1-{lam})*{future} - {q}*({tariff}+{handling}) = {storage}; "
-                f"spot = {q}*{spot} = {spot_value}; dPi = {delta_pi}</arbitrage_math_trace> {r.verdict.value}: {decision_bn}")
+    response = _breaker_answer(r, _breaker_inputs(q, spot, future, tariff, handling, lam, months))
     payload = _breaker_payload(r, _breaker_inputs(q, spot, future, tariff, handling, lam, months), version)
     question = (f"{q} কেজি আলু আছে। আজ দাম {spot} টাকা, {months} মাস পর {future} টাকা আশা করছি। হিমাগার ভাড়া {tariff} টাকা, "
                 f"হ্যান্ডলিং {handling} টাকা, পচনের হার {lam}। রাখব না বেচব?")
@@ -596,6 +606,22 @@ def _arbitrage(i: int, rng: np.random.Generator, version: int = 4) -> SftExample
         source += provenance
     return SftExample(example_id="", split=split, category="arbitrage_math", dialect=dialect,
                       instruction=_grounded(question, "financial_circuit_breaker", payload), response=response, source=source)
+
+
+def _breaker_answer(r: Any, inputs: dict[str, Any]) -> str:
+    """The store-or-sell answer in the trained format: the dPi working from the breaker's inputs, then its verdict."""
+    q, lam, future = inputs["quantity_kg"], inputs["lambda_rot"], inputs["expected_future_price_bdt"]
+    tariff, handling, spot = inputs["storage_tariff_bdt"], inputs["handling_cost_bdt"], inputs["spot_price_bdt"]
+    return (f"<arbitrage_math_trace>storage = {q}*(1-{lam})*{future} - {q}*({tariff}+{handling}) = "
+            f"{round(r.storage_branch_value_bdt)}; spot = {q}*{spot} = {round(r.spot_branch_value_bdt)}; "
+            f"dPi = {round(r.delta_pi_bdt)}</arbitrage_math_trace> {r.verdict.value}: {VERDICT_DECISION_BN[r.verdict.value]}")
+
+
+def _flood_answer(haor_bn: str, pct: int, alert: str) -> str:
+    """The flood answer in the trained format: breach chance, alert level in brackets, then what to do."""
+    from mcp_servers.agri_weather_sar_mcp import to_bangla_digits
+
+    return f"{haor_bn} হাওরে বাঁধ ভাঙার সম্ভাবনা {to_bangla_digits(pct)}% ({alert})। {FLOOD_ADVICE_BN[alert]}"
 
 
 def _breaker_payload(r: Any, inputs: dict[str, Any], version: int) -> dict[str, Any]:
@@ -628,15 +654,13 @@ def _flood(i: int, rng: np.random.Generator, version: int = 4) -> SftExample:
         rain, sar, month = round(float(rng.uniform(30, 420))), round(float(rng.uniform(-23, -7)), 1), int(rng.choice([3, 4, 5]))
         pct = round(breach_probability(rain, sar, district, profile, month)[0] * 100)
         # The alert is ruled on the whole-number percentage the prompt shows, so the label follows from the prompt.
-        return rain, sar, month, pct, alert_rule({"red": 0.70, "orange": 0.45, "yellow": 0.20}, {"probability": pct / 100})
+        return rain, sar, month, pct, alert_rule(FLOOD_ALERT_THRESHOLDS, {"probability": pct / 100})
 
     rain, sar, month, pct, alert = _draw(("RED", "ORANGE", "YELLOW", "GREEN")[int(rng.integers(4))], sample, lambda drawn: drawn[4])
-    advice = {"RED": "এখনই ৮০% পাকা ধান কেটে উঁচু জায়গায় সরান।", "ORANGE": "২৪ ঘণ্টার মধ্যে ধান কাটার যন্ত্র ও ট্রাক প্রস্তুত করুন।",
-              "YELLOW": "শ্রমিক ও যন্ত্র প্রস্তুত রাখুন, পানি পর্যবেক্ষণ করুন।", "GREEN": "স্বাভাবিক সময়সূচিতে ধান কাটুন।"}[alert]
     # v4: the haor name stays first, as it is the OOD holdout key.
     question = (f"{profile.name_bn} হাওরে {MONTH_BN[month]} মাসে উজানে ৭২ ঘণ্টায় {to_bangla_digits(rain)} মিমি বৃষ্টি, রাডারে পানির "
                 f"সংকেত {to_bangla_digits(sar)} ডিবি। ধান কাটব কখন?")
-    response = f"{profile.name_bn} হাওরে বাঁধ ভাঙার সম্ভাবনা {to_bangla_digits(pct)}% ({alert})। {advice}"
+    response = _flood_answer(profile.name_bn, pct, alert)
     dialect, source = "Sylheti" if i % 2 else "Standard Bangla", "agri-weather-sar-mcp breach_probability"
     split: Literal["train", "val", "test"] = "train"
     if version >= 5:
@@ -691,14 +715,19 @@ def _stated_numbers(text: str) -> dict[str, float]:
     return stated
 
 
-async def _tool_result(prompt: str, version: int = PROMPT_VERSION) -> tuple[str, Any] | None:
-    """(tool, result) for a flood, store-or-sell or price question, built as the SFT builders above build them."""
+Verdict = tuple[str, str, tuple[str, ...]]   # (the tool's label, its answer in the trained format, every label of that kind)
+
+
+async def _tool_result(prompt: str, version: int = PROMPT_VERSION) -> tuple[str, Any, Verdict | None] | None:
+    """(tool, result, verdict) for a flood, store-or-sell or price question, built as the SFT builders above build them.
+    The verdict is the tool's own decision (a flood alert, a store-or-sell verdict); a price spread has none."""
     from edge_node.bangla_voice import VOICE_PIPELINE
     from guardrails.financial_circuit import CIRCUIT_BREAKER, ArbitrageCheckInput
     from mcp_servers import bd_geo
     from mcp_servers.agri_weather_sar_mcp import (HAOR_DISTRICTS, HAOR_UPAZILAS, breach_probability,
                                                   calculate_haor_flash_flood_risk, simulated_sar_db)
     from mcp_servers.dam_market_mcp import market_prices
+    from prompts.prompt_registry import alert_rule
     from schemas.mcp_models import CalculateHaorFlashFloodRiskInput, Crop
 
     text = prompt.translate(_TO_ASCII)
@@ -719,7 +748,9 @@ async def _tool_result(prompt: str, version: int = PROMPT_VERSION) -> tuple[str,
             risk = await calculate_haor_flash_flood_risk(CalculateHaorFlashFloodRiskInput(
                 upazila=haor, sar_water_backscatter_db=simulated_sar_db(haor, now_bdt())))
             pct = round(risk.embankment_breach_probability_pct)
-        return "calculate_haor_flash_flood_risk", {"upazila": haor, "embankment_breach_probability_pct": pct}
+        alert = alert_rule(FLOOD_ALERT_THRESHOLDS, {"probability": pct / 100})
+        verdict = (f"({alert})", _flood_answer(HAOR_UPAZILAS[haor].name_bn, pct, alert), tuple(f"({a})" for a in FLOOD_ADVICE_BN))
+        return "calculate_haor_flash_flood_risk", {"upazila": haor, "embankment_breach_probability_pct": pct}, verdict
 
     stated = _stated_numbers(text)
     quantity = stated.get("quantity_kg", entities.quantity_kg)
@@ -736,8 +767,9 @@ async def _tool_result(prompt: str, version: int = PROMPT_VERSION) -> tuple[str,
         r = CIRCUIT_BREAKER.validate_arbitrage_recommendation(ArbitrageCheckInput(
             crop=crop, quantity_kg=quantity, spot_price_bdt=spot, expected_future_price_bdt=future,
             storage_tariff_bdt=tariff, handling_cost_bdt=handling, lambda_rot=lam, holding_months=months))
-        return "financial_circuit_breaker", _breaker_payload(
-            r, _breaker_inputs(quantity, spot, future, tariff, handling, lam, months), version)
+        inputs = _breaker_inputs(quantity, spot, future, tariff, handling, lam, months)
+        verdict = (r.verdict.value, _breaker_answer(r, inputs), tuple(VERDICT_DECISION_BN))
+        return "financial_circuit_breaker", _breaker_payload(r, inputs, version), verdict
 
     if entities.crop is not None and entities.offered_faria_price_bdt is not None:
         district = bd_geo.resolve_district(entities.district or "Munshiganj")
@@ -745,11 +777,15 @@ async def _tool_result(prompt: str, version: int = PROMPT_VERSION) -> tuple[str,
         return "get_daily_commodity_spread", {
             "crop": entities.crop.value, "district": district.name, "market_date": today.isoformat(),
             "grower_price_tk_per_kg": round(p.grower), "wholesale_price_tk_per_kg": round(p.wholesale),
-            "retail_price_tk_per_kg": round(p.retail)}
+            "retail_price_tk_per_kg": round(p.retail)}, None
     return None
 
 
 async def ground_prompt(prompt: str, version: int = PROMPT_VERSION) -> str:
+    return (await _ground(prompt, version))[0]
+
+
+async def _ground(prompt: str, version: int = PROMPT_VERSION) -> tuple[str, Verdict | None]:
     """The prompt as the deployed krishi-bangla model was trained to read it: the farmer's words plus the agent's tool
     result, in the prompt format `version` (PROMPT_VERSION, unless a check grounds another version's questions).
 
@@ -760,15 +796,22 @@ async def ground_prompt(prompt: str, version: int = PROMPT_VERSION) -> str:
     from rag.hybrid_retriever import get_retriever
 
     if "<tool_result" in prompt:
-        return prompt
+        return prompt, None
     try:
         found = await _tool_result(prompt, version)
     except (ToolExecutionError, ValueError, KeyError):
         found = None
     if found is not None:
-        return _grounded(prompt, *found)
+        tool, result, verdict = found
+        return _grounded(prompt, tool, result), verdict
     passages = get_retriever().search(prompt, top_k=STORAGE_PASSAGES)
-    return _grounded(prompt, "crag_retrieval", [{"doc_id": c.doc_id, "title": c.title, "text": c.text} for c in passages])
+    return _grounded(prompt, "crag_retrieval", [{"doc_id": c.doc_id, "title": c.title, "text": c.text} for c in passages]), None
+
+
+def _first_label(text: str, labels: tuple[str, ...]) -> str | None:
+    """The first verdict label the model wrote, if any."""
+    found = [(text.find(label), label) for label in labels if label in text]
+    return min(found)[1] if found else None
 
 
 def _family_split(category: str, dialect: str, instruction: str, response: str, source: str) -> Literal["train", "val", "test"]:

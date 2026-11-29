@@ -148,7 +148,7 @@ class _AskScreenState extends State<AskScreen> {
       _live = '';
     });
     var finalWords = '';
-    final started = await voice.listen(
+    final mic = await voice.listen(
       onWords: (words, isFinal) {
         if (!mounted) return;
         setState(() => _live = words);
@@ -171,8 +171,12 @@ class _AskScreenState extends State<AskScreen> {
         if (words.isNotEmpty) _ask(text: words, spoken: true);
       },
     );
-    if (!started && mounted) {
+    if (mic != Mic.ready && mounted) {
       setState(() => _orb = OrbState.idle);
+      if (mic == Mic.denied) {
+        micDeniedSnack(context);
+        return;
+      }
       snack(
         context,
         t(

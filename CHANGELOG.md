@@ -2,6 +2,25 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+## Honest grading results and voice fixes (29 November 2026)
+
+- Photo grading names the engine that graded: the trained detector's version only when it ran, otherwise
+  "classical-cv (no trained model)" or "sample sweep (simulated)". New `assumed_metrics` lists what was assumed, not
+  measured (moisture always; sizes without a scale), and the web and phone apps mark it.
+- The "is this a spread-out lot" check runs on every photo, whichever engine grades; a detector that finds no potato
+  hands the photo to the image rules instead of refusing it. The detector's small-potato warning now appears only
+  where its size sweep measured that fewer than 80% of grades hold (it fired on every photo).
+- Web: a photo that fails to grade clears the previous photo and grade and says why; sample results say "sample".
+- Voice: the web keeps listening until the farmer taps stop and shows the words as they come; a reply to a
+  follow-up question keeps what was said first (the price was lost); the follow-up can be heard; a place the
+  farmer names wins over the screen's default district; the online voice waits up to 75 s.
+- Kiosk speech-to-text: Whisper no longer loops (a 9 s test clip's character error fell from 0.547 to 0.167),
+  reports a real confidence, and runs in a worker thread so the node keeps answering.
+- Kiosk answers: when the local model's store-or-sell verdict or flood alert differs from the tool result in its
+  own prompt, the tool's answer is shown (`backend/tests/check_voice.py`).
+- Android app 1.2.1: tap-to-stop keeps the last words, a refused microphone says so, and an answer is read with the
+  phone's Bangla voice only when the phone really has one (else the online voice).
+
 ## Repository structure and security hardening (20 November 2026)
 
 - Layout: documentation in `docs/` (architecture contract, deployment, training plan, field-test kit, mobile design),

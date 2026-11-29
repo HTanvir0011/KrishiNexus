@@ -30,6 +30,23 @@ String labelName(String label) => switch (label) {
   _ => t('ছোট আকার', 'Undersized'),
 };
 
+/// What graded the lot, as the node reports it, never a fixed model name. Read from `inference_backend`, which older
+/// nodes report truthfully too (their `inspector_model_version` named the trained model for every grade).
+String engineName(GradeResult r) {
+  if (!r.fromPhoto) return t('নমুনা স্ক্যান, আসল ছবি নয়', 'Sample sweep, simulated');
+  if (r.backend.startsWith('ultralytics-yolo')) {
+    return t('প্রশিক্ষিত মডেল ${r.modelVersion}', 'Trained model ${r.modelVersion}');
+  }
+  if (r.backend.startsWith('classical-cv')) {
+    return t('ছবির নিয়মে মাপা, প্রশিক্ষিত মডেল নয়', 'Image rules, no trained model');
+  }
+  return r.backend;
+}
+
+/// Marks a value the node assumed rather than measured (its `assumed_metrics`).
+String _assumed(String text, bool assumed) =>
+    assumed ? '$text (${t('অনুমান', 'assumed')})' : text;
+
 /// The photo (or, for a sample lot, a drawn sorting tray) with each detected piece outlined. Pieces appear one
 /// after another once a grade arrives; tap one to read its size and defect.
 class GradeCanvas extends StatefulWidget {
@@ -141,6 +158,7 @@ class _GradeCanvasState extends State<GradeCanvas>
                       bottom: 10,
                       child: _PickedCard(
                         box: _picked!,
+                        sizeAssumed: r.assumed.contains('avg_diameter_mm'),
                         onClose: () => setState(() => _picked = null),
                       ),
                     ),
@@ -155,8 +173,13 @@ class _GradeCanvasState extends State<GradeCanvas>
 }
 
 class _PickedCard extends StatelessWidget {
-  const _PickedCard({required this.box, required this.onClose});
+  const _PickedCard({
+    required this.box,
+    required this.sizeAssumed,
+    required this.onClose,
+  });
   final Box box;
+  final bool sizeAssumed; // the photo carried no scale: the node judged sizes against the lot
   final VoidCallback onClose;
 
   @override
@@ -182,7 +205,7 @@ class _PickedCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${labelName(box.label)} · ${digits(box.diameterMm.toStringAsFixed(0))} ${t('মিমি', 'mm')} · '
+                '${labelName(box.label)} · ${_assumed('${digits(box.diameterMm.toStringAsFixed(0))} ${t('মিমি', 'mm')}', sizeAssumed)} · '
                 '${t('দাগ', 'defect')} ${pct(box.defectPct)} · ${t('নিশ্চয়তা', 'confidence')} ${pct(box.confidence * 100, decimals: 0)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontFeatures: tabular,
@@ -546,7 +569,7 @@ class GradeLegend extends StatelessWidget {
         ])
           if ((counts[label] ?? 0) > 0)
             Pill(
-              '${labelName(label)} · ${digits(counts[label]!)}',
+              '${_assumed(labelName(label), label == 'undersized' && result.assumed.contains('undersized_pct'))} · ${digits(counts[label]!)}',
               tone: labelTone(label),
             ),
       ],
@@ -562,23 +585,28 @@ class GradeMetrics extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = result.metrics;
     double v(String k) => numOf(m[k]);
+    final assumed = result.assumed;
+    final size =
+        '${digits(v('avg_diameter_mm').toStringAsFixed(0))} ${t('মিমি', 'mm')}';
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Text(
+                t('মাপজোখ', 'Measurements'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  t('মাপজোখ', 'Measurements'),
-                  style: Theme.of(context).textTheme.titleMedium,
+                  '${digits(v('sample_count').toInt())} ${t('টি', 'pieces')} · ${t('গড়', 'avg')} ${_assumed(size, assumed.contains('avg_diameter_mm'))}',
+                  textAlign: TextAlign.end,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontFeatures: tabular),
                 ),
-              ),
-              Text(
-                '${digits(v('sample_count').toInt())} ${t('টি', 'pieces')} · ${t('গড়', 'avg')} ${digits(v('avg_diameter_mm').toStringAsFixed(0))} ${t('মিমি', 'mm')}',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontFeatures: tabular),
               ),
             ],
           ),
@@ -604,13 +632,19 @@ class GradeMetrics extends StatelessWidget {
             tone: Tone.rose,
           ),
           MeterRow(
-            label: t('ছোট আকার', 'Undersized'),
+            label: _assumed(
+              t('ছোট আকার', 'Undersized'),
+              assumed.contains('undersized_pct'),
+            ),
             value: v('undersized_pct'),
             display: pct(v('undersized_pct')),
             tone: Tone.sky,
           ),
           MeterRow(
-            label: t('আর্দ্রতা (আনুমানিক)', 'Moisture (estimated)'),
+            // A photo cannot show moisture: "estimated" stays when an older node sends no list.
+            label: assumed.contains('estimated_moisture_pct')
+                ? _assumed(t('আর্দ্রতা', 'Moisture'), true)
+                : t('আর্দ্রতা (আনুমানিক)', 'Moisture (estimated)'),
             value: v('estimated_moisture_pct'),
             display: pct(v('estimated_moisture_pct')),
             tone: Tone.slate,
@@ -710,7 +744,7 @@ class _CertificateCardState extends State<CertificateCard> {
             t('সময়', 'Issued'),
             '${clock(r.issuedAt)} · ${ago(r.issuedAt)}',
           ),
-          InfoRow(t('পরিদর্শক মডেল', 'Inspector model'), r.modelVersion),
+          InfoRow(t('পরিদর্শক মডেল', 'Inspector model'), engineName(r)),
           InfoRow(
             t('স্বাক্ষর', 'Signature'),
             'HMAC-SHA256 ${shortId(r.signature, keep: 8)}',

@@ -7,7 +7,9 @@ Three inference backends, chosen per request and always reported in ``inference_
                               ``backend/models/yolo/run2``) and ``ultralytics`` is installed.
 * ``classical-cv``          — real image analysis on an uploaded photo with no trained weights: border-
                               referenced background subtraction, Otsu threshold, morphological clean-up,
-                              connected components, per-object size and dark-lesion analysis.
+                              connected components, per-object size and dark-lesion analysis. It runs first on every
+                              photo as the "is this a spread-out lot" check, and grades when YOLO is absent or finds
+                              no potato. ``inspector_model_version`` names the trained model only when YOLO graded.
 * ``simulated-video-sweep`` — a deterministic reconstruction of a 5-second sweep for a named sample preset
                               (or a seeded field sweep), producing the same telemetry shape for demos.
 
@@ -41,6 +43,8 @@ from mcp_servers.base import ToolExecutionError
 from prompts.prompt_registry import PROMPT_REGISTRY, grade_rule
 
 INSPECTOR_MODEL_VERSION = "yolov11n-krishi-bd-v2.1"
+CLASSICAL_INSPECTOR = "classical-cv (no trained model)"
+SAMPLE_INSPECTOR = "sample sweep (simulated)"
 FRAME_W, FRAME_H = 1280, 720
 SWEEP_SECONDS, SWEEP_FPS, KEYFRAMES = 5, 30, 10
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -196,6 +200,9 @@ class GradeCropResult(BaseModel):
     grade_letter: str
     grading_reasons: list[str]
     warnings: list[str] = Field(default=[], description="Shown on the certificate when the grade may not hold.")
+    assumed_metrics: list[str] = Field(default=[], description=(
+        "Metric keys that were assumed, not measured from the photo: moisture always (an RGB photo cannot measure it), "
+        "sizes when the photo carries no scale."))
     price_premium_pct: float
     premium_basis: str
     digital_certificate: DigitalCertificate
@@ -275,6 +282,13 @@ def price_premium(letter: str, m: GradingMetrics) -> float:
     return 8.0 if letter == "B" else -12.0
 
 
+def inspector_for(backend: str) -> str:
+    """The model that actually graded: the trained cascade's version only when it ran, never as a default label."""
+    if backend.startswith("ultralytics-yolo"):
+        return INSPECTOR_MODEL_VERSION
+    return SAMPLE_INSPECTOR if backend == "simulated-video-sweep" else CLASSICAL_INSPECTOR
+
+
 _ISSUED: dict[str, DigitalCertificate] = {}
 
 
@@ -290,14 +304,14 @@ def issue_certificate(request: GradeCropRequest, letter: str, m: GradingMetrics,
     payload = {
         "crop": request.crop.value, "district": request.district, "farmer_id": request.farmer_id, "lot_kg": request.lot_kg,
         "grade": letter, "metrics": m.model_dump(), "detections": boxes, "issued_at": issued,
-        "inspector_model_version": INSPECTOR_MODEL_VERSION, "inference_backend": backend,
+        "inspector_model_version": inspector_for(backend), "inference_backend": backend,
         "warnings": warnings,   # signed, so a seller can't strip them without breaking the certificate
     }
     digest, signature = _sign(payload)
     cert = DigitalCertificate(
         cert_id=f"DQC-EDGE-{request.crop.name[:3]}-{issued[:10].replace('-', '')}-{digest[:10].upper()}", issued_at=issued,
         crop=request.crop, district=request.district, farmer_id=request.farmer_id, grade=EdgeGrade[letter],
-        inspector_model_version=INSPECTOR_MODEL_VERSION, inference_backend=backend, sha256_payload_hash=digest,
+        inspector_model_version=inspector_for(backend), inference_backend=backend, sha256_payload_hash=digest,
         verification_hash=signature, payload=payload,
     )
     _ISSUED[cert.cert_id] = cert
@@ -643,19 +657,23 @@ def yolo_reason() -> str:
     return text
 
 
+GRADE_KEPT_BAR = 0.8   # warn only where the size sweep measured that fewer than 80% of potatoes keep their full-size grade
+
+
 def size_warning(widths: list[float]) -> str | None:
-    """Warns when potatoes are narrower than the size sweep's threshold; both come from its report (never typed in)."""
+    """Warns when potatoes are narrower than the width at which the size sweep still measured GRADE_KEPT_BAR of them
+    keeping their full-size grade; the widths and shares come from its report (never typed in). The sweep's own
+    min_potato_px (768 px for 92%) is out of reach for the 1600 px photos the apps send, so it warned on every photo."""
     report = YOLO_DIR / "size_sweep.json"
     if not widths or not report.exists():
         return None
-    sweep = json.loads(report.read_text(encoding="utf-8"))
-    limit = sweep["min_potato_px"]   # shortcut: run 2's sweep set one; if a re-run sets none (null), word that case first
+    by_size = {int(s): v for s, v in json.loads(report.read_text(encoding="utf-8"))["by_size"].items()}
+    limit = min((s for s, v in by_size.items() if v["grade_kept"] >= GRADE_KEPT_BAR), default=max(by_size))
     small = [w for w in widths if w < limit]
     if not small:
         return None
-    sizes = sorted(int(s) for s in sweep["by_size"])
-    tested = max([s for s in sizes if s <= min(small)] or sizes[:1])   # the sweep's width nearest below the smallest potato
-    at = sweep["by_size"][str(tested)]
+    tested = max([s for s in by_size if s <= min(small)] or [min(by_size)])   # the sweep's width nearest below the smallest
+    at = by_size[tested]
     return (f"{len(small)} of {len(widths)} potatoes are under {limit} px wide in this photo (the smallest is "
             f"{min(small):.0f} px). In validation photos shrunk until potatoes were {tested} px wide, {at['grade_kept']:.0%} "
             f"of {at['n']} potatoes kept their full-size grade, so this grade may miss or invent defects. For a grade that "
@@ -673,11 +691,15 @@ class OpticalCropGrader:
         profile = CROP_PROFILES[request.crop]
         reasons_extra: list[str] = []
         warnings: list[str] = []
+        assumed: list[str] = []
         if request.image_base64:
             image = decode_image(request.image_base64)
+            # The image rules run on every photo: they refuse what is not a spread-out lot (a room, a screen) whichever
+            # engine grades it, and they grade when this node has no trained detector or the detector finds no potato.
+            classical = classical_cv(request, image)
             boxes = yolo_detect(request, image)
-            if boxes is None:
-                boxes, backend = classical_cv(request, image), "classical-cv"
+            if not boxes:   # None: no trained model for this crop here; []: it found no potato, so the rules decide
+                boxes, backend = classical, "classical-cv"
             else:
                 backend = f"ultralytics-yolo two-stage ({YOLO_DIR.name}: roi_best.pt + defect_best.pt)"
                 reasons_extra.append(yolo_reason())
@@ -687,6 +709,7 @@ class OpticalCropGrader:
             if not boxes:
                 raise ToolExecutionError("No produce detected; photograph the lot spread on a plain tarp under even light.")
             moisture = sum(profile.moisture_band) / 2
+            assumed = ["estimated_moisture_pct"] + (["avg_diameter_mm", "undersized_pct"] if request.frame_width_mm is None else [])
             reasons_extra.append("moisture is the crop band prior: an RGB photo cannot measure moisture")
             if request.frame_width_mm is not None or backend != "classical-cv":
                 reasons_extra.append(f"sizes assume the photo spans {request.frame_mm:g} mm across: a photo carries no scale")
@@ -706,9 +729,9 @@ class OpticalCropGrader:
         certificate = issue_certificate(request, letter, metrics, backend, len(boxes), warnings)
         return GradeCropResult(
             crop=request.crop, district=request.district, source=source, inference_backend=backend,
-            inspector_model_version=INSPECTOR_MODEL_VERSION, frame_size=frame_size, video_frames_analyzed=frames,
+            inspector_model_version=inspector_for(backend), frame_size=frame_size, video_frames_analyzed=frames,
             bounding_boxes=boxes, metrics=metrics, assigned_grade=EdgeGrade[letter], grade_letter=letter,
-            grading_reasons=reasons + reasons_extra, warnings=warnings, price_premium_pct=premium,
+            grading_reasons=reasons + reasons_extra, warnings=warnings, assumed_metrics=assumed, price_premium_pct=premium,
             premium_basis="vs. an ungraded farm-gate lot; BAU trials report up to +32% seasonal income from grading + MAP packaging",
             digital_certificate=certificate, latency_ms=round((time.perf_counter() - started) * 1000, 1),
         )

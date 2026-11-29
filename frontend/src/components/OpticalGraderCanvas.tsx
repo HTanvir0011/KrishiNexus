@@ -181,7 +181,7 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
       <canvas ref={canvasRef} className="block w-full" aria-label="Optical crop grading viewport" />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-white/90 to-transparent px-2.5 py-1.5 font-mono text-[10.5px] text-slate-700">
         <span className="flex items-center gap-1">
-          <ScanLine className="size-3" aria-hidden /> {result?.inspector_model_version ?? "yolov11n-krishi-bd-v2.1"}
+          <ScanLine className="size-3" aria-hidden /> {result?.inspector_model_version ?? "photo grader"}
         </span>
         <span className="tabular-nums">{result ? `frame ${frame}/${result.video_frames_analyzed}` : "ready"}</span>
       </div>
@@ -189,14 +189,28 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
         <div className="absolute inset-0 grid place-items-center text-center">
           <div className="rounded-lg bg-white/90 px-3 py-2 text-[12.5px] text-slate-600 shadow-sm ring-1 ring-slate-200">
             <div lang="bn" className="text-[14px] font-medium text-slate-900">ফসলের দিকে ক্যামেরা ধরুন</div>
-            Point the camera at the sorted harvest and tap Scan
+            Spread the harvest on a plain sheet and tap Take a photo
           </div>
         </div>
       )}
       {scanning && <div className="absolute bottom-2 left-2 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">Scanning · 5 s sweep</div>}
+      {result && !scanning && isSample(result) && (
+        <div className="absolute bottom-2 left-2 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span lang="bn">নমুনা</span> · Sample lot, not your photo
+        </div>
+      )}
     </div>
   );
 }
+
+/** A result that did not come from the farmer's own photo: a sample sweep, or the offline preview. */
+export const isSample = (result: GradeCropResult) => result.source !== "uploaded_image";
+
+const ASSUMED_LABEL: Record<string, string> = {
+  estimated_moisture_pct: "moisture",
+  avg_diameter_mm: "size",
+  undersized_pct: "share undersized",
+};
 
 export function WarningNote({ text }: { text: string }) {
   return (
@@ -219,7 +233,10 @@ export function CertificateCard({ result }: { result: GradeCropResult }) {
           </div>
           <div className="mt-0.5 text-[16px] font-semibold text-slate-900">{result.assigned_grade}</div>
         </div>
-        <Badge tone={gradeTone} className="text-[13px]">Grade-{result.grade_letter}</Badge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Badge tone={gradeTone} className="text-[13px]">Grade-{result.grade_letter}</Badge>
+          {isSample(result) && <Badge tone="amber"><span lang="bn">নমুনা</span> · sample</Badge>}
+        </div>
       </div>
       {result.warnings.map((warning) => <WarningNote key={warning} text={warning} />)}
       <dl className="m-0 mt-2 grid grid-cols-3 gap-2">
@@ -227,12 +244,17 @@ export function CertificateCard({ result }: { result: GradeCropResult }) {
         <div><dt className="text-[11.5px] text-slate-500">Bruising</dt><dd className="num m-0 text-[15px] text-amber-700">{pct(m.mechanical_bruising_pct, 2)}</dd></div>
         <div><dt className="text-[11.5px] text-slate-500">Rot risk</dt><dd className={`num m-0 text-[15px] ${m.rot_blight_risk_pct > 2 ? "text-rose-600" : "text-emerald-700"}`}>{pct(m.rot_blight_risk_pct, 2)}</dd></div>
       </dl>
+      {(result.assumed_metrics?.length ?? 0) > 0 && (
+        <p className="m-0 mt-1.5 text-[11.5px] text-slate-500">
+          <span lang="bn">অনুমান</span> · Assumed, not measured: {result.assumed_metrics!.map((k) => ASSUMED_LABEL[k] ?? k).join(", ")}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         <Badge tone={result.price_premium_pct >= 0 ? "emerald" : "red"}>
           <BadgeCheck className="size-3" aria-hidden /> {result.price_premium_pct >= 0 ? "+" : ""}{result.price_premium_pct}% vs ungraded
         </Badge>
         <Badge tone="violet"><Fingerprint className="size-3" aria-hidden /> HMAC-SHA256 signed</Badge>
-        <Badge tone="slate">{result.bounding_boxes.length} objects · {result.inference_backend}</Badge>
+        <Badge tone="slate">{result.bounding_boxes.length} objects · {result.inspector_model_version}</Badge>
       </div>
       {result.source === "uploaded_image" && (
         <ul className="m-0 mt-2 list-disc space-y-0.5 pl-4 text-[11.5px] leading-snug text-slate-600">

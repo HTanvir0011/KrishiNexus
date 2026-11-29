@@ -57,6 +57,9 @@ class GradeResult {
   double get frameH => numOf((j['frame_size'] as List?)?.last);
   List<Box> get boxes => mapsOf(j['bounding_boxes']).map(Box.new).toList();
   Map<String, dynamic> get metrics => mapOf(j['metrics']) ?? const {};
+
+  /// Metric keys the node assumed rather than measured; older nodes do not send the list, so nothing is marked then.
+  List<String> get assumed => stringsOf(j['assumed_metrics']);
   String get grade => j['grade_letter'] as String? ?? 'C';
   String get gradeLabel => j['assigned_grade'] as String? ?? '';
   List<String> get reasons => stringsOf(j['grading_reasons']);

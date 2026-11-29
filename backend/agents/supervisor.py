@@ -13,6 +13,7 @@ step would use.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -350,10 +351,16 @@ def lot_metrics(m: GradingMetrics, cert_id: str) -> HarvestMetrics:
 
 
 async def voice_interact(request: VoiceInteractRequest) -> VoiceInteractResponse:
-    transcription = VOICE_PIPELINE.transcribe_and_normalize(request.preset_id, request.text, request.audio_base64, request.dialect_hint)
+    # Whisper takes seconds on a CPU: in a worker thread, so /health and other requests keep answering meanwhile.
+    transcription = await asyncio.to_thread(VOICE_PIPELINE.transcribe_and_normalize, request.preset_id, request.text,
+                                            request.audio_base64, request.dialect_hint)
     entities = transcription.entities
-    district = request.district or entities.district
-    upazila = request.upazila or entities.upazila or (f"{district} Sadar" if district else None)
+    # A place the farmer names wins over the screen's default (a preset's or the account's home district).
+    if entities.district and entities.district != request.district:
+        district, upazila = entities.district, entities.upazila or f"{entities.district} Sadar"
+    else:
+        district = request.district or entities.district
+        upazila = request.upazila or entities.upazila or (f"{district} Sadar" if district else None)
     missing = [label for label, value in (("ফসলের নাম", entities.crop), ("পরিমাণ (কেজি/মণ)", entities.quantity_kg),
                                           ("উপজেলা/জেলা", district)) if value is None]
 

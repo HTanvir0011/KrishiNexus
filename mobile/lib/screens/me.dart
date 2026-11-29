@@ -293,7 +293,7 @@ class MeScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   Center(
                     child: Text(
-                      'KrishiNexus 1.2.0',
+                      'KrishiNexus 1.2.1',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -499,20 +499,22 @@ class _VoiceChecksState extends State<_VoiceChecks> {
   }
 
   Future<void> _testListen() async {
-    final ok = await voice.available();
-    if (mounted) {
-      setState(
-        () => _listen = ok
-            ? t(
-                'কথা চেনা যাবে (বাংলা, bn-BD)',
-                'Speech recognition is available (Bangla, bn-BD)',
-              )
-            : t(
-                'এই ফোনে কথা চেনার সেবা নেই; লিখে প্রশ্ন করুন',
-                'No speech recognition on this phone; type your questions',
-              ),
-      );
-    }
+    final mic = await voice.available();
+    if (!mounted) return;
+    setState(
+      () => _listen = switch (mic) {
+        Mic.ready => t(
+          'কথা চেনা যাবে (বাংলা, bn-BD)',
+          'Speech recognition is available (Bangla, bn-BD)',
+        ),
+        Mic.denied => micDeniedMessage,
+        Mic.missing => t(
+          'এই ফোনে কথা চেনার সেবা নেই; লিখে প্রশ্ন করুন',
+          'No speech recognition on this phone; type your questions',
+        ),
+      },
+    );
+    if (mic == Mic.denied) micDeniedSnack(context);
   }
 
   @override
