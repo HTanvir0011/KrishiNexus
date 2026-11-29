@@ -14,5 +14,9 @@ docs
 **/.venv
 **/__pycache__
 **/.state
-backend/models
+backend/models/*
+!backend/models/price
+backend/models/price/*
+!backend/models/price/price_forecasts.json
+!backend/models/price/price_eval_report.json
 frontend/dist

@@ -28,6 +28,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from edge_node import model_server
 from guardrails.pii_scrubber import PII_SCRUBBER
 from mcp_servers import bd_geo
 from mcp_servers.base import ToolExecutionError
@@ -273,14 +274,38 @@ def _whisper_model_name() -> str | None:
     return os.getenv("KNX_WHISPER_MODEL") or (str(WHISPER_DIR) if WHISPER_DIR.is_dir() else None)
 
 
-def speech_to_text_available() -> bool:
-    """Whether this node can transcribe recorded audio itself (the hosted demo has no Whisper model)."""
+def _whisper_ready() -> bool:
     return _whisper_model_name() is not None and importlib.util.find_spec("faster_whisper") is not None
 
 
+def local_speech_to_text() -> bool:
+    """Whether this node holds a Whisper model itself (the hosted demo does not)."""
+    return _whisper_ready()
+
+
+def speech_to_text_available() -> bool:
+    """Whether this node can transcribe recorded audio: with its own Whisper, or the model server's."""
+    return local_speech_to_text() or model_server.configured()
+
+
+REMOTE_TRANSCRIBE_TIMEOUT_S = 90.0   # a 15 s clip takes 4-8 s on the server's CPU; a waking server takes longer
+
+
 def _transcribe_audio(audio_base64: str) -> tuple[str, str, float, float | None]:
+    if not local_speech_to_text() and model_server.configured():
+        try:
+            data = model_server.post("/transcribe", {"audio_base64": audio_base64}, timeout=REMOTE_TRANSCRIBE_TIMEOUT_S)
+        except model_server.ModelServerError as exc:
+            raise ToolExecutionError(f"Speech-to-text runs on the model server, which was not reached ({exc}). Type the "
+                                     "question, or use a browser that listens itself (Chrome or Edge).") from exc
+        return data["text"], f"{data['backend']} on the model server", float(data["confidence"]), data.get("duration")
+    return transcribe_local(audio_base64)
+
+
+def transcribe_local(audio_base64: str) -> tuple[str, str, float, float | None]:
+    """This node's own Whisper (the model server's /transcribe calls this directly)."""
     model_name = _whisper_model_name()
-    if not speech_to_text_available():
+    if not _whisper_ready():
         raise ToolExecutionError(
             "Audio transcription needs an on-device Whisper model: pip install faster-whisper, and put the int8 CTranslate2 "
             "model in backend/models/whisper/krishi-whisper-bn-v1-ct2-int8 or set KNX_WHISPER_MODEL. Send 'text' or "

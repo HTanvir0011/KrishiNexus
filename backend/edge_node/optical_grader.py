@@ -39,6 +39,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from config import now_bdt, settings
+from edge_node import model_server
 from mcp_servers.base import ToolExecutionError
 from prompts.prompt_registry import PROMPT_REGISTRY, grade_rule
 
@@ -642,6 +643,17 @@ def _cascade(request: GradeCropRequest, image: Any, roi_weights: Path, defect_we
     return boxes
 
 
+REMOTE_DETECT_TIMEOUT_S = 40.0   # the cascade takes 1-5 s on the server's CPU; past this the image rules grade instead
+
+
+def remote_detect(request: GradeCropRequest) -> tuple[list[BoundingBox], str, str, str | None]:
+    """The model server's cascade for a node without the weights (the hosted demo): its boxes, backend, measured-score
+    reason and any small-potato warning, all computed there from the same code and run reports. Raises ModelServerError."""
+    data = model_server.post("/detect", {"crop": request.crop.value, "image_base64": request.image_base64,
+                                         "frame_width_mm": request.frame_width_mm}, timeout=REMOTE_DETECT_TIMEOUT_S)
+    return [BoundingBox(**b) for b in data["boxes"]], data["backend"], data["reason"], data.get("warning")
+
+
 def yolo_reason() -> str:
     """The defect segmenter's measured test scores, read from its run reports (never typed in)."""
     report, check = YOLO_DIR / "eval_report.json", YOLO_DIR / "grade_check.json"
@@ -698,8 +710,20 @@ class OpticalCropGrader:
             # engine grades it, and they grade when this node has no trained detector or the detector finds no potato.
             classical = classical_cv(request, image)
             boxes = yolo_detect(request, image)
-            if not boxes:   # None: no trained model for this crop here; []: it found no potato, so the rules decide
+            remote = None
+            if boxes is None and request.crop in YOLO_CROPS and model_server.configured():
+                try:   # no weights on this node: the model server's copy of the same cascade
+                    remote = remote_detect(request)
+                    boxes = remote[0]
+                except model_server.ModelServerError as exc:
+                    reasons_extra.append(f"the trained detector on the model server was not used ({exc}), so the image "
+                                         "rules graded this photo")
+            if not boxes:   # None: no trained model for this crop; []: it found no potato, so the rules decide
                 boxes, backend = classical, "classical-cv"
+            elif remote is not None:
+                backend, reason, warning = remote[1], remote[2], remote[3]
+                reasons_extra.append(reason)
+                warnings += [warning] if warning else []
             else:
                 backend = f"ultralytics-yolo two-stage ({YOLO_DIR.name}: roi_best.pt + defect_best.pt)"
                 reasons_extra.append(yolo_reason())

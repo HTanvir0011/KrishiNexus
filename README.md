@@ -309,6 +309,7 @@ cd backend
 .venv/Scripts/python -m tests.check_grader         # photo grading and the "no produce" refusal
 .venv/Scripts/python -m tests.check_config         # production settings refuse the development key
 .venv/Scripts/python -m tests.check_voice          # tool verdict guard, spoken place wins
+.venv/Scripts/python -m tests.check_model_server   # model server: detector, speech, retriever, fallbacks
 cd ..
 backend/.venv/Scripts/python deploy/cloudrun/tests/check_serve.py   # hosted server: limits, headers, downloads
 

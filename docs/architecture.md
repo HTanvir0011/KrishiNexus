@@ -181,7 +181,7 @@ KrishiNexus/
 │   │   └── sft_heldout_wordings.json   # 32 test-only wordings written separately (subset ood_wording); never tune against them
 │   ├── models/                         # git-ignored Kaggle run outputs: lora/ (adapter, GGUF, Modelfile), yolo/, price/, retrieval/
 │   ├── price_monitor.py                # staple price monitor over models/price (krishi-price-v1, docs/training-plan.md §8b)
-│   ├── tests/                          # self-checks, run from backend/ as `python -m tests.<name>`: check_auth, check_marketplace, check_privacy, check_grader, check_config, check_voice
+│   ├── tests/                          # self-checks, run from backend/ as `python -m tests.<name>`: check_auth, check_marketplace, check_privacy, check_grader, check_config, check_voice, check_model_server
 │   │                                   #   check_grader: photo grading: produce lots graded, a cluttered scene refused (classical-CV path)
 │   ├── marketplace.py                  # direct marketplace: lots, open buyer bids, accept -> signed escrow + delivery job, driver claim/pickup/temperature/deliver -> escrow released (.state/marketplace.json, 7 seeded lots: 4 open with bids, one only below the cost floor; 1 sold awaiting a driver; 1 on the road with DRIVER-BOG-01; 1 delivered and paid)
 │   ├── feedback.py                     # 'Was this advice useful?' (comments PII-scrubbed, .state/feedback.json, latest 5,000); privacy self-check in tests/

@@ -23,7 +23,12 @@ Thumbs.db
 .idea/
 
 # Trained model weights (GGUF ~1 GB, LoRA adapter, YOLO .pt): download from the Kaggle runs, never commit
-backend/models/
+backend/models/*
+# Except the price model's two small output files (about 65 KB, from WFP/HDX prices, CC BY-IGO): the hosted demo reads only these
+!backend/models/price/
+backend/models/price/*
+!backend/models/price/price_forecasts.json
+!backend/models/price/price_eval_report.json
 
 # Flutter
 mobile/build/

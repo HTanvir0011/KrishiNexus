@@ -4,7 +4,8 @@ A fine-tuned multilingual-e5-small, exported to ONNX with int8 weights, that rea
 Bangla, Rangpuri, Sylheti, Bogura, Banglish or English) and scores each knowledge document. It runs with onnxruntime and
 ``tokenizers``, which faster-whisper already installs. Without the model folder or those packages the app runs exactly
 as before. The weights stay out of git (``backend/models/`` is ignored); training/kaggle/KAGGLE_DATASET.md says where
-to download them.
+to download them. A node without the folder but with KNX_MODEL_SERVER_URL set (the hosted demo) asks the model
+server's copy instead; when that server cannot answer, retrieval runs without it for that question.
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+
+from edge_node import model_server
 
 logger = logging.getLogger("krishinexus.rag")
 
@@ -53,10 +56,34 @@ class DialectEncoder:
         return weights / weights.sum()
 
 
+class RemoteDialectEncoder(DialectEncoder):
+    """The model server's krishi-dialect-e5-small-v1, for a node without the model folder (the hosted demo)."""
+
+    remote = True
+
+    def __init__(self) -> None:   # no local files: the server holds the model and its tokenizer
+        self.backend = "krishi-dialect-e5-small-v1 (onnx int8, on the model server)"
+
+    def embed(self, texts: list[str], query: bool) -> np.ndarray:
+        if query and len(texts) == 1:
+            return np.array([_remote_query_vector(texts[0])], dtype=np.float32)
+        data = model_server.post("/embed", {"texts": texts, "query": query}, timeout=REMOTE_EMBED_TIMEOUT_S)
+        return np.array(data["vectors"], dtype=np.float32)
+
+
+REMOTE_EMBED_TIMEOUT_S = 8.0   # a search waits this long at most before ranking without the dialect model
+
+
+@lru_cache(maxsize=512)
+def _remote_query_vector(text: str) -> tuple[float, ...]:
+    data = model_server.post("/embed", {"texts": [text], "query": True}, timeout=REMOTE_EMBED_TIMEOUT_S)
+    return tuple(data["vectors"][0])
+
+
 @lru_cache(maxsize=1)
 def get_dialect_encoder() -> DialectEncoder | None:
     if not (MODEL_DIR / "model_int8.onnx").exists():
-        return None
+        return RemoteDialectEncoder() if model_server.configured() else None
     if importlib.util.find_spec("onnxruntime") is None or importlib.util.find_spec("tokenizers") is None:
         logger.warning("Dialect retriever found at %s but onnxruntime or tokenizers is missing; not used", MODEL_DIR)
         return None

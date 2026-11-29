@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel
 
+from edge_node import model_server
 from rag.dialect_encoder import get_dialect_encoder
 from rag.knowledge_seed import KNOWLEDGE_DOCS, KnowledgeDoc
 from rag.lexicon import tokenize
@@ -301,7 +302,9 @@ class HybridRetriever:
         if self.dialect:  # the model scores whole documents, as it was trained
             docs = {c.doc.doc_id: c.doc for c in self.chunks}
             self.doc_ids = list(docs)
-            self.doc_passages = self.dialect.embed([f"{d.contextual_header()}\n{d.text}" for d in docs.values()], query=False)
+            self._doc_texts = [f"{d.contextual_header()}\n{d.text}" for d in docs.values()]
+            # A model server's copy embeds them on the first question, so a server still waking never blocks startup.
+            self.doc_passages = None if getattr(self.dialect, "remote", False) else self.dialect.embed(self._doc_texts, query=False)
 
     def upsert_documents(self, docs: list[KnowledgeDoc]) -> int:
         """Replace (by doc_id) or add documents and rebuild both indexes; returns the new chunk count."""
@@ -323,12 +326,24 @@ class HybridRetriever:
             "fusion": f"reciprocal rank fusion (k={RRF_K}) + metadata boost",
         }
 
+    def _dialect_probabilities(self, question: str | None) -> dict[str, float] | None:
+        """The dialect model's probability per document, or None when there is none or it cannot answer now (a model
+        server asleep or slow): the search then ranks as it would without the model."""
+        if not (question and self.dialect):
+            return None
+        try:
+            if self.doc_passages is None:
+                self.doc_passages = self.dialect.embed(self._doc_texts, query=False)
+            return dict(zip(self.doc_ids, self.dialect.doc_probabilities(question, self.doc_passages)))
+        except model_server.ModelServerError as exc:
+            logger.warning("Dialect retriever skipped for this question: %s", exc)
+            return None
+
     def search(self, query: str, top_k: int = 5, crop: str | None = None, district: str | None = None,
                dense_query: str | None = None, question: str | None = None) -> list[RetrievedChunk]:
         """BM25 on ``query``; dense search on ``dense_query`` (e.g. a HyDE document) or ``query``; the trained dialect
         retriever, when installed, reads ``question`` (the farmer's own words) and is blended into the rerank score."""
-        dialect_p = (dict(zip(self.doc_ids, self.dialect.doc_probabilities(question, self.doc_passages)))
-                     if question and self.dialect else None)
+        dialect_p = self._dialect_probabilities(question)
         bm25 = self.bm25.scores(content_terms(query))
         dense = self.vectors.scores(self.embedder.embed([dense_query or query])[0])
         bm25_order = [int(i) for i in np.argsort(-bm25, kind="stable")]

@@ -1,0 +1,5 @@
+# The model runtimes the hosted demo leaves out (it has 512 MB); versions as tested with the backend's self-checks.
+ultralytics==8.4.208
+faster-whisper==1.2.1
+onnxruntime==1.31.1
+tokenizers==0.23.3
