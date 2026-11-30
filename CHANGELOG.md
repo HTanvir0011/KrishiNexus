@@ -2,6 +2,17 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+## Trained models on the hosted demo (30 November 2026)
+
+- The hosted demo (512 MB) now calls a model server for the three trained models it cannot hold: the two-stage potato
+  detector (`yolov11n-krishi-bd-v2.1`), the Bangla Whisper (`krishi-whisper-bn-v1`) and the dialect retriever
+  (`krishi-dialect-e5-small-v1`). The server (`deploy/model-server`) runs on Modal's free plan (2 CPUs, scales to zero;
+  a photo takes about 4 s, a recording about 6 s); when it is asleep or slow, each feature falls back to what the demo
+  does alone and says so.
+- `publish.py` deploys it to Modal, Google Cloud Run or a Hugging Face Docker Space. The server loads its models while it
+  starts, before taking requests, instead of in a background thread that a scale-to-zero host would starve of CPU.
+- The price monitor shows the trained `krishi-price-v1` forecasts on the hosted demo (they were missing from the image).
+
 ## Honest grading results and voice fixes (29 November 2026)
 
 - Photo grading names the engine that graded: the trained detector's version only when it ran, otherwise

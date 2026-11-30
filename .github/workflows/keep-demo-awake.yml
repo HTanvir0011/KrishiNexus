@@ -1,7 +1,7 @@
 # Keeps the free Render demo awake during judging. Render sleeps a free service after 15 minutes without traffic, and
 # the next visitor then waits about a minute. Does nothing until the repository variable DEMO_URL is set
 # (Settings > Secrets and variables > Actions > Variables), e.g. https://krishinexus-os.onrender.com.
-# Delete the variable to stop it. With MODEL_SERVER_URL set too (the model server Space), it pings that as well.
+# Delete the variable to stop it. With MODEL_SERVER_URL set too (the model server on Modal), it pings that as well.
 # See docs/deployment.md.
 name: Keep the demo awake
 

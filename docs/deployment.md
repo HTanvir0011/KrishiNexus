@@ -74,20 +74,32 @@ Render workspace while it is on. GitHub sometimes starts scheduled runs late, so
 ### Trained models: the model server
 
 The free service has 512 MB; the potato detector, the Bangla speech model and the dialect retriever need about 2 GB
-together. They run instead on a free Hugging Face Docker Space (2 CPUs, 16 GB), which `tanvir.health` calls only for the
-model step (`backend/edge_node/model_server.py`). Grading rules, certificates and decisions stay on Render, and when the
-Space is asleep or slow each feature falls back to what Render does alone and says so.
+together (1.4 GB measured with all three loaded). They run instead on [Modal](https://modal.com) (2 CPUs, 2 GiB),
+which `tanvir.health` calls only for the model step (`backend/edge_node/model_server.py`). Grading rules,
+certificates and decisions stay on Render, and when the model server is asleep or slow each feature falls back to what
+Render does alone and says so.
 
-1. Log in to Hugging Face on the computer that has the weights in `backend/models/`: `hf auth login`.
-2. From the repository root: `backend/.venv/Scripts/python deploy/model-server/publish.py <your-user>/krishinexus-models`.
-   It assembles `deploy/model-server/` with the backend code and the weights (about 380 MB) and creates a public
-   Docker Space. Hugging Face builds it in about 10 minutes; `https://<your-user>-krishinexus-models.hf.space/health`
-   then lists the installed models.
-3. On Render, set `KNX_MODEL_SERVER_URL` to that address (in `render.yaml`, or the service's **Environment** tab), and
-   redeploy. Optional: set the same random `KNX_MODEL_SERVER_TOKEN` secret on the Space and on Render, so only the demo
-   can call the Space.
-4. A free Space sleeps after 48 hours without requests. To keep it awake during judging, add a repository variable
-   `MODEL_SERVER_URL` with the Space address; the keep-awake workflow then pings it too.
+Modal's free Starter plan includes $30 of compute a month and needs no card; without one it stops at the limit instead
+of charging. The endpoint scales to zero, and a warm container costs about $0.11 an hour, so demo traffic stays well
+inside the credit (`deploy/model-server/modal_app.py` sets the size, the idle time and a cap of two containers). A
+potato photo takes about 4 s there, a 15 s recording about 6 s, and a cold start adds about 20 s.
+
+1. On the computer that has the weights in `backend/models/`: `pip install modal` (any Python 3.10+, a separate venv is
+   fine), sign up at modal.com with GitHub or Google, and run `modal token new` once.
+2. From the repository root: `<that python> deploy/model-server/publish.py modal`. It assembles `deploy/model-server/`
+   with the backend code and the weights (about 380 MB), builds the image on Modal (about 10 minutes the first time) and
+   deploys the public endpoint `https://<workspace>--krishinexus-models.us-east.modal.run`; `/health` there lists the
+   installed models.
+3. On Render, set `KNX_MODEL_SERVER_URL` to that address in the service's **Environment** tab (it names your Modal
+   workspace, so it stays out of the public `render.yaml`); saving it redeploys. Optional: a Modal secret holding a
+   random `KNX_MODEL_SERVER_TOKEN`, attached to the function, plus the same value on Render, so only the demo can call it.
+4. An idle container shuts down after 20 minutes and the next call waits about 30 seconds for it to start. To keep it
+   warm during judging only, add a repository variable `MODEL_SERVER_URL` with the address; the keep-awake workflow then
+   pings it too. Warm around the clock it would use up the monthly credit in under two weeks (Modal then
+   stops it and the demo falls back), so delete the variable afterwards.
+
+`publish.py cloud-run` deploys the same folder to Google Cloud Run (the project needs billing), and
+`publish.py hf <user>/krishinexus-models` to a Hugging Face Docker Space (needs a PRO account).
 
 Check it with `backend/.venv/Scripts/python -m tests.check_model_server` (from `backend/`), which runs the server
 in-process against a node without weights, and the fallbacks when it stops answering.

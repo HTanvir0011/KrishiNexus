@@ -1,6 +1,6 @@
 """KrishiNexus model server: the trained models the hosted demo cannot hold (512 MB), served to it over HTTP.
 
-Runs as a Hugging Face Docker Space (README.md here; publish.py uploads it). It imports the backend's own code, so a
+Runs on Modal (or Google Cloud Run, or a Hugging Face Docker Space; publish.py deploys each). It imports the backend's code, so a
 photo, a recording or a question gets the result a kiosk with the weights installed would give:
 
   POST /detect      the two-stage potato cascade (edge_node.optical_grader): boxes, the measured-score reason and any
@@ -16,12 +16,14 @@ Run locally from the repository root:  backend/.venv/Scripts/python -m uvicorn a
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import os
 import sys
 import threading
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,7 +50,16 @@ TOKEN = os.getenv("KNX_MODEL_SERVER_TOKEN")
 PER_MINUTE = int(os.getenv("KNX_MODEL_SERVER_PER_MINUTE", "60"))
 MAX_BODY = 12 * 1024 * 1024   # an 8 MB photo as base64 is about 11 MB
 
-app = FastAPI(title="KrishiNexus model server", version="1.0.0",
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI):  # type: ignore[no-untyped-def]
+    # Before serving, not in a background thread: scale-to-zero hosts throttle CPU outside startup and requests, so a
+    # background load would crawl. Whisper stays lazy (the transcribe timeout covers its 3-5 s load).
+    await asyncio.to_thread(_warm_up)
+    yield
+
+
+app = FastAPI(title="KrishiNexus model server", version="1.0.0", lifespan=_lifespan,
               description="Trained potato detector, Bangla speech-to-text and dialect retriever for KrishiNexus OS.")
 _recent: dict[str, deque[float]] = defaultdict(deque)
 _encoder: DialectEncoder | None = None
@@ -149,11 +160,8 @@ def embed(body: EmbedBody) -> JSONResponse:
 
 
 def _warm_up() -> None:
-    """Load every model once in the background, so the first farmer's request doesn't pay for it."""
+    """Load the retriever and the detector once, so the first farmer's request doesn't pay for it."""
     dialect_encoder()
     if detector_installed():
         from PIL import Image
         local_detect(GradeCropRequest(crop=GradeableCrop.CARDINAL_POTATO, image_base64="x"), Image.new("RGB", (320, 240)))
-
-
-threading.Thread(target=_warm_up, daemon=True).start()

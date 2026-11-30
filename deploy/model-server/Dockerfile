@@ -1,4 +1,5 @@
-# KrishiNexus model server as a Hugging Face Docker Space (publish.py assembles this folder with backend/ and the weights).
+# KrishiNexus model server for Google Cloud Run or a Hugging Face Docker Space (publish.py assembles this folder with
+# backend/ and the weights, then deploys it).
 # CPU only: torch comes from PyTorch's CPU index, so the image carries no CUDA libraries.
 FROM python:3.14-slim
 
