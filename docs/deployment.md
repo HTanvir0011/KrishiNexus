@@ -93,7 +93,8 @@ potato photo takes about 4 s there, a 15 s recording about 6 s, and a cold start
 3. On Render, set `KNX_MODEL_SERVER_URL` to that address in the service's **Environment** tab (it names your Modal
    workspace, so it stays out of the public `render.yaml`); saving it redeploys. Optional: a Modal secret holding a
    random `KNX_MODEL_SERVER_TOKEN`, attached to the function, plus the same value on Render, so only the demo can call it.
-4. An idle container shuts down after 20 minutes and the next call waits about 30 seconds for it to start. To keep it
+4. An idle container shuts down after an hour and the next call waits about 30 seconds for it to start (a first photo
+   took 50 s on the demo, against 7.5 s warm). To keep it
    warm during judging only, add a repository variable `MODEL_SERVER_URL` with the address; the keep-awake workflow then
    pings it too. Warm around the clock it would use up the monthly credit in under two weeks (Modal then
    stops it and the demo falls back), so delete the variable afterwards.

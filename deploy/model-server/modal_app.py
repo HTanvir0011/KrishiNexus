@@ -29,9 +29,10 @@ image = (
 app = modal.App("krishinexus-models")
 
 
-# scaledown_window: an idle container stays 20 minutes, so a judge's next request after a pause does not wait for a
-# cold start (about 30 s); max_containers caps the bill if the endpoint is hammered.
-@app.function(image=image, cpu=2.0, memory=2048, scaledown_window=1200, timeout=150, max_containers=2)
+# scaledown_window: an idle container stays an hour (Modal's maximum), so a judge's next request after a pause does not
+# wait for a cold start (a first photo took 50 s); each wake-up costs at most about $0.11 of idle time.
+# max_containers caps the bill if the endpoint is hammered.
+@app.function(image=image, cpu=2.0, memory=2048, scaledown_window=3600, timeout=150, max_containers=2)
 @modal.concurrent(max_inputs=4)
 @modal.asgi_app(label="krishinexus-models")
 def web():  # type: ignore[no-untyped-def]
