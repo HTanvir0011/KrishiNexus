@@ -872,13 +872,13 @@ FIELD_GUIDES: tuple[KnowledgeDoc, ...] = (
         "BMD-HEAT-01", "Protecting rice, vegetables and livestock in a heatwave",
         "Bangladesh Meteorological Department (BMD), BRRI and Department of Agricultural Extension (DAE)", (),
         ("heatwave", "heat stress", "flowering", "irrigation timing"),
-        "BMD declares a heatwave when the maximum temperature reaches 36 C or more, graded from mild to very severe as it "
-        "climbs past 40 C. Rice at flowering is the most sensitive: temperatures above about 35 C during flowering leave "
+        "BMD declares a heatwave when the maximum temperature reaches 36 C or more and grades it mild, moderate, severe "
+        "or very severe as it climbs; from 40 C it is severe. Rice at flowering is the most sensitive: temperatures above about 35 C during flowering leave "
         "many empty grains, so BRRI advises keeping a few centimetres of standing water in the field during a heatwave. "
         "Irrigate vegetables in the early morning or evening, mulch with straw to keep the soil cool and moist, avoid "
         "spraying in the midday heat, and give livestock shade and plenty of water.",
         "তাপপ্রবাহে ধান, সবজি আর গবাদিপশু রক্ষা",
-        "তাপমাত্রা ৩৬ ডিগ্রি বা তার বেশি হলে আবহাওয়া অধিদপ্তর তাপপ্রবাহ ঘোষণা করে, আর ধানে ফুল আসার সময় ৩৫ ডিগ্রির বেশি "
+        "দিনের সবচেয়ে বেশি তাপমাত্রা ৩৬ ডিগ্রি বা তার বেশি হলে আবহাওয়া অধিদপ্তর তাপপ্রবাহ ঘোষণা করে, আর ধানে ফুল আসার সময় ৩৫ ডিগ্রির বেশি "
         "গরমে ধান চিটা হয়, তাই তখন জমিতে কয়েক সেন্টিমিটার পানি ধরে রাখুন। সবজিতে সকালে বা সন্ধ্যায় সেচ দিন, খড় দিয়ে মাটি "
         "ঢেকে রাখুন, দুপুরের রোদে স্প্রে করবেন না, আর গরু-ছাগলকে ছায়া আর বেশি পানি দিন।",
     ),
@@ -892,7 +892,7 @@ FIELD_GUIDES: tuple[KnowledgeDoc, ...] = (
         "transplanting until the cold eases. Fog also brings potato late blight, mustard aphids and lentil Stemphylium "
         "blight, so watch those crops closely, and keep livestock warm and dry with sacking at night.",
         "শৈত্যপ্রবাহ ও কুয়াশায় বোরো বীজতলা আর ফসল রক্ষা",
-        "তাপমাত্রা ১০ ডিগ্রি বা তার নিচে নামলে শৈত্যপ্রবাহ ধরা হয়, তখন ঠান্ডায় বোরোর চারা হলুদ হয়ে মরে যেতে পারে, তাই সন্ধ্যা "
+        "রাতের সবচেয়ে কম তাপমাত্রা ১০ ডিগ্রি বা তার নিচে নামলে শৈত্যপ্রবাহ ধরা হয়, তখন ঠান্ডায় বোরোর চারা হলুদ হয়ে মরে যেতে পারে, তাই সন্ধ্যা "
         "থেকে সকাল পর্যন্ত বীজতলা স্বচ্ছ পলিথিনে ঢেকে রাখুন, রাতে বীজতলায় পানি রেখে সকালে বের করে দিন। কুয়াশায় আলুর নাবি "
         "ধসা, সরিষার জাব পোকা আর মসুরের রোগ বাড়ে, তাই এসব খেতে কড়া নজর রাখুন।",
     ),

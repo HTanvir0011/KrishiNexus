@@ -37,7 +37,9 @@ CANDIDATE_POOL = 20
 # Share of the final score given to the trained dialect retriever when it is installed; 0.5 was chosen on dev. On 13 Nov
 # 2026 the project owner switched it on despite its missed curated-eval target (docs/training-plan.md 7b); 0 turns it off.
 DIALECT_WEIGHT = 0.5
-DIALECT_BATCH = 32  # passages per embedding call; a model server's /embed takes at most 64 texts
+# Passages per embedding call (a model server's /embed takes at most 64). Small batches keep onnxruntime's memory arena
+# small: embedding the 64 documents locally adds about 0.7 GB of RSS at 8, 1.8 GB at 32 (measured 3 Dec 2026).
+DIALECT_BATCH = 8
 
 STOPWORDS = frozenset(unicodedata.normalize("NFC", w) for w in (
     "a an and are as at be by for from in into is it its of on or that the this to with was were will can "
@@ -80,7 +82,7 @@ def _dialect_text(doc: KnowledgeDoc) -> str:
     """What the dialect retriever reads for a document: the 18 it was trained on exactly as in training, a field guide
     it never saw with its Bangla title and summary first, so a Bangla question can reach it."""
     text = f"{doc.contextual_header()}\n{doc.text}"
-    return text if doc.doc_id in _TRAINED_DOC_IDS else f"{doc.title_bn}\n{doc.summary_bn}\n{text}"
+    return text if doc.doc_id in _TRAINED_DOC_IDS else "\n".join(t for t in (doc.title_bn, doc.summary_bn, text) if t)
 
 
 # ---------------------------------------------------------------------------
