@@ -26,7 +26,8 @@ from config import settings
 from edge_node.bangla_voice import VoiceEntities
 from edge_node.ollama_local import PROBE_TIMEOUT_S, REMOTE_PROBE_TIMEOUT_S, ollama_headers, ollama_is_remote
 from rag.crag_pipeline import RagQueryResult
-from rag.knowledge_seed import KNOWLEDGE_DOCS
+from rag.hybrid_retriever import content_terms
+from rag.knowledge_seed import LIBRARY_DOCS
 from schemas.answer_models import AnswerMeta, AnswerSource
 
 try:  # B3's shield for farmer text and passages; the local control-token strip below runs either way
@@ -719,7 +720,7 @@ async def word_decision(question: str, facts: dict[str, Any], rules_text: str, l
 # Advisory replies: farming questions answered from the knowledge library
 # ---------------------------------------------------------------------------
 
-_DOCS = {doc.doc_id: doc for doc in KNOWLEDGE_DOCS}
+_DOCS = {doc.doc_id: doc for doc in LIBRARY_DOCS}   # all 64: the 18 trained passages and the field guides
 _HOW_WORDS = _words("কীভাবে", "কিভাবে", "কেন", "কখন", "কবে", "কোথায়", "কতদিন", "কতটুকু", "কেমনে", "ক্যামনে", "ক্যাংকা", "কিল্লাই",
                     "ক্যান", "কেনে", "kivabe", "kibhabe", "keno", "kokhon", "kobe", "kothay", "kemne", "kamne", "how", "why",
                     "when", "where")
@@ -783,6 +784,22 @@ def on_topic(doc_id: str, passage: str, concepts: set[str], question: str) -> bo
     asked = {s for s in _TOPIC_STEMS if any(t.startswith(s) for t in _tokens(question))}
     bangla = nfc(f"{getattr(doc, 'title_bn', '')} {getattr(doc, 'summary_bn', '')}") if doc else ""
     return any(s in bangla for s in asked)
+
+
+_GENERIC_CONCEPTS = _TOPIC_CONCEPTS | {"plants", "plant", "crop", "crops", "field", "farmer", "farming"}
+
+
+def same_subject(doc_id: str, concepts: set[str], question: str) -> bool:
+    """False only when the farmer names something (a crop, an animal) that the document does not mention at all: a disease
+    question about cattle must not be answered from a brinjal guide, however well "disease" matches."""
+    doc = _DOCS.get(doc_id)
+    named = [t for t in content_terms(question)
+             if len(t) >= 3 and "ঀ" <= t[0] <= "৿" and not t.startswith(_TOPIC_STEMS) and t not in _QUESTION_WORDS]
+    if doc is None or not named:
+        return True   # nothing named in Bangla script (Banglish, or a bare topic word): the topic match decides
+    bangla = nfc(f"{doc.title_bn} {doc.summary_bn}")
+    english = set(re.findall(r"[a-z]+", f"{doc.title} {' '.join(doc.topics)} {doc.text}".lower()))
+    return any(t[:3] in bangla for t in named) or bool((concepts - _GENERIC_CONCEPTS) & english)
 
 
 _CHEMICALS: dict[str, tuple[str, ...]] = {   # pesticide actives and common brands, Bangla and Latin spellings
@@ -852,7 +869,8 @@ async def advisory_reply(question: str, rag: RagQueryResult, offline: bool) -> t
     doc_of = {c.chunk_id: c.doc_id for c in rag.retrieval}
     covering = {doc_of.get(g.chunk_id) for g in rag.crag.grades if g.covered_intents}   # CRAG found a specific intent in it
     passages = {doc_id: _clip(shield(text), PASSAGE_CHARS) for doc_id, text in raw.items()
-                if doc_id in covering or on_topic(doc_id, text, concepts, question)}
+                if (doc_id in covering or on_topic(doc_id, text, concepts, question))
+                and same_subject(doc_id, concepts, question)}
     tools, paths = tools[:MAX_TOOL_STRIPS], paths[:MAX_PATHS]
     # B2 may add a "nothing relevant" verdict: anything but CORRECT/AMBIGUOUS means the library does not cover it.
     library = rag.crag.verdict in ("CORRECT", "AMBIGUOUS") and bool(passages)

@@ -388,10 +388,16 @@ async def advisory_cases(client: TestClient) -> None:
     answer = body["answer"]
     assert answer["engine"] == "rules" and "waking up" in answer["reason"] and "[DAE-BLIGHT-01]" in body["spoken_response_bn"]
     assert [s["doc_id"] for s in answer["sources"]] == ["DAE-BLIGHT-01"] and answer["verified_from_library"], answer
-    # Retrieval always returns something: an unrelated top document (warehouse receipts for a fertiliser question) is not
-    # presented as the answer.
+    # The field guides are part of the lookup: a rice fertiliser question is answered from the rice fertiliser guide.
     body = client.post("/edge/voice-interact", json={"text": "ধানে কোন সার কখন দিতে হয়?"}).json()
-    assert body["spoken_response_bn"] == ae.NOT_COVERED_BN and not body["answer"]["verified_from_library"], body["answer"]
+    assert [s["doc_id"] for s in body["answer"]["sources"]] == ["BRRI-RICE-FERT-01"], body["answer"]
+    assert body["answer"]["sources"][0]["title"] != "BRRI-RICE-FERT-01" and body["answer"]["verified_from_library"], body["answer"]
+    # Retrieval always returns something: a document about another subject (a brinjal guide for a cattle disease, a tomato
+    # guide for mango flowers) is not presented as the answer.
+    for outside in ("গরুর খুরা রোগ হলে কী করব?", "আম গাছে মুকুল ঝরে যায় কেন?"):
+        body = client.post("/edge/voice-interact", json={"text": outside}).json()
+        assert body["spoken_response_bn"] == ae.NOT_COVERED_BN and not body["answer"]["verified_from_library"], body["answer"]
+        assert not body["answer"]["sources"], body["answer"]
 
     use_stub()
     body = client.post("/edge/voice-interact", json={"text": BLIGHT}).json()
