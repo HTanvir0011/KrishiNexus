@@ -110,6 +110,10 @@ body {
     outline: 2px solid var(--color-emerald-700);
     outline-offset: 2px;
   }
+  /* The page's main region takes focus after a route change (App.tsx) so a screen reader announces it; it is not a control, so no ring. */
+  main:focus-visible {
+    outline-color: transparent;
+  }
   /* The default placeholder is half the text colour (about 3.5:1 on white); slate-500 keeps hints at AA. */
   ::placeholder {
     color: var(--color-slate-500);

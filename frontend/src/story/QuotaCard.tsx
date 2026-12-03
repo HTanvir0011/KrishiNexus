@@ -36,6 +36,7 @@ const COPY = {
     fits: (t: string, open: string, n: number) => `${t} fits: ${open} is still open to smallholders across ${n} stores.`,
     short: (t: string, open: string, gap: string) => `${t} does not fit: only ${open} is open, ${gap} short.`,
     coverage: (d: string, pct: string) => `${d}'s cold stores hold ${pct} of the district's potato harvest.`,
+    noServer: (d: string) => `The server is not answering, so ${d} cannot be queried yet. The saved snapshot covers Rangpur only.`,
   },
   bn: {
     title: "হিমাগারের জায়গা কার দখলে",
@@ -47,6 +48,7 @@ const COPY = {
     fits: (t: string, open: string, n: number) => `${t} জায়গা আছে: ${n}টি হিমাগারে কৃষকের জন্য ${open} খালি।`,
     short: (t: string, open: string, gap: string) => `${t} হবে না: খালি মাত্র ${open}, ঘাটতি ${gap}।`,
     coverage: (d: string, pct: string) => `${d} জেলার হিমাগারে আলুর ফলনের ${pct} রাখা যায়।`,
+    noServer: (d: string) => `সার্ভার সাড়া দিচ্ছে না, তাই এখনই ${d} দেখা যাচ্ছে না। সংরক্ষিত তথ্য শুধু রংপুরের।`,
   },
 };
 
@@ -121,7 +123,7 @@ export function QuotaCard({ className }: { className?: string }) {
 
       {live.error && <p className="mt-4 text-[13px] text-rose-600">{live.error}</p>}
       {!q && !live.error && (
-        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling query_cold_storage_quota…" : `Start the backend to query ${district}; the cached snapshot covers Rangpur only.`}</p>
+        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling query_cold_storage_quota…" : c.noServer(district)}</p>
       )}
 
       {q && (

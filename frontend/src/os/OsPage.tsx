@@ -1,21 +1,23 @@
 import { BadgeCheck, Columns2, Gavel, Landmark, LayoutDashboard, LogOut, Scale, ShieldCheck, Smartphone, Snowflake, Truck, type LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { api } from "../api/client";
 import { cn, kycLine } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { Badge, Button } from "../components/ui";
+import { Badge, Button, SampleDataNotice, Spinner } from "../components/ui";
 import { homeOf, ROLE_LABEL, ROLE_TONE, ROLE_VIEWS } from "../lib/roles";
 import { Link, navigate, type OsView } from "../lib/router";
-import { BankDesk } from "../pages/BankDesk";
-import { BuyerBankPortal } from "../pages/BuyerBankPortal";
-import { CommandCenter } from "../pages/CommandCenter";
-import { CoopDesk } from "../pages/CoopDesk";
-import { FarmerZeroUIApp } from "../pages/FarmerZeroUIApp";
-import { DriverSeat } from "../pages/DriverSeat";
-import { HimagarConsole } from "../pages/HimagarConsole";
-import { MarketplaceSeat } from "../pages/MarketplaceSeat";
 import { logout, useAppState } from "../state/store";
+
+// Each seat is its own chunk, so a driver does not download the co-op desk or the Three.js twin.
+const BankDesk = lazy(() => import("../pages/BankDesk").then((m) => ({ default: m.BankDesk })));
+const BuyerBankPortal = lazy(() => import("../pages/BuyerBankPortal").then((m) => ({ default: m.BuyerBankPortal })));
+const CommandCenter = lazy(() => import("../pages/CommandCenter").then((m) => ({ default: m.CommandCenter })));
+const CoopDesk = lazy(() => import("../pages/CoopDesk").then((m) => ({ default: m.CoopDesk })));
+const FarmerZeroUIApp = lazy(() => import("../pages/FarmerZeroUIApp").then((m) => ({ default: m.FarmerZeroUIApp })));
+const DriverSeat = lazy(() => import("../pages/DriverSeat").then((m) => ({ default: m.DriverSeat })));
+const HimagarConsole = lazy(() => import("../pages/HimagarConsole").then((m) => ({ default: m.HimagarConsole })));
+const MarketplaceSeat = lazy(() => import("../pages/MarketplaceSeat").then((m) => ({ default: m.MarketplaceSeat })));
 
 const VIEWS: { view: OsView; to: string; icon: LucideIcon }[] = [
   { view: "judge", to: "/os", icon: Columns2 },
@@ -45,6 +47,7 @@ const COPY = {
     logout: "Log out",
     notAllowed: "This seat is not part of your role's workspace.",
     toHome: "Go to my workspace",
+    loading: "Loading",
   },
   bn: {
     title: "লাইভ অপারেশনস ওয়ার্কস্পেস",
@@ -62,6 +65,7 @@ const COPY = {
     logout: "লগআউট",
     notAllowed: "এই আসনটি আপনার ভূমিকার কাজের জায়গায় নেই।",
     toHome: "আমার কাজের জায়গা",
+    loading: "লোড হচ্ছে",
   },
 };
 
@@ -103,6 +107,7 @@ export function OsPage({ view }: { view: OsView }) {
   const c = useCopy(COPY);
   const lang = useAppState((s) => s.lang);
   const user = useAppState((s) => s.user);
+  const backendLive = useAppState((s) => s.backendLive);
   const { row, box } = useActiveTab(view);
   // The model servers sleep when idle: wake them as the workspace opens, before the first question.
   useEffect(() => api.warm(), []);
@@ -113,6 +118,7 @@ export function OsPage({ view }: { view: OsView }) {
   const bottomBar = views.length > 1;
   return (
     <main className={cn("mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6", bottomBar && "max-sm:pb-[calc(6rem_+_env(safe-area-inset-bottom))]")}>
+      {backendLive === false && <SampleDataNotice className="mb-4" />}
       {/* Title left, account right from xl (where both always fit); below xl the account takes its own row under the title,
           left-aligned, so it never floats right on a row of its own. */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -184,19 +190,21 @@ export function OsPage({ view }: { view: OsView }) {
             {c.notAllowed} <Link to={homeOf(user.role)} className="font-semibold text-emerald-700">{c.toHome}</Link>
           </p>
         )}
-        {allowed.includes(view) && view === "judge" && (
-          <div className="grid gap-5 lg:grid-cols-12">
-            <FarmerZeroUIApp className="lg:sticky lg:top-[84px] lg:col-span-5 lg:max-h-[calc(100vh-100px)] xl:col-span-4 [&>div]:lg:max-h-[calc(100vh-100px)]" />
-            <CommandCenter className="lg:col-span-7 xl:col-span-8" />
-          </div>
-        )}
-        {allowed.includes(view) && view === "field" && <FarmerZeroUIApp className="mx-auto max-w-[440px]" />}
-        {allowed.includes(view) && view === "coop" && <CoopDesk />}
-        {allowed.includes(view) && view === "himagar" && <HimagarConsole />}
-        {allowed.includes(view) && view === "trade" && <MarketplaceSeat />}
-        {allowed.includes(view) && view === "driver" && <DriverSeat />}
-        {allowed.includes(view) && view === "market" && <BuyerBankPortal />}
-        {allowed.includes(view) && view === "bank" && <BankDesk />}
+        <Suspense fallback={<Spinner label={c.loading} />}>
+          {allowed.includes(view) && view === "judge" && (
+            <div className="grid gap-5 lg:grid-cols-12">
+              <FarmerZeroUIApp className="lg:sticky lg:top-[84px] lg:col-span-5 lg:max-h-[calc(100vh-100px)] xl:col-span-4 [&>div]:lg:max-h-[calc(100vh-100px)]" />
+              <CommandCenter className="lg:col-span-7 xl:col-span-8" />
+            </div>
+          )}
+          {allowed.includes(view) && view === "field" && <FarmerZeroUIApp className="mx-auto max-w-[440px]" />}
+          {allowed.includes(view) && view === "coop" && <CoopDesk />}
+          {allowed.includes(view) && view === "himagar" && <HimagarConsole />}
+          {allowed.includes(view) && view === "trade" && <MarketplaceSeat />}
+          {allowed.includes(view) && view === "driver" && <DriverSeat />}
+          {allowed.includes(view) && view === "market" && <BuyerBankPortal />}
+          {allowed.includes(view) && view === "bank" && <BankDesk />}
+        </Suspense>
       </div>
     </main>
   );

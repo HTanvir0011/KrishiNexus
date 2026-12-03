@@ -16,6 +16,7 @@ const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-9
 
 const COPY = {
   en: {
+    loading: "Loading",
     available: "Jobs waiting for a driver", mine: "My deliveries", none: "No jobs right now.",
     take: "Take this job", pickedUp: "Loaded: start the trip", delivered: "Delivered: release payment",
     temp: "Load temperature °C", rh: "Humidity %", report: "Report", shelf: (h: number) => `${Math.round(h)} h of shelf life left at this temperature`,
@@ -29,6 +30,7 @@ const COPY = {
     shelfBar: (eta: number, life: number) => `Trip ${eta} h of ${Math.round(life)} h shelf life (arrive with at least a quarter left)`,
   },
   bn: {
+    loading: "লোড হচ্ছে",
     available: "চালকের অপেক্ষায় কাজ", mine: "আমার ডেলিভারি", none: "এখন কোনো কাজ নেই।",
     take: "কাজটি নিন", pickedUp: "মাল তোলা হয়েছে: রওনা", delivered: "পৌঁছে দিয়েছি: টাকা ছাড়",
     temp: "মালের তাপমাত্রা °সে", rh: "আর্দ্রতা %", report: "জানান", shelf: (h: number) => `এই তাপমাত্রায় আর ${Math.round(h)} ঘণ্টা ভালো থাকবে`,
@@ -173,7 +175,7 @@ export function DriverSeat() {
   useMarketRefresh(load);
 
   if (!user) return null;
-  if (!jobs) return <Spinner />;
+  if (!jobs) return <Spinner label={c.loading} />;
   const driver = user.role === "driver";
   const waiting = jobs.filter((j) => j.delivery?.status === "AWAITING_DRIVER");
   const mine = jobs.filter((j) => j.delivery?.status !== "AWAITING_DRIVER" && (!driver || j.delivery?.driver_id === user.user_id));

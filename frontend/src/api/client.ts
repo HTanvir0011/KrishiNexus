@@ -1267,7 +1267,13 @@ export function connectAgentTrace(onEvents: (events: TraceEvent[]) => void, onSt
       ping = window.setInterval(() => socket?.readyState === WebSocket.OPEN && socket.send("ping"), 25_000);
     };
     socket.onmessage = (message) => {
-      const payload = JSON.parse(String(message.data)) as { type: string; event?: TraceEvent; replay?: TraceEvent[] };
+      let payload: { type: string; event?: TraceEvent; replay?: TraceEvent[] } | null;
+      try {
+        payload = JSON.parse(String(message.data));
+      } catch {
+        return;   // a frame that is not JSON is ignored
+      }
+      if (!payload) return;
       if (payload.type === "trace" && payload.event) onEvents([payload.event]);
       if (payload.type === "hello" && payload.replay?.length) onEvents(payload.replay);
     };

@@ -72,7 +72,7 @@ export function fallbackGrade(crop: GradeableCrop, preset: SamplePreset): GradeC
       estimated_moisture_pct: 79.6, undersized_pct: 0,
     },
     assigned_grade: letter === "A" ? "Grade-A (Export / Supermarket Direct)" : "Grade-B (Standard Wholesale)",
-    grade_letter: letter, grading_reasons: ["Offline preview: start the backend for a signed certificate"], warnings: [],
+    grade_letter: letter, grading_reasons: ["Offline preview: the server is not answering, so this certificate is not signed"], warnings: [],
     price_premium_pct: letter === "A" ? 27.5 : 8, premium_basis: "BAU benchmark: up to +32% from grading + MAP packaging",
     digital_certificate: {
       cert_id: `OFFLINE-PREVIEW-${hex(rand, 10).toUpperCase()}`, issued_at: new Date().toISOString(),

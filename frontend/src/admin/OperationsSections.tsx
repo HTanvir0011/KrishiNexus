@@ -2,7 +2,7 @@ import { Activity, CloudRain, MessageSquare, RefreshCw, RotateCcw, ThumbsDown, T
 import { useCallback } from "react";
 
 import { api } from "../api/client";
-import { Badge, Button, Panel, ProgressBar, Spinner, Stat } from "../components/ui";
+import { Badge, Button, Panel, ProgressBar, SampleDataNotice, Spinner, Stat } from "../components/ui";
 import { kg, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { setState } from "../state/store";
@@ -10,7 +10,7 @@ import { TABLE, TD, TH, useAdmin, when } from "./useAdmin";
 
 const COPY = {
   en: {
-    pools: "Truck pools", resetPools: "Reset truck pools", confirmResetPools: "Re-seed every truck pool? Farmers' joined lots are removed.",
+    loading: "Loading", pools: "Truck pools", resetPools: "Reset truck pools", confirmResetPools: "Re-seed every truck pool? Farmers' joined lots are removed.",
     poolHeaders: ["Pool", "Crop", "Fill", "Smallholders", "Status / buyer"], open: "Open", dispatched: "Dispatched", poolsReset: "Truck pools re-seeded",
     escrows: "Escrows", simulated: "Simulated escrows: no money moves and no wallet API is called.",
     escrowHeaders: ["Escrow", "Farmer", "Buyer", "Lot", "Amount", "Wallet", "Locked"], noEscrows: "No escrow has been locked yet.", belowFloor: "below cost floor",
@@ -21,7 +21,7 @@ const COPY = {
     traceHeaders: ["Time", "Agent", "Step", "Tool", "Summary", "ms"], noActivity: "No agent activity yet. Run a farmer request.",
   },
   bn: {
-    pools: "ট্রাক পুল", resetPools: "ট্রাক পুল রিসেট", confirmResetPools: "সব ট্রাক পুল নতুন করে শুরু করবেন? কৃষকদের যোগ করা লট মুছে যাবে।",
+    loading: "লোড হচ্ছে", pools: "ট্রাক পুল", resetPools: "ট্রাক পুল রিসেট", confirmResetPools: "সব ট্রাক পুল নতুন করে শুরু করবেন? কৃষকদের যোগ করা লট মুছে যাবে।",
     poolHeaders: ["পুল", "ফসল", "ভরাট", "কৃষক", "অবস্থা / ক্রেতা"], open: "খোলা", dispatched: "রওনা", poolsReset: "ট্রাক পুল নতুন করে শুরু",
     escrows: "এসক্রো", simulated: "সিমুলেটেড এসক্রো: কোনো টাকা লেনদেন হয় না।",
     escrowHeaders: ["এসক্রো", "কৃষক", "ক্রেতা", "লট", "টাকা", "ওয়ালেট", "সময়"], noEscrows: "এখনও কোনো এসক্রো লক হয়নি।", belowFloor: "খরচের নিচে",
@@ -33,20 +33,23 @@ const COPY = {
   },
 };
 
-const loadPools = async () => (await api.truckPools()).data;
+// The whole result is kept: `live` false means these pools are the cached sample, not the server's.
+const loadPools = () => api.truckPools();
 
 export function PoolsSection() {
   const c = useCopy(COPY);
-  const { data: pools, busy, run } = useAdmin(loadPools);
+  const { data: result, busy, run } = useAdmin(loadPools);
+  const pools = result?.data;
   return (
     <Panel title={c.pools} icon={<Truck className="size-4 text-amber-600" aria-hidden />}
       actions={
-        <Button variant="quiet" disabled={busy !== null}
+        <Button variant="quiet" disabled={busy !== null || !result?.live}
           onClick={() => window.confirm(c.confirmResetPools) && void run("reset", async () => setState({ pools: await api.resetPools() }), c.poolsReset)}>
           <RotateCcw className="size-4" aria-hidden /> {c.resetPools}
         </Button>
       }>
-      {!pools ? <Spinner /> : (
+      {result && !result.live && <SampleDataNotice className="mb-3" />}
+      {!pools ? <Spinner label={c.loading} /> : (
         <div className="scroll-thin -mx-1 overflow-x-auto">
           <table className={TABLE}>
             <thead><tr className="border-b border-slate-200">{c.poolHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>

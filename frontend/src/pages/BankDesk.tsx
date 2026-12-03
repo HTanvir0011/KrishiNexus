@@ -13,6 +13,7 @@ import { pushAlert, useAppState } from "../state/store";
 
 const COPY = {
   en: {
+    loading: "Loading",
     dutiesTitle: "What the bank desk does",
     duties: [
       ["Holds every payment", "When a farmer accepts a bid, the buyer's money waits here in escrow, not with a middleman."],
@@ -37,6 +38,7 @@ const COPY = {
     simulated: "Escrows are simulated: no money moves and no bKash or Nagad API is called.",
   },
   bn: {
+    loading: "লোড হচ্ছে",
     dutiesTitle: "ব্যাংক ডেস্ক কী করে",
     duties: [
       ["সব টাকা আটকে রাখে", "কৃষক দর গ্রহণ করলে ক্রেতার টাকা এসক্রোতে থাকে, মধ্যস্বত্বভোগীর কাছে নয়।"],
@@ -89,7 +91,7 @@ export function BankDesk() {
 
   const fresh = useFreshIds((disputes ?? []).map((d) => d.dispute_id));
   if (!user) return null;
-  if (!ledger || !disputes) return <Spinner />;
+  if (!ledger || !disputes) return <Spinner label={c.loading} />;
   const canAct = user.role === "bank" || user.role === "admin";
   const sum = (status: LedgerRow["status"]) => ledger.filter((r) => r.status === status).reduce((t, r) => t + r.amount_tk, 0);
   const count = (status: LedgerRow["status"]) => ledger.filter((r) => r.status === status).length;

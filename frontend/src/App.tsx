@@ -4,6 +4,7 @@ import { api, connectAgentTrace } from "./api/client";
 import { Navbar } from "./components/Navbar";
 import { Button } from "./components/ui";
 import { Alerts } from "./components/shell/Alerts";
+import { useCopy } from "./lib/i18n";
 import { homeOf } from "./lib/roles";
 import { Link, routeOf, useLocation, type Route } from "./lib/router";
 import { connectMarketStream } from "./state/marketStream";
@@ -38,10 +39,14 @@ function useBackendBootstrap(page: Route["page"]) {
         .then((h) => setState({ backendLive: true, health: { mcpServers: h.mcp_servers, tools: h.tools, speechToText: h.speech_to_text ?? true } }))
         .catch(() => setState({ backendLive: false }));
     void health();
-    const timer = window.setInterval(health, 10_000);
+    // A hidden tab skips its ticks (a phone's battery, a free host's quota) and checks once when it is shown again.
+    const timer = window.setInterval(() => document.hidden || void health(), 10_000);
+    const onShow = () => document.hidden || void health();
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       stopTrace();
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, []);
 
@@ -51,15 +56,49 @@ function useBackendBootstrap(page: Route["page"]) {
     void refreshTelemetry();
     void refreshQuota();
     const timers = [
-      window.setInterval(() => void refreshTelemetry(), 6_000),
-      window.setInterval(() => void refreshPools(), 9_000),
+      window.setInterval(() => document.hidden || void refreshTelemetry(), 6_000),
+      window.setInterval(() => document.hidden || void refreshPools(), 9_000),
     ];
-    return () => timers.forEach((t) => window.clearInterval(t));
+    const onShow = () => {
+      if (document.hidden) return;
+      void refreshTelemetry();
+      void refreshPools();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      timers.forEach((t) => window.clearInterval(t));
+      document.removeEventListener("visibilitychange", onShow);
+    };
   }, [page]);
 }
 
+const COPY = {
+  en: { loading: "Loading…", adminOnly: "The admin panel is for admin accounts.", toHome: "Go to my workspace", skip: "Skip to content" },
+  bn: { loading: "লোড হচ্ছে…", adminOnly: "অ্যাডমিন প্যানেল শুধু অ্যাডমিন অ্যাকাউন্টের জন্য।", toHome: "আমার কাজের জায়গা", skip: "মূল অংশে যান" },
+};
+
 function PageLoading() {
-  return <div className="grid min-h-[60vh] place-items-center text-[15px] text-slate-500" role="status">Loading…</div>;
+  const c = useCopy(COPY);
+  return <div className="grid min-h-[60vh] place-items-center text-[15px] text-slate-500" role="status">{c.loading}</div>;
+}
+
+/** Move focus to the page's main region (the heading on a page with none), so a screen reader announces where it is. */
+function focusMain() {
+  const target = document.querySelector<HTMLElement>("main") ?? document.querySelector<HTMLElement>("h1");
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+
+let landed = false;
+
+/** Mounts with each page once it has rendered: a route change moves focus, the first load does not. */
+function MainFocus() {
+  useEffect(() => {
+    if (landed) focusMain();
+    landed = true;
+  }, []);
+  return null;
 }
 
 /** A thrown render error or a failed lazy chunk (network, HTTP 429) shows a reload prompt, not a blank page. */
@@ -82,6 +121,7 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 
 /** The workspace and the admin panel need a logged-in account; the admin panel needs the admin role. */
 function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: ReactNode }) {
+  const c = useCopy(COPY);
   const user = useAppState((s) => s.user);
   const authChecked = useAppState((s) => s.authChecked);
   if (!authChecked) return <PageLoading />;
@@ -89,8 +129,8 @@ function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: 
   if (adminOnly && user.role !== "admin") {
     return (
       <main className="mx-auto max-w-[640px] px-4 pt-16 text-center">
-        <p className="m-0 text-[15px] text-slate-700">The admin panel is for admin accounts.</p>
-        <Link to={homeOf(user.role)} className="mt-3 inline-block text-[14px] font-semibold text-emerald-700">Go to my workspace</Link>
+        <p className="m-0 text-[15px] text-slate-700">{c.adminOnly}</p>
+        <Link to={homeOf(user.role)} className="mt-3 inline-block text-[14px] font-semibold text-emerald-700">{c.toHome}</Link>
       </main>
     );
   }
@@ -100,6 +140,7 @@ function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: 
 export default function App() {
   const route = routeOf(useLocation());
   const lang = useAppState((s) => s.lang);
+  const skip = useCopy(COPY).skip;
   const userId = useAppState((s) => s.user?.user_id);
   useBackendBootstrap(route.page);
 
@@ -116,9 +157,12 @@ export default function App() {
 
   return (
     <>
+      <a href="#main" onClick={(event) => { event.preventDefault(); focusMain(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3.5 focus:py-2.5 print:hidden">{skip}</a>
       <Navbar />
       <PageBoundary key={route.page}>
         <Suspense fallback={<PageLoading />}>
+          <MainFocus />
           {route.page === "story" && <StoryPage />}
           {route.page === "login" && <LoginPage />}
           {route.page === "signup" && <SignupPage />}

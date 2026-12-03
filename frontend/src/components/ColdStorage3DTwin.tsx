@@ -111,7 +111,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
     const mount = mountRef.current;
     if (!mount) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));   // phones: fewer pixels to shade, still sharp enough
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -194,7 +194,12 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
 
     const start = performance.now();
     let raf = 0;
+    // The loop runs only while the canvas is on screen in a visible tab; `sync` starts it again when either comes back.
+    let inView = true;
+    const running = () => inView && !document.hidden;
     const tick = () => {
+      raf = 0;
+      if (!running()) return;
       const t = (performance.now() - start) / 1000;
       controls.update();
       chamberLight.color.setHex(alarmOn ? 0xe11d48 : 0x38bdf8);
@@ -209,6 +214,15 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
     };
+    const sync = () => {
+      if (running() && !raf) raf = requestAnimationFrame(tick);
+    };
+    const inViewObserver = new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1]?.isIntersecting ?? true;
+      sync();
+    });
+    inViewObserver.observe(mount);
+    document.addEventListener("visibilitychange", sync);
     tick();
 
     sceneApi.current = {
@@ -219,6 +233,8 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", sync);
+      inViewObserver.disconnect();
       observer.disconnect();
       controls.dispose();
       meshes.forEach((m) => m.material.dispose());
@@ -260,7 +276,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
       setState({ floodReport: report });
       const red = report.voice_alerts.filter((a) => a.alert_level === "RED");
       pushAlert("warn", c.alerts.floodTitle, fmt(c.alerts.floodBody, { msg: injected.message, red: red.length, trucks: report.early_harvest_dispatches.length, farmers: report.voice_alerts.reduce((s, a) => s + a.recipients, 0).toLocaleString() }));
-      void api.voiceInteract({ preset_id: "sunamganj_haor_flood", offline_mode: getState().offlineMode }).then((r) => setState({ lastVoice: r.data }));
+      void api.voiceInteract({ preset_id: "sunamganj_haor_flood", offline_mode: getState().offlineMode }).then((r) => setState({ lastVoice: r.data })).catch(() => undefined);   // the alert above already told the story
     } catch (error) {
       pushAlert("danger", c.alerts.floodFail, error instanceof ApiError ? error.message : c.alerts.unreachable);
     } finally {

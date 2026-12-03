@@ -31,6 +31,7 @@ const COPY = {
     aratdar: (share: string, take: string, grading: string) =>
       `The Aratdar takes ${share} of the Bepari's marketing cost (${take}/kg) and spends ${grading} on grading.`,
     fair: (fair: string, excess: string) => `A fair markup for this crop is ${fair}; ${excess}/kg above it is extraction.`,
+    noServer: (crop: string, upazila: string) => `The server is not answering, so ${crop} from ${upazila} cannot be priced yet. The saved snapshot covers Cardinal potato from Mithapukur only.`,
   },
   bn: {
     title: "পাঁচ স্তরের সিন্ডিকেট",
@@ -44,6 +45,7 @@ const COPY = {
     aratdar: (share: string, take: string, grading: string) =>
       `আড়তদার বেপারির বিপণন খরচের ${share} নেন (${take}/কেজি), অথচ গ্রেডিংয়ে খরচ করেন ${grading}।`,
     fair: (fair: string, excess: string) => `এই ফসলে ন্যায্য মার্কআপ ${fair}; এর উপরে ${excess}/কেজি হলো বাড়তি আদায়।`,
+    noServer: (crop: string, upazila: string) => `সার্ভার সাড়া দিচ্ছে না, তাই এখনই ${upazila}-এর ${crop} দেখা যাচ্ছে না। সংরক্ষিত তথ্য শুধু মিঠাপুকুরের কার্ডিনাল আলুর।`,
   },
 };
 
@@ -83,7 +85,7 @@ export function SyndicateCard({ className }: { className?: string }) {
 
       {live.error && <p className="mt-4 text-[13px] text-rose-600">{live.error}</p>}
       {!l && !live.error && (
-        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling detect_syndicate_markup_anomaly…" : `Start the backend to price ${crop} from ${upazila}; the cached snapshot covers Cardinal potato from Mithapukur only.`}</p>
+        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling detect_syndicate_markup_anomaly…" : c.noServer(crop, upazila)}</p>
       )}
 
       {l && (
