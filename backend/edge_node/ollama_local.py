@@ -58,12 +58,13 @@ def ollama_is_remote(url: str | None = None) -> bool:
     """Whether the Ollama host is a model server across the internet rather than this kiosk or its own network (a
     docker compose service such as http://ollama:11434 counts as local)."""
     host = urlparse(url or settings.ollama_host).hostname or ""
-    if "." not in host or host.endswith(".local"):
-        return False
     try:
-        return not ipaddress.ip_address(host).is_private   # loopback and private addresses are on site
+        ip = ipaddress.ip_address(host)   # an IP literal first: a public IPv6 address has no dot either
+        return not (ip.is_private or ip.is_loopback or ip.is_link_local)
     except ValueError:
-        return True
+        pass
+    # a single-label name (a compose service) and the docker host (host.docker.internal) are on site
+    return not ("." not in host or host.endswith((".local", ".internal", ".localhost")))
 
 
 def ollama_headers(url: str | None = None) -> dict[str, str]:
