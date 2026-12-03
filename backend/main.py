@@ -3,7 +3,7 @@
 Endpoints
 ---------
 GET    /mcp/servers                  The 3 MCP servers, transports and endpoints
-GET    /mcp/tools                    All 13 tools with JSON Schema input/output contracts
+GET    /mcp/tools                    All 14 tools with JSON Schema input/output contracts
 POST   /mcp/call                     JSON-RPC 2.0 gateway (tools/call, tools/list, initialize, ping)
 POST   /mcp                          Same gateway at the conventional Streamable HTTP path
 POST   /mcp/servers/{server_name}    Per-server JSON-RPC 2.0 endpoint (JSON or SSE response)
@@ -159,7 +159,7 @@ app = FastAPI(
     version=settings.app_version,
     description=(
         "Edge-to-cloud multi-agent agricultural OS for Bangladesh. Step 1 exposes three custom "
-        "Model Context Protocol servers (13 strictly-typed tools) over JSON-RPC 2.0."
+        "Model Context Protocol servers (14 strictly-typed tools) over JSON-RPC 2.0."
     ),
     lifespan=lifespan,
 )

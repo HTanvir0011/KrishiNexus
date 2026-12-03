@@ -1,6 +1,6 @@
 """Unified MCP registry and JSON-RPC 2.0 gateway for the three KrishiNexus servers.
 
-* ``GATEWAY`` serves all 13 tools behind one JSON-RPC endpoint (``POST /mcp``, ``POST /mcp/call``).
+* ``GATEWAY`` serves all 14 tools behind one JSON-RPC endpoint (``POST /mcp``, ``POST /mcp/call``).
 * ``SERVER_DISPATCHERS`` expose each server on its own Streamable HTTP endpoint
   (``POST /mcp/servers/<name>``), mirroring the standalone stdio processes.
 * ``simulate_anomaly`` lets judges inject a cold-chamber power cut or a haor flash
@@ -38,9 +38,9 @@ GATEWAY = JsonRpcDispatcher(
     title="KrishiNexus OS MCP Gateway",
     version=settings.app_version,
     instructions=(
-        "KrishiNexus OS exposes 13 tools for Bangladeshi smallholder agriculture: market spreads and "
-        "syndicate markup detection (dam-market-mcp), weather, haor flash-flood risk and early harvest "
-        "(agri-weather-sar-mcp), and BCSA cold-storage quota, telemetry, shelf life and warehouse "
+        "KrishiNexus OS exposes 14 tools for Bangladeshi smallholder agriculture: market spreads and "
+        "syndicate markup detection (dam-market-mcp), weather, haor flash-flood risk, modelled river discharge and "
+        "early harvest (agri-weather-sar-mcp), and BCSA cold-storage quota, telemetry, shelf life and warehouse "
         "receipts (coldchain-iot-mcp). Prices are Tk/kg; times are BDT (UTC+06:00)."
     ),
 )

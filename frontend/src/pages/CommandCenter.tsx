@@ -20,7 +20,7 @@ const COPY = {
       onDevice: "on-device fallback",
       modelled: "(modelled)",
       weatherTail: "; weather falls back to climatology.",
-      cloud: "Cloud core: 3 MCP servers, 13 tools, a LangGraph supervisor and 4 agents.",
+      cloud: "Cloud core: 3 MCP servers, 14 tools, a LangGraph supervisor and 4 agents.",
       compression: "context compression",
     },
     stats: {
@@ -43,7 +43,7 @@ const COPY = {
       onDevice: "অন-ডিভাইস ফলব্যাকে",
       modelled: "(মডেলড)",
       weatherTail: "; আবহাওয়া ক্লাইমাটোলজি ফলব্যাকে চলছে।",
-      cloud: "ক্লাউড কোর: 3টি MCP সার্ভার, 13টি টুল, একটি LangGraph সুপারভাইজার আর 4টি এজেন্ট।",
+      cloud: "ক্লাউড কোর: 3টি MCP সার্ভার, 14টি টুল, একটি LangGraph সুপারভাইজার আর 4টি এজেন্ট।",
       compression: "কনটেক্সট কমপ্রেশন",
     },
     stats: {

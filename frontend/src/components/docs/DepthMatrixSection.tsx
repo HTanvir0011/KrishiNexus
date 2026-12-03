@@ -23,7 +23,7 @@ const MATRIX: { category: string; implementation: string; evidence: string; stat
   { category: "Retrieval & RAG", implementation: "Contextual chunks, BM25 + dense hybrid, RRF, BGE-style reranker, HyDE dialect rewrite, CRAG", evidence: "POST /rag/query", status: "Live", note: "The node indexes in process, laid out as PGVECTOR_SCHEMA; compose profile data loads the same chunks into pgvector, checked by CI on a Linux Docker host" },
   { category: "Knowledge graph", implementation: "NetworkX GraphRAG over upazila → crop → storage → corridor → market → rule", evidence: "POST /rag/graph-traverse", status: "Live", note: "The node traverses NetworkX; compose profile data loads the same graph into Neo4j, checked by CI on a Linux Docker host" },
   { category: "Agent orchestration", implementation: "LangGraph StateGraph supervisor, 4 typed agents, re-plan loop", evidence: "POST /agents/orchestrate", status: "Live", note: "CrewAI not used" },
-  { category: "MCP servers", implementation: "3 custom servers, 13 tools, JSON-RPC 2.0, Streamable HTTP / SSE / stdio", evidence: "POST /mcp/call", status: "Live" },
+  { category: "MCP servers", implementation: "3 custom servers, 14 tools, JSON-RPC 2.0, Streamable HTTP / SSE / stdio", evidence: "POST /mcp/call", status: "Live" },
   { category: "Workflow automation", implementation: "n8n cron/webhook jobs, durable event-sourced 5-ton truck pools that re-route a truck when transit heat would spoil the load", evidence: "/automation/*", status: "Live", note: "Compose profile data runs n8n in queue mode on Redis with both jobs imported and switched on, checked by CI on a Linux Docker host; the DAM sync uses modelled prices" },
   { category: "Guardrails & privacy", implementation: "Presidio-compatible BD PII scrubber with vault, ΔΠ and DAE circuit-breakers", evidence: "POST /guardrails/verify", status: "Live" },
   { category: "Model routing", implementation: "Cheap-to-reasoning router over Ollama, Gemini Flash, DeepSeek-R1, Claude Sonnet 5.5", evidence: "GET /optimization/route", status: "Live" },
@@ -309,7 +309,7 @@ function WorkflowsTester() {
 }
 
 const STEPS = [
-  "Step 1 · MCP foundation: 3 servers, 13 tools, JSON-RPC 2.0, anomaly injection",
+  "Step 1 · MCP foundation: 3 servers, 14 tools, JSON-RPC 2.0, anomaly injection",
   "Step 2 · Hybrid GraphRAG, CRAG, token optimisation, PII + ΔΠ guardrails",
   "Step 3 · LangGraph supervisor, 4 agents, XML prompt registry, durable automation",
   "Step 4 · Rural edge: Bangla dialect voice, optical grading, local LLM runtime",

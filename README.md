@@ -81,11 +81,11 @@ Team Heat Wave.
 | Layer | What it does |
 |---|---|
 | **FastAPI backend** (`backend/`, port `8000`) | 73 routes (72 HTTP, 1 WebSocket); Pydantic v2 schemas throughout; JSON-RPC 2.0 MCP gateway; live agent trace over WebSocket `/ws/agent-trace` |
-| **3 MCP servers, 13 tools** | DAM market & syndicate anomaly (4), Open-Meteo weather + Sentinel-1 SAR flood (5), BCSA cold-storage quota & IoT telemetry (4); HTTP, SSE and stdio transports |
+| **3 MCP servers, 14 tools** | DAM market & syndicate anomaly (4), Open-Meteo weather + Sentinel-1 SAR flood + GloFAS river discharge (6), BCSA cold-storage quota & IoT telemetry (4); HTTP, SSE and stdio transports |
 | **CRAG pipeline with intent routing** | PII scrub → HyDE dialect rewrite → intent detection → hybrid BM25 + vector retrieval with RRF and reranking → GraphRAG multi-hop facts → Corrective-RAG grading → live MCP augmentation |
 | **LangGraph supervisor + 4 agents** | Vision grading, syndicate bypass (5-ton pooled trucks), cold-chain arbitrage (ΔΠ circuit-breaker), climate credit (SAR flood shield + 300–850 score) |
 | **Offline edge node** | Bangla voice pipeline, optical grader with signed certificates, local LLM manager for **Ollama** / llama.cpp / vLLM with automatic fallback when no runtime is reachable |
-| **Vite + React + TypeScript frontend** (`frontend/`, port `5173`) | A product overview at `/` with one-click live farmer decisions and live MCP cards; the live OS at `/os` (farmer zero-UI app, co-op command center with a Three.js cold-storage twin, market and bank desk); the `/docs` whitepaper with a 13-tool MCP inspector |
+| **Vite + React + TypeScript frontend** (`frontend/`, port `5173`) | A product overview at `/` with one-click live farmer decisions and live MCP cards; the live OS at `/os` (farmer zero-UI app, co-op command center with a Three.js cold-storage twin, market and bank desk); the `/docs` whitepaper with a 14-tool MCP inspector |
 | **Flutter mobile app** (`mobile/`, v1.2.0) | Android app (iOS-ready) on the same API and accounts: Bangla voice questions, phone-camera photo grading, lots and bids, driver jobs with live location, bank disputes, sign-up. See [`mobile/README.md`](mobile/README.md) |
 | **Accounts and admin console** | Seeded accounts for all eight roles (farmer, co-op, cold storage, buyer, driver, bank, judge, admin), password or quick login, HMAC-signed session tokens; sign-up at `/signup`; `/admin` reviews new accounts and manages demo state |
 | **Docker Compose** | Backend and nginx-served frontend; optional `local-llm` profile adds Ollama and pulls the quantised models; optional `data` profile adds PostgreSQL + pgvector, Neo4j, Redis and n8n, loaded with the app's own data |
@@ -181,8 +181,8 @@ Optional settings:
 
 > A GitHub Actions workflow (`.github/workflows/docker-smoke.yml`) builds the images on a Linux Docker host and starts
 > the default stack and then the `data` profile. Both pass its smoke test:
-> - The default stack: health, all 13 MCP tools, the 100-case regression suite, the nginx proxy, and state surviving
->   a backend restart.
+> - The default stack: health, all MCP tools (13 in the runs that passed; the check now expects 14, with the river
+>   tool), the 100-case regression suite, the nginx proxy, and state surviving a backend restart.
 > - The `data` profile: PostgreSQL + pgvector and Neo4j hold exactly the backend's knowledge chunks and graph, n8n has
 >   both cron workflows switched on, and the n8n container reaches the backend endpoint they call.
 
@@ -235,7 +235,7 @@ The first returns `"count": 13`; the second runs 100 cases and should pass all o
               ▼                                                ▼                            ▼
    LangGraph supervisor                               CRAG pipeline                  MCP hub (JSON-RPC 2.0)
    pii → rag → vision → syndicate →                   HyDE rewrite + intents →       dam-market (4 tools)
-   cold-chain ⇄ review → climate-credit → reply       hybrid retrieval → GraphRAG    agri-weather-sar (5)
+   cold-chain ⇄ review → climate-credit → reply       hybrid retrieval → GraphRAG    agri-weather-sar (6)
                                                       → CRAG grade → MCP augment     coldchain-iot (4)
 ```
 

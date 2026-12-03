@@ -13,7 +13,7 @@ import { cn } from "../lib/format";
 /** A real sequence: the sidebar numbers them; `nav` is the short name used in the sidebar and the mobile chips. */
 const SECTIONS: { id: string; nav: string; title: string; icon: ReactNode; body: ReactNode }[] = [
   { id: "pitch", nav: "Provenance and formulas", title: "Macroeconomic provenance and the formulas", icon: <Sprout className="size-4" />, body: <ProvenanceSection /> },
-  { id: "mcp", nav: "MCP protocol inspector", title: "Interactive 13-tool MCP protocol inspector", icon: <Plug className="size-4" />, body: <McpInspectorSection /> },
+  { id: "mcp", nav: "MCP protocol inspector", title: "Interactive 14-tool MCP protocol inspector", icon: <Plug className="size-4" />, body: <McpInspectorSection /> },
   { id: "matrix", nav: "AI depth matrix", title: "AI depth verification matrix (110-point rubric)", icon: <LayoutGrid className="size-4" />, body: <DepthMatrixSection /> },
   { id: "evals", nav: "Evaluation and regression", title: "Live computed evaluation and the 100-case regression runner", icon: <FlaskConical className="size-4" />, body: <EvalsSection /> },
   { id: "economics", nav: "Unit economics", title: "B2B unit economics and national impact simulator", icon: <BarChart3 className="size-4" />, body: <EconomicsSection /> },

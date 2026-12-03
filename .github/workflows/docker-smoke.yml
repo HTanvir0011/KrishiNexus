@@ -33,12 +33,12 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsS http://localhost:8000/health | jq -e '.status == "ok"'
-          curl -fsS http://localhost:8000/mcp/tools | jq -e '.count == 13'
+          curl -fsS http://localhost:8000/mcp/tools | jq -e '.count == 14'
           curl -fsS -X POST http://localhost:8000/evals/run-regression -H 'Content-Type: application/json' \
             -d '{"sample_size": 20}' | jq -e '.passed == 100 and .failed == 0'
           curl -fsS http://localhost:5173/health | jq -e '.status == "ok"'      # proxied by nginx
           curl -fsS http://localhost:5173/os/market | grep -q 'id="root"'        # SPA fallback
-          echo "| Default stack | health, 13 MCP tools, regression 100/100, nginx proxy and SPA fallback | passed |" >> checks.md
+          echo "| Default stack | health, 14 MCP tools, regression 100/100, nginx proxy and SPA fallback | passed |" >> checks.md
 
       - name: Check that backend state survives a restart (escrow lock)
         run: |
