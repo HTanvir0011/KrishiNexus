@@ -88,8 +88,8 @@ export function Navbar() {
       )}
       {links.map((link) => (
         <Link key={link.label} to={link.to} aria-current={link.current ? "page" : undefined}
-          // On a phone a long Bangla label ("আমার কাজের জায়গা") wraps inside its third of the bar instead of spilling into the next.
-          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-3.5 text-[14px] font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10 max-sm:px-1.5 max-sm:text-center max-sm:leading-tight max-sm:whitespace-normal",
+          // A long Bangla label ("আমার কাজের জায়গা") wraps inside its third of the bar instead of spilling into the next.
+          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-2.5 text-center text-[14px] leading-tight font-medium no-underline transition-colors max-sm:min-h-10 max-sm:px-1.5",
             link.current ? "text-slate-900" : "text-slate-600 hover:text-slate-900")}>
           {link.label}
         </Link>
@@ -103,16 +103,17 @@ export function Navbar() {
         <Wordmark />
         <StatusPill />
         {live === false && <span className="size-2 shrink-0 rounded-full bg-amber-500 xl:hidden" title={c.down} />}
-        {switcher("mx-auto hidden grid-cols-3 sm:grid")}
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+        {/* Below md the switcher gets its own full-width row: beside the controls its thirds are too narrow for Bangla. */}
+        {switcher("mx-auto hidden grid-cols-3 md:grid")}
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
           <Segmented label="Language" value={lang} onChange={(value) => setState({ lang: value })}
             options={[{ value: "bn", label: <span lang="bn">বাং</span> }, { value: "en", label: "EN" }]} />
           <Segmented label={c.network} value={offline ? "offline" : "online"} onChange={(value) => setState({ offlineMode: value === "offline" })}
             className={cn(offline && "bg-amber-100 ring-amber-600/25")}
             options={[
-              // Icons only below lg (the labels would squeeze the page switcher), with the label kept for screen readers.
-              { value: "online", label: <><Wifi className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.online}</span></> },
-              { value: "offline", label: <><WifiOff className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.offline}</span></> },
+              // Icons only below lg (the labels would squeeze the page switcher): the label stays for screen readers and as a tooltip.
+              { value: "online", title: c.online, label: <><Wifi className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.online}</span></> },
+              { value: "offline", title: c.offline, label: <><WifiOff className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.offline}</span></> },
             ]} />
           {user ? (
             <button type="button" onClick={() => { logout(); navigate("/"); }} title={user.name}
@@ -127,7 +128,7 @@ export function Navbar() {
           )}
         </div>
       </div>
-      <div className="px-4 pb-2.5 sm:hidden">{switcher("grid grid-cols-3")}</div>
+      <div className="px-4 pb-2.5 sm:px-6 md:hidden">{switcher("grid grid-cols-3")}</div>
     </header>
   );
 }

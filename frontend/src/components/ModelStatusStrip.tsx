@@ -92,19 +92,21 @@ export function ModelStatusStrip({ className }: { className?: string }) {
 
   const states = KEYS.map((key): Shown => (report ? modelState(report.data[key], report.live, waited) : "checking"));
   const checkedAt = report?.live ? timeOf(report.data.checked_at) : "";
-  // One status board: a row per model in a narrow column (landing hero, phones), five columns where there is room (docs).
+  // One status board: a row per model on phones, two columns from 32rem (the landing hero; the last model spans both), five
+  // columns from 56rem (docs). The 1 px gaps over a slate ground draw the dividers in every layout.
+  // Text outside the white board sits on the page canvas, where slate-500 is just under AA, so it is slate-600.
   return (
     <section aria-labelledby="models-title" className={cn("@container min-w-0", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 id="models-title" className="m-0 text-[14px] font-semibold text-slate-900">{c.title}</h2>
-        {checkedAt && <span className="font-mono text-[11.5px] text-slate-500">{c.checked(checkedAt)}</span>}
+        {checkedAt && <span className="font-mono text-[11.5px] text-slate-600">{c.checked(checkedAt)}</span>}
       </div>
-      <ul className="m-0 mt-2 grid list-none divide-y divide-slate-200 rounded-xl bg-white p-0 shadow-card ring-1 ring-inset ring-slate-200 @4xl:grid-cols-5 @4xl:divide-x @4xl:divide-y-0">
+      <ul className="m-0 mt-2 grid list-none gap-px overflow-hidden rounded-xl bg-slate-200 p-0 shadow-card ring-1 ring-slate-200 @lg:grid-cols-2 @4xl:grid-cols-5">
         {KEYS.map((key, i) => {
           const model = report?.data[key];
           const where = model ? c.where[model.where] : "";
           return (
-            <li key={key} className="min-w-0 px-3.5 py-2.5">
+            <li key={key} className="min-w-0 bg-white px-3.5 py-2.5 @lg:last:col-span-2 @4xl:last:col-span-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="flex min-w-0 items-center gap-2 text-[13.5px] font-medium text-slate-900">
                   <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[states[i]])} />
@@ -124,8 +126,8 @@ export function ModelStatusStrip({ className }: { className?: string }) {
           );
         })}
       </ul>
-      {report && !report.live && <p className="m-0 mt-2 text-[12px] text-slate-500">{report.status === 404 ? c.unreported : c.unreachable}</p>}
-      {states.includes("waking") && <p className="m-0 mt-2 text-[12px] text-slate-500">{c.waking}</p>}
+      {report && !report.live && <p className="m-0 mt-2 text-[12px] text-slate-600">{report.status === 404 ? c.unreported : c.unreachable}</p>}
+      {states.includes("waking") && <p className="m-0 mt-2 text-[12px] text-slate-600">{c.waking}</p>}
     </section>
   );
 }

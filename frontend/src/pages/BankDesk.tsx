@@ -153,7 +153,7 @@ export function BankDesk() {
                     <td className="num px-4 py-2.5 whitespace-nowrap text-slate-600">{when(r.locked_at)}</td>
                     <td className="px-2 py-2.5">
                       <div className="font-medium text-slate-900">{r.crop} · {Math.round(r.weight_kg).toLocaleString("en-IN")} kg</div>
-                      <div className="font-mono text-[11px] text-slate-400">{r.lot_id ?? r.escrow_id} · {r.kind}</div>
+                      <div className="font-mono text-[11px] text-slate-500">{r.lot_id ?? r.escrow_id} · {r.kind}</div>
                     </td>
                     <td className="px-2 py-2.5 text-slate-700">{r.farmer} → {r.buyer}<div className="text-[12px] text-slate-500">{r.wallet} {r.wallet_masked}</div></td>
                     <td className="num px-2 py-2.5 text-right font-semibold whitespace-nowrap text-slate-900">{tk(r.amount_tk, 0)}</td>

@@ -302,7 +302,7 @@ function JobCard({ job, canAct, onChange }: { job: MarketLot; canAct: boolean; o
 
       <ol className="m-0 mt-3 grid list-none gap-1 border-t border-slate-100 p-0 pt-2 text-[12px] text-slate-600">
         {d.events.slice().reverse().map((e, i) => (
-          <li key={i}><span className="font-mono text-slate-400">{new Date(e.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span> {e.detail}</li>
+          <li key={i}><span className="font-mono text-slate-500">{new Date(e.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span> {e.detail}</li>
         ))}
       </ol>
     </article>

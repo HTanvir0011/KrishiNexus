@@ -2,7 +2,6 @@ import { ArrowRight, Eye, EyeOff, Hourglass, Landmark, LogOut, ShieldCheck, Shop
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { api, ApiError, WALLET_PROVIDERS, type AuthUser, type FieldError, type RegisterBody, type SignupRole, type Wallet } from "../api/client";
-import { Wordmark } from "../components/Navbar";
 import { Badge, Button, Segmented, Spinner } from "../components/ui";
 import { cn, kycLine, latinDigits } from "../lib/format";
 import { useCopy } from "../lib/i18n";
@@ -402,7 +401,6 @@ function Shell({ wide = false, children }: { wide?: boolean; children: ReactNode
     <div className="relative isolate overflow-hidden">
       <div className="hero-ground" aria-hidden />
       <main className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
-        <div className="mb-5 flex justify-center"><Wordmark /></div>
         <div className="animate-rise">{children}</div>
       </main>
     </div>

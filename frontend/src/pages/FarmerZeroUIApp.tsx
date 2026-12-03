@@ -331,7 +331,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
           </div>
           {offline
             ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-medium text-amber-800"><WifiOff className="size-3" /> Offline kiosk</span>
-            : <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[12px] font-medium text-white">Online</span>}
+            : <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2 py-0.5 text-[12px] font-medium text-white">Online</span>}
         </div>
 
         <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -427,24 +427,29 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             </select>
             <OpticalGraderCanvas result={grade} crop={grade?.crop ?? scanCrop} scanStartedAt={scanStartedAt} photo={photo} />
             {photoError && <WarningNote text={`ছবিটি গ্রেড হয়নি · Photo not graded: ${photoError}`} />}
-            {/* Each control sits above the button it feeds: lot quality for the sample scan, scene width for a photo */}
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <select value={scanQuality} onChange={(e) => setScanQuality(e.target.value as SamplePreset)} aria-label="Sample lot"
-                className={SELECT_CLASS}>
-                {SCAN_QUALITIES.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
-              </select>
-              <select value={photoWidthMm} onChange={(e) => setPhotoWidthMm(Number(e.target.value))} aria-label="How wide the photo is"
-                className={SELECT_CLASS}>
-                {PHOTO_WIDTHS.map((w) => <option key={w.mm} value={w.mm}>{w.label}</option>)}
-              </select>
-              <Button variant="ghost" className="min-h-11" onClick={() => void scan()} disabled={busy !== null}>
-                {busy === "scan" ? <Spinner /> : <ScanLine className="size-4" aria-hidden />} Scan sample lot
-              </Button>
-              <Button variant="ghost" className="min-h-11" onClick={() => withConsent(() => photoInput.current?.click())} disabled={busy !== null}>
-                {busy === "photo" ? <Spinner /> : <ImageUp className="size-4" aria-hidden />} Grade a photo
-              </Button>
+            {/* Each control sits above the button it feeds: lot quality for the sample scan, scene width for a photo. The two
+                pairs sit side by side where each gets 12rem, enough for "No ruler: judge by the lot"; on a phone they stack. */}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <div className="grid min-w-0 grow basis-48 gap-2">
+                <select value={scanQuality} onChange={(e) => setScanQuality(e.target.value as SamplePreset)} aria-label="Sample lot"
+                  className={SELECT_CLASS}>
+                  {SCAN_QUALITIES.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
+                </select>
+                <Button variant="ghost" className="min-h-11" onClick={() => void scan()} disabled={busy !== null}>
+                  {busy === "scan" ? <Spinner /> : <ScanLine className="size-4" aria-hidden />} Scan sample lot
+                </Button>
+              </div>
+              <div className="grid min-w-0 grow basis-48 gap-2">
+                <select value={photoWidthMm} onChange={(e) => setPhotoWidthMm(Number(e.target.value))} aria-label="How wide the photo is"
+                  className={SELECT_CLASS}>
+                  {PHOTO_WIDTHS.map((w) => <option key={w.mm} value={w.mm}>{w.label}</option>)}
+                </select>
+                <Button variant="ghost" className="min-h-11" onClick={() => withConsent(() => photoInput.current?.click())} disabled={busy !== null}>
+                  {busy === "photo" ? <Spinner /> : <ImageUp className="size-4" aria-hidden />} Grade a photo
+                </Button>
+              </div>
               {/* The live viewfinder where the browser has a camera API; otherwise the phone's own camera app. */}
-              <Button variant="primary" className="col-span-2 min-h-12" disabled={busy !== null}
+              <Button variant="primary" className="min-h-12 basis-full" disabled={busy !== null}
                 onClick={() => withConsent(() => (typeof navigator.mediaDevices?.getUserMedia === "function" ? setCameraOpen(true) : cameraInput.current?.click()))}>
                 <Camera className="size-4" aria-hidden /> <span lang="bn">ছবি তুলুন</span> · Take a photo
               </Button>

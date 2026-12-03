@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { api, ApiError, type AuthUser, type Role } from "../api/client";
 import { AppDownload } from "../components/AppDownload";
-import { Wordmark } from "../components/Navbar";
 import { Badge, Button, Panel, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
@@ -153,7 +152,6 @@ export function LoginPage() {
     <main className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
       <section aria-labelledby="login-heading" className="flex min-h-[calc(100vh-150px)] items-center justify-center py-10">
         <div className="w-full max-w-[400px] animate-rise">
-          <div className="mb-5 flex justify-center"><Wordmark /></div>
           <div className="surface rounded-2xl p-6 sm:p-7">
             <h1 id="login-heading" className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
             <p className="m-0 mt-1 text-[14px] text-slate-600">{c.lede}</p>

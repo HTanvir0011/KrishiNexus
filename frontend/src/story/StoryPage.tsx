@@ -102,7 +102,7 @@ function HeroMetrics() {
           <Award className="size-4" aria-hidden /> {c.track}
         </li>
       </ul>
-      <p className="m-0 mt-2 text-[12.5px] text-slate-500">{c.measured}</p>
+      <p className="m-0 mt-2 text-[12.5px] text-slate-600">{c.measured}</p>
     </div>
   );
 }
@@ -143,7 +143,7 @@ export default function StoryPage() {
           <ModelStatusStrip className="mt-6" />
           <HeroMetrics />
         </div>
-        {/* The live column: Rahim's decision, his route, then the 30-second film, so both columns end near each other. */}
+        {/* The live column: Rahim's decision, his route, then the 30-second film, which keeps the two columns' ends closer. */}
         <div className="min-w-0 space-y-4 lg:col-span-5">
           <LiveDecisionCard onRahim={(facts) => setRahim((prev) => ({ facts, run: (prev?.run ?? 0) + 1 }))} />
           <RouteGraphic decision={rahim?.facts ?? null} runId={rahim?.run ?? 0} />
