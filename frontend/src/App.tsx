@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { api, connectAgentTrace } from "./api/client";
 import { Navbar } from "./components/Navbar";
+import { Button } from "./components/ui";
 import { Alerts } from "./components/shell/Alerts";
 import { homeOf } from "./lib/roles";
 import { Link, routeOf, useLocation, type Route } from "./lib/router";
 import { connectMarketStream } from "./state/marketStream";
-import { pushTraces, refreshPools, refreshQuota, refreshTelemetry, restoreSession, setState, useAppState } from "./state/store";
+import { getState, pushTraces, refreshPools, refreshQuota, refreshTelemetry, restoreSession, setState, useAppState } from "./state/store";
 
 // Each page is its own chunk: only the live OS loads Three.js (the cold-storage twin).
 const StoryPage = lazy(() => import("./story/StoryPage"));
@@ -61,6 +62,24 @@ function PageLoading() {
   return <div className="grid min-h-[60vh] place-items-center text-[15px] text-slate-500" role="status">Loading…</div>;
 }
 
+/** A thrown render error or a failed lazy chunk (network, HTTP 429) shows a reload prompt, not a blank page. */
+class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const bn = getState().lang === "bn";
+    return (
+      <main role="alert" className="mx-auto grid max-w-[640px] justify-items-center gap-3 px-4 pt-16 text-center">
+        <p className="m-0 text-[15px] text-slate-700">{bn ? "পেজটি লোড হয়নি। আবার লোড করুন।" : "This page failed to load. Please reload it."}</p>
+        <Button variant="primary" onClick={() => location.reload()}>{bn ? "আবার লোড করুন" : "Reload"}</Button>
+      </main>
+    );
+  }
+}
+
 /** The workspace and the admin panel need a logged-in account; the admin panel needs the admin role. */
 function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: ReactNode }) {
   const user = useAppState((s) => s.user);
@@ -98,15 +117,17 @@ export default function App() {
   return (
     <>
       <Navbar />
-      <Suspense fallback={<PageLoading />}>
-        {route.page === "story" && <StoryPage />}
-        {route.page === "login" && <LoginPage />}
-        {route.page === "signup" && <SignupPage />}
-        {route.page === "guide" && <GuidePage />}
-        {route.page === "os" && <Gate><OsPage view={route.view} /></Gate>}
-        {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} /></Gate>}
-        {route.page === "docs" && <DocsShell />}
-      </Suspense>
+      <PageBoundary key={route.page}>
+        <Suspense fallback={<PageLoading />}>
+          {route.page === "story" && <StoryPage />}
+          {route.page === "login" && <LoginPage />}
+          {route.page === "signup" && <SignupPage />}
+          {route.page === "guide" && <GuidePage />}
+          {route.page === "os" && <Gate><OsPage view={route.view} /></Gate>}
+          {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} /></Gate>}
+          {route.page === "docs" && <DocsShell />}
+        </Suspense>
+      </PageBoundary>
       <Alerts />
     </>
   );
