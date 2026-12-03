@@ -29,7 +29,10 @@ from mcp_servers.dam_market_mcp import SEASONAL_CURVES, find_optimal_selling_hub
 from schemas.mcp_models import Crop, FindOptimalSellingHubInput, Grade, HubType, SellingHubOption
 
 ESCROW_FILE = STATE_DIR / "escrows.json"
-MAX_RECEIPTS = 1_000  # the lock is open to every visitor: keep the newest, so memory and the file stay bounded
+# The lock is open to every visitor, so the book is bounded: one visitor keeps at most its newest MAX_RECEIPTS_PER_VISITOR
+# (it can't push out anyone else's), and past MAX_RECEIPTS the book drops earlier days' receipts (their bids have
+# expired) before today's, oldest first.
+MAX_RECEIPTS, MAX_RECEIPTS_PER_VISITOR = 1_000, 50
 Wallet = Literal["bKash", "Nagad", "Rocket", "Upay"]  # also the marketplace escrow and the wallet a sign-up registers
 RELEASE_CONDITION = "Released to the farmer's wallet when the delivery is weighed at the buyer's door."
 SIMULATED_NOTE = ("Simulated escrow: no money moves and no bKash, Nagad, Rocket or Upay API is called. A live escrow needs a "
@@ -120,10 +123,11 @@ class EscrowBook:
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
         self.receipts: dict[str, EscrowReceipt] = {}
+        self.holders: dict[str, str] = {}  # escrow_id -> the visitor who locked it, in lock order (memory only)
         if ESCROW_FILE.exists():
             self.receipts = {k: EscrowReceipt(**v) for k, v in json.loads(ESCROW_FILE.read_text(encoding="utf-8")).items()}
 
-    async def lock(self, request: LockBidRequest) -> EscrowReceipt:
+    async def lock(self, request: LockBidRequest, visitor: str = "") -> EscrowReceipt:
         # The bid is recomputed here, so the price and payout come from the node, never from the client.
         board = await bid_board(request.crop, request.origin_district, request.weight_kg, request.grade)
         bid = next((b for b in board.bids if b.hub_id == request.hub_id), None)
@@ -146,8 +150,17 @@ class EscrowBook:
             receipt = unsigned.model_copy(update={"signature": hmac.new(
                 settings.receipt_signing_key.encode(), canonical.encode(), hashlib.sha256).hexdigest()})
             self.receipts[receipt.escrow_id] = receipt
-            for escrow_id in list(self.receipts)[:-MAX_RECEIPTS]:  # oldest first: dicts keep insertion order
+            self.holders[receipt.escrow_id] = visitor
+            evicted = [e for e, v in self.holders.items() if v == visitor and e in self.receipts]
+            evicted = evicted[:-MAX_RECEIPTS_PER_VISITOR]
+            if len(self.receipts) - len(evicted) > MAX_RECEIPTS:
+                today = receipt.locked_at.date()  # sorted() is stable: earlier days first, each oldest first
+                kept = [e for e in sorted(self.receipts, key=lambda e: self.receipts[e].locked_at.date() == today)
+                        if e not in evicted]
+                evicted += kept[:len(kept) - MAX_RECEIPTS]
+            for escrow_id in evicted:
                 del self.receipts[escrow_id]
+            self.holders = {e: v for e, v in self.holders.items() if e in self.receipts}
             STATE_DIR.mkdir(parents=True, exist_ok=True)
             # Atomic like the other stores: a crash mid-write leaves the old file whole, never a truncated one.
             tmp = ESCROW_FILE.with_suffix(".tmp")

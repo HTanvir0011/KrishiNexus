@@ -55,10 +55,16 @@ Run:  uvicorn main:app --reload --port 8000
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
+import io
 import json
 import logging
 import re
+import threading
 import time
+import warnings
+import weakref
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Literal
@@ -224,21 +230,50 @@ _RPC_OPENAPI: dict[str, Any] = {
 }
 
 
-# Single-flight runs of the CPU-heavy open jobs (a holdout refresh took 31 CPU-seconds on a laptop; the hosted demo has a
-# tenth of one CPU): callers share the run in progress, and a finished result is reused while it is fresh, so a page
-# every visitor opens or a refresh button pressed in a loop can't queue up work. Each report carries its own timestamp.
-_RUNS: dict[str, tuple[float, asyncio.Future[Any]]] = {}
+# The CPU-heavy open jobs (evaluation runs and the DAM sync: 9 to 28 CPU-seconds each on a laptop core; the hosted demo
+# has a tenth of one CPU) stay inside a fixed budget whatever visitors send:
+# - callers of one job (one key) share the run in progress, and a successful result is reused for `fresh_s` after the
+#   run FINISHED (each report carries its own timestamp);
+# - one heavy run at a time on the node, and after a run that took T seconds the next waits another T * HEAVY_REST_RATIO
+#   seconds, so together they use at most half the CPU;
+# - at most HEAVY_PENDING_MAX different runs running or queued: past that a caller gets its key's last result, however
+#   old, or a 503;
+# - failed results, and results that finished over _KEEP_S ago, are dropped, so the table stays small.
+HEAVY_PENDING_MAX, HEAVY_REST_RATIO, _KEEP_S = 3, 1.0, 3_600.0
+_RUNS: dict[str, tuple[asyncio.Future[Any], list[float]]] = {}  # key -> (run, [monotonic time it finished])
+_HEAVY_LOCKS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = weakref.WeakKeyDictionary()
+
+
+async def _heavy(compute: Callable[[], Awaitable[Any]], finished: list[float]) -> Any:
+    loop = asyncio.get_running_loop()
+    lock = _HEAVY_LOCKS.setdefault(loop, asyncio.Lock())  # one per event loop: each test-client session has its own
+    await lock.acquire()
+    started = time.monotonic()
+    try:
+        return await compute()
+    finally:
+        finished.append(time.monotonic())
+        loop.call_later((finished[0] - started) * HEAVY_REST_RATIO, lock.release)
 
 
 async def _single_flight(key: str, fresh_s: float, compute: Callable[[], Awaitable[Any]]) -> Any:
-    now = time.monotonic()
-    started, run = _RUNS.get(key, (0.0, None))
-    reusable = run is not None and run.get_loop() is asyncio.get_running_loop() and (
-        not run.done() or (not run.cancelled() and run.exception() is None and now - started < fresh_s))
-    if not reusable:
-        started, run = now, asyncio.ensure_future(compute())
-        _RUNS[key] = (started, run)
-    return await asyncio.shield(run)  # a caller that hangs up doesn't cancel the run the others wait for
+    loop, now = asyncio.get_running_loop(), time.monotonic()
+    for other, (run, finished) in list(_RUNS.items()):
+        if run.get_loop() is not loop or (run.done() and (
+                run.cancelled() or run.exception() is not None or now - finished[0] > _KEEP_S)):
+            del _RUNS[other]
+    entry = _RUNS.get(key)  # still here: running, or finished with a result
+    if entry is not None and (not entry[0].done() or now - entry[1][0] < fresh_s):
+        return await asyncio.shield(entry[0])  # a caller that hangs up doesn't cancel the run the others wait for
+    if sum(not run.done() for run, _ in _RUNS.values()) >= HEAVY_PENDING_MAX:
+        if entry is not None:
+            return entry[0].result()
+        raise HTTPException(status_code=503, detail="This node is busy with other evaluation runs; try again in a minute.",
+                            headers={"Retry-After": "60"})
+    finished: list[float] = []
+    run = asyncio.ensure_future(_heavy(compute, finished))
+    _RUNS[key] = (run, finished)
+    return await asyncio.shield(run)
 
 
 async def _serve_jsonrpc(request: Request, dispatcher: JsonRpcDispatcher) -> Response:
@@ -564,8 +599,8 @@ async def automation_truck_pools_reset() -> list[PoolView]:
 @app.post("/automation/n8n/daily-dam-sync", response_model=DamSyncReport, tags=["automation"])
 async def automation_daily_dam_sync() -> DamSyncReport:
     """The daily job re-indexes every district's bulletin (about 30 CPU-seconds on a laptop): one run at a time, and a
-    call within 10 minutes of the last run returns that run's report (same run_id)."""
-    return await _single_flight("daily-dam-sync", 600.0, N8N_HANDLERS.daily_dam_sync)
+    call within 30 minutes of the last run finishing returns that run's report (same run_id)."""
+    return await _single_flight("daily-dam-sync", 1_800.0, N8N_HANDLERS.daily_dam_sync)
 
 
 @app.post("/automation/n8n/hourly-sar-flood-check", response_model=SarFloodReport, tags=["automation"])
@@ -610,9 +645,37 @@ async def edge_grade_crop(
         "crop": "Cardinal Potato", "district": "Bogura", "sample_preset": "high_grade_harvest"}}})],
 ) -> GradeCropResult:
     try:
-        return await asyncio.to_thread(OPTICAL_GRADER.grade, body)   # the YOLO cascade takes seconds on CPU
+        return await asyncio.to_thread(_grade, body)   # the YOLO cascade takes seconds on CPU
     except ToolExecutionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# A decoded photo costs about 9 bytes a pixel while it is graded (a 12 MP phone photo added 108 MB on a laptop, 24 MP
+# 217 MB), and a small PNG can declare 144 MP (157 KB on the wire, 3.7 GB decoded). Two at a time stay inside 512 MB.
+MAX_PHOTO_PIXELS = 16_000_000
+_PHOTO_GRADES = threading.BoundedSemaphore(2)
+
+
+def _grade(body: GradeCropRequest) -> GradeCropResult:
+    from PIL import Image
+
+    if body.image_base64:
+        data = body.image_base64.split(",", 1)[1] if body.image_base64.startswith("data:") else body.image_base64
+        try:
+            with warnings.catch_warnings():  # PIL only warns below 2 x its own limit; the size is checked here instead
+                warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+                width, height = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).size  # the header only
+            pixels = width * height
+        except Image.DecompressionBombError:
+            pixels = 2 * Image.MAX_IMAGE_PIXELS + 1  # PIL refuses to open it at all
+        except (binascii.Error, ValueError, OSError):
+            pixels = 0  # not a readable image: the grader says why
+        if pixels > MAX_PHOTO_PIXELS:
+            raise ToolExecutionError(f"The photo is {pixels / 1e6:.0f} megapixels; this node grades photos up to "
+                                     f"{MAX_PHOTO_PIXELS // 1_000_000} MP. Use the camera's standard setting or send a "
+                                     "smaller copy.")
+    with _PHOTO_GRADES:
+        return OPTICAL_GRADER.grade(body)
 
 
 @app.post("/edge/verify-certificate", response_model=CertificateVerification, tags=["edge"])
@@ -651,11 +714,11 @@ async def market_bids(crop: Crop, district: str, weight_kg: Annotated[float, Que
 
 
 @app.post("/market/bids/lock", response_model=EscrowReceipt, tags=["market"])
-async def market_bids_lock(body: LockBidRequest) -> EscrowReceipt:
+async def market_bids_lock(body: LockBidRequest, request: Request) -> EscrowReceipt:
     """Lock a bid in one tap: the node recomputes it and opens a simulated wallet escrow (bKash, Nagad, Rocket or Upay)
     for its net payout."""
     try:
-        return await ESCROWS.lock(body)
+        return await ESCROWS.lock(body, auth.visitor_address(request))
     except ToolExecutionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -723,28 +786,29 @@ async def edge_lora_dataset(
 
 @app.get("/evals/metrics", response_model=RagasReport, tags=["evals"])
 async def evals_metrics(refresh: bool = False) -> RagasReport:
-    """Measured RAGAS-style retrieval metrics, MCP schema validity and PII recall (cached 10 minutes; `refresh`
-    recomputes at most every 5 minutes, one run at a time; `generated_at` says when)."""
-    return await _single_flight("metrics", 300.0 if refresh else 600.0,
+    """Measured RAGAS-style retrieval metrics, MCP schema validity and PII recall (cached an hour; `refresh` recomputes
+    when the last run finished over 30 minutes ago, one heavy run at a time; `generated_at` says when)."""
+    return await _single_flight("metrics", 1_800.0 if refresh else 3_600.0,
                                 lambda: EVALUATION_ENGINE.get_ragas_metrics(max_age_s=0.0))
 
 
 @app.get("/evals/holdout", response_model=HoldoutReport, tags=["evals"])
 async def evals_holdout(refresh: bool = False) -> HoldoutReport:
-    """The frozen 66-probe blind retrieval test, computed live (cached 10 minutes; `refresh` recomputes at most every
-    5 minutes, one run at a time; `generated_at` says when). Never tune rules against it."""
-    return await _single_flight("holdout", 300.0 if refresh else 600.0, lambda: get_holdout_report(max_age_s=0.0))
+    """The frozen 66-probe blind retrieval test, computed live (cached an hour; `refresh` recomputes when the last run
+    finished over 30 minutes ago, one heavy run at a time; `generated_at` says when). Never tune rules against it."""
+    return await _single_flight("holdout", 1_800.0 if refresh else 3_600.0, lambda: get_holdout_report(max_age_s=0.0))
 
 
 @app.post("/evals/run-regression", response_model=RegressionReport, tags=["evals"])
 async def evals_run_regression(body: RegressionRequest | None = None) -> RegressionReport:
     """Run the seeded regression suite: `sample_size` cases in each of the five categories (20 -> 100 cases). The
-    landing page runs it for every visitor and it injects test anomalies into the live store while it runs, so runs
-    are single-flight and a result is reused for a minute (`started_at` says when it ran)."""
+    landing page runs it for every visitor and it injects test anomalies into the live store while it runs, so it is
+    one of the heavy runs (see _single_flight) and a result is reused for 5 minutes (`started_at` says when it ran)."""
     request = body or RegressionRequest()
-    unknown = set(request.categories or []) - set(CATEGORY_RUNNERS)
+    # Normalised, so a padded or reordered list is the same run: at most 20 sizes x 32 subsets of keys.
+    categories = None if request.categories is None else sorted(set(request.categories))
+    unknown = set(categories or []) - set(CATEGORY_RUNNERS)
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unknown categories {sorted(unknown)}; choose from {list(CATEGORY_RUNNERS)}.")
-    key = f"regression|{request.sample_size}|{','.join(sorted(request.categories)) if request.categories else '*'}"
-    return await _single_flight(key, 60.0,
-                                lambda: EVALUATION_ENGINE.run_regression_suite(request.sample_size, request.categories))
+    key = f"regression|{request.sample_size}|{'*' if categories is None else ','.join(categories)}"
+    return await _single_flight(key, 300.0, lambda: EVALUATION_ENGINE.run_regression_suite(request.sample_size, categories))
