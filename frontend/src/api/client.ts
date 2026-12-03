@@ -9,6 +9,7 @@
 import {
   fallbackGrade,
   fallbackLocalModels,
+  fallbackModelStatus,
   fallbackPools,
   fallbackQuota,
   fallbackTelemetry,
@@ -180,6 +181,20 @@ export interface ScoreComponent {
   evidence: string;
 }
 
+/**
+ * River discharge near the farmer (GloFAS through Open-Meteo): corroboration beside the flood alert, never a decision.
+ * Compared with the river's own last 30 days, not with a danger level. Older nodes omit it; any figure may be missing.
+ */
+export interface RiverSignal {
+  discharge_m3s?: number | null;
+  trend_7d_pct?: number | null;
+  forecast_peak_m3s?: number | null;
+  forecast_peak_date?: string | null;
+  ratio_to_30d_median?: number | null;
+  data_source?: string | null;
+  note?: string | null;
+}
+
 export interface ClimateCreditReport {
   temperature_c: number;
   relative_humidity_pct: number;
@@ -201,6 +216,51 @@ export interface ClimateCreditReport {
   tenor_months: number;
   collateral: string;
   lender_model: string;
+  river?: RiverSignal | null;
+}
+
+export interface AnswerSource {
+  doc_id: string;
+  title: string;
+}
+
+/**
+ * Who worded a Bangla reply and what it was checked against (backend schemas/answer_models.py). The tools decide; a
+ * language model only words the reply, and its text is shown only when its numbers and decision match the tools'.
+ * Older nodes send no AnswerMeta at all, so every reader treats it as optional.
+ */
+export interface AnswerMeta {
+  /** decision: a sell/store/flood plan; advisory: a farming question answered from the library; clarification: the node asked back. */
+  mode: "decision" | "advisory" | "clarification";
+  engine: "llm" | "rules";
+  model?: string | null;
+  runtime?: string | null;
+  /** passed: the model's numbers and decision match the tools'; replaced: they did not, so the rules reply is shown. */
+  guard: "passed" | "replaced" | "not_needed";
+  reason: string;
+  sources: AnswerSource[];
+  /** False when the reply is general guidance the knowledge library does not cover. */
+  verified_from_library: boolean;
+  latency_ms?: number | null;
+  tokens_per_s?: number | null;
+}
+
+export interface ModelReadiness {
+  name: string;
+  /** "unknown" never comes from a node: it is this client's stand-in when the node did not answer. */
+  where: "this node" | "model server" | "not installed" | "unknown";
+  ready: boolean;
+  detail: string;
+}
+
+/** GET /edge/model-status: the models behind the node and whether each can answer right now. */
+export interface ModelStatusReport {
+  detector: ModelReadiness;
+  speech_to_text: ModelReadiness;
+  dialect_retriever: ModelReadiness;
+  advisor: ModelReadiness;
+  price_forecast: ModelReadiness;
+  checked_at: string;
 }
 
 export interface QualityCertificate {
@@ -230,6 +290,7 @@ export interface AgentState {
   cold_storage_arbitrage_plan: ColdChainPlan | null;
   climate_credit_report: ClimateCreditReport | null;
   final_bangla_voice_response: string;
+  answer_meta?: AnswerMeta | null;
   requires_farmer_voice_approval: boolean;
   node_path: string[];
   errors: string[];
@@ -273,6 +334,10 @@ export interface VoiceInteractResponse {
   spoken_response_bn: string;
   voice: { ssml: string; pronunciation_guide: { term: string; ipa: string; romanized: string }[]; estimated_duration_s: number };
   follow_up_question_bn: string | null;
+  /** Who worded spoken_response_bn. An advisory answer has status COMPLETED, no orchestration and answer.mode "advisory". */
+  answer?: AnswerMeta | null;
+  /** Client only, never sent by a node: fallback.ts's stand-in for a question the node never received. */
+  unsent?: true;
 }
 
 export interface PoolLot {
@@ -527,8 +592,8 @@ export interface HoldoutReport {
 // ---------------------------------------------------------------------------
 
 export class ApiError extends Error {
-  /** `detail` is the body's raw `detail` (a FastAPI 422 sends a list of field errors). */
-  constructor(public readonly status: number, message: string, public readonly detail?: unknown) {
+  /** `detail` is the body's raw `detail` (a FastAPI 422 sends a list of field errors); `retryAfterS` is a 429's Retry-After. */
+  constructor(public readonly status: number, message: string, public readonly detail?: unknown, public readonly retryAfterS?: number) {
     super(message);
   }
 }
@@ -543,6 +608,8 @@ export interface Result<T> {
   data: T;
   live: boolean;
   error?: string;
+  /** The HTTP status of a refused call, when a page needs to tell "no such route" from "no answer". */
+  status?: number;
 }
 
 // The demo session token (auth.py), kept across reloads; storage can throw in private windows, so it is optional.
@@ -590,7 +657,7 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = 120_000)
     } catch {
       detail = `${response.status} ${response.statusText}`;
     }
-    throw new ApiError(response.status, detail, raw);
+    throw new ApiError(response.status, detail, raw, Number(response.headers.get("Retry-After")) || undefined);
   }
   return (await response.json()) as T;
 }
@@ -629,6 +696,8 @@ export async function mcpCall<T>(name: string, args: Record<string, unknown>): P
 // ---------------------------------------------------------------------------
 // Endpoints
 // ---------------------------------------------------------------------------
+
+let warmSent = false;
 
 export interface VoiceInteractBody {
   preset_id?: string;
@@ -713,6 +782,20 @@ export const api = {
   mcpTools: () => request<{ count: number; servers: string[]; tools: McpTool[] }>("/mcp/tools"),
 
   localModels: () => withFallback(() => request<LocalModelsReport>("/edge/local-models"), fallbackLocalModels),
+  /** Never throws: an older node (404), a sleeping host, a lost network or a body that is not a report all read as "status unknown". */
+  modelStatus: (): Promise<Result<ModelStatusReport>> =>
+    request<ModelStatusReport>("/edge/model-status", undefined, 12_000).then(
+      (data) => (data && typeof data === "object" ? { data, live: true }
+        : { data: fallbackModelStatus(), live: false, error: "The node's model status is not a report" }),
+      (error: unknown) => ({ data: fallbackModelStatus(), live: false, error: error instanceof Error ? error.message : String(error),
+                             status: error instanceof ApiError ? error.status : undefined }),
+    ),
+  /** Asks sleeping model servers to start (202 at once), at most once per page load; an older node's 404 is ignored. */
+  warm: (): void => {
+    if (warmSent) return;
+    warmSent = true;
+    request<unknown>("/edge/warm", { method: "POST" }, 8_000).catch(() => undefined);
+  },
   localInference: (prompt: string, model_name: string) => post<LocalInferenceResult>("/edge/local-inference", { prompt, model_name }),
   priceMonitor: (division: string) => request<PriceMonitorReport>(`/market/price-monitor?division=${encodeURIComponent(division)}`),
   marketBids: (crop: Crop, district: string, weightKg: number, grade: LotGrade) =>

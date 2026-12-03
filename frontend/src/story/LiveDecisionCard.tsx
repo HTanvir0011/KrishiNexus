@@ -1,7 +1,8 @@
 import { ArrowRight, CloudRain, Landmark, Play, ShieldAlert, Snowflake, Truck, Volume2, Ban } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { api, ApiError } from "../api/client";
+import { api, ApiError, type AnswerMeta } from "../api/client";
+import { AnswerProvenance, ElapsedSeconds } from "../components/AnswerCard";
 import { Badge, Button, Segmented, SourceChip, Spinner } from "../components/ui";
 import { cn, pct, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
@@ -17,9 +18,12 @@ type PersonaId = "rahim" | "abdul";
 interface Run {
   sessionId: string;
   status: "running" | "live" | "cached";
+  startedAt: number;
   ms: number | null;
   rahim?: RahimFacts;
   abdul?: AbdulFacts;
+  /** Who worded the live reply; a cached snapshot has none. */
+  answer?: AnswerMeta | null;
 }
 
 const COPY = {
@@ -107,9 +111,9 @@ export function LiveDecisionCard({ onRahim }: {
     const who = persona;
     const sessionId = `KNX-WEB-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
     setNotice(null);
-    setRuns((r) => ({ ...r, [who]: { sessionId, status: "running", ms: null } }));
-    setState({ activeSessionId: sessionId });
     const started = performance.now();
+    setRuns((r) => ({ ...r, [who]: { sessionId, status: "running", startedAt: started, ms: null } }));
+    setState({ activeSessionId: sessionId });
     try {
       const response = await api.voiceInteract({ preset_id: (who === "rahim" ? RAHIM : ABDUL).id, session_id: sessionId, offline_mode: getState().offlineMode });
       const live = response.live;
@@ -118,7 +122,8 @@ export function LiveDecisionCard({ onRahim }: {
         : { abdul: (live && abdulFrom(response.data)) || ABDUL_SNAPSHOT };
       if (live) setState({ lastVoice: response.data });
       if (facts.rahim) onRahim?.(facts.rahim);
-      setRuns((r) => ({ ...r, [who]: { sessionId, status: live ? "live" : "cached", ms: live ? performance.now() - started : null, ...facts } }));
+      const answer = live ? response.data.answer ?? response.data.orchestration?.state.answer_meta : null;
+      setRuns((r) => ({ ...r, [who]: { sessionId, status: live ? "live" : "cached", startedAt: started, ms: live ? performance.now() - started : null, answer, ...facts } }));
     } catch (error) {
       pushAlert("danger", "The agents rejected the request", error instanceof ApiError ? error.message : String(error));
       setRuns((r) => ({ ...r, [who]: undefined }));
@@ -173,8 +178,11 @@ export function LiveDecisionCard({ onRahim }: {
                 <li key={node.id} title={node.title} className={cn("h-1.5 rounded-full transition-colors duration-300", seen.has(node.id) ? "bg-emerald-600" : "bg-slate-200")} />
               ))}
             </ol>
-            <p key={reached} className="m-0 mt-2 animate-fade-in text-[12.5px] text-slate-600" aria-live="polite">
-              {reached < 0 ? c.sending : c.step(reached + 1, PIPELINE.length, lang === "bn" ? PIPELINE[reached].title_bn : PIPELINE[reached].title)}
+            <p className="m-0 mt-2 flex items-baseline gap-3 text-[12.5px] text-slate-600">
+              <span key={reached} className="animate-fade-in" aria-live="polite">
+                {reached < 0 ? c.sending : c.step(reached + 1, PIPELINE.length, lang === "bn" ? PIPELINE[reached].title_bn : PIPELINE[reached].title)}
+              </span>
+              <span className="ml-auto shrink-0 text-slate-500"><ElapsedSeconds since={run.startedAt} lang={lang} /></span>
             </p>
           </div>
         )}
@@ -182,7 +190,7 @@ export function LiveDecisionCard({ onRahim }: {
         {!run && <p className="m-0 text-[13px] text-slate-500">{c.idle}</p>}
 
         {run?.rahim && !running && (
-          <div className="animate-rise space-y-4">
+          <div className="grid animate-rise grid-cols-1 gap-4">
             {run.rahim.blocked && (
               <div className="flex animate-stamp gap-3 rounded-xl bg-rose-100/70 p-3 ring-1 ring-inset ring-rose-600/15">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" aria-hidden />
@@ -199,12 +207,12 @@ export function LiveDecisionCard({ onRahim }: {
                 {c.credit} <span className="num text-slate-900">{run.rahim.credit.score}</span> · {tk(run.rahim.credit.amount, 0)} at {run.rahim.credit.rate}% pre-approved
               </p>
             )}
-            <Answer text={run.rahim.spokenBn} listen={listen} label={c.listen} />
+            <Answer text={run.rahim.spokenBn} listen={listen} label={c.listen} answer={run.answer} lang={lang} />
           </div>
         )}
 
         {run?.abdul && !running && (
-          <div className="animate-rise space-y-4">
+          <div className="grid animate-rise grid-cols-1 gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone={ALERT_TONE[run.abdul.alertLevel ?? "GREEN"] ?? "emerald"} className="text-[13px]">Alert {(run.abdul.alertLevel ?? "GREEN").toLowerCase()}</Badge>
               <span className="num text-[34px] leading-none text-slate-900">{pct(run.abdul.breachPct)}</span>
@@ -215,7 +223,7 @@ export function LiveDecisionCard({ onRahim }: {
               <Fact label={c.rain} value={`${run.abdul.rain72h.toFixed(0)} mm`} />
               <Fact label={c.credit} value={run.abdul.creditScore ?? "-"} hint={run.abdul.loan ? tk(run.abdul.loan, 0) : undefined} />
             </dl>
-            <Answer text={run.abdul.advice} listen={listen} label={c.listen} />
+            <Answer text={run.abdul.advice} listen={listen} label={c.listen} answer={run.answer} lang={lang} />
           </div>
         )}
         {notice && <p className="m-0 text-[13px] text-slate-500" role="status">{notice}</p>}
@@ -276,13 +284,20 @@ function Payouts({ facts: r, copy: c }: { facts: RahimFacts; copy: (typeof COPY)
   );
 }
 
-function Answer({ text, listen, label }: { text: string; listen: (text: string) => void; label: string }) {
+function Answer({ text, listen, label, answer, lang }: {
+  text: string;
+  listen: (text: string) => void;
+  label: string;
+  answer?: AnswerMeta | null;
+  lang: "bn" | "en";
+}) {
   return (
     <div className="rounded-xl bg-emerald-50/70 p-3 ring-1 ring-inset ring-emerald-700/10">
       <p lang="bn" className="voice m-0 line-clamp-3 text-[16px] leading-relaxed text-slate-900">{text}</p>
       <button type="button" onClick={() => listen(text)} className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-800 hover:text-emerald-900">
         <Volume2 className="size-4" aria-hidden /> {label}
       </button>
+      <AnswerProvenance answer={answer} lang={lang} className="mt-2.5 border-t border-emerald-700/10 pt-2.5" />
     </div>
   );
 }

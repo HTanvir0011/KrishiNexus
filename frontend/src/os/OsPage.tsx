@@ -1,6 +1,7 @@
 import { BadgeCheck, Columns2, Gavel, Landmark, LayoutDashboard, LogOut, Scale, ShieldCheck, Smartphone, Snowflake, Truck, type LucideIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { api } from "../api/client";
 import { cn, kycLine } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { Badge, Button } from "../components/ui";
@@ -103,6 +104,8 @@ export function OsPage({ view }: { view: OsView }) {
   const lang = useAppState((s) => s.lang);
   const user = useAppState((s) => s.user);
   const { row, box } = useActiveTab(view);
+  // The model servers sleep when idle: wake them as the workspace opens, before the first question.
+  useEffect(() => api.warm(), []);
   if (!user) return null;
   const allowed = ROLE_VIEWS[user.role];
   const views = VIEWS.filter((v) => allowed.includes(v.view));
@@ -110,12 +113,13 @@ export function OsPage({ view }: { view: OsView }) {
   const bottomBar = views.length > 1;
   return (
     <main className={cn("mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6", bottomBar && "max-sm:pb-[calc(6rem_+_env(safe-area-inset-bottom))]")}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+      {/* Title left, account right on a wide screen; below lg the account wraps under the title, left-aligned. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-[26rem]">
           <h1 className="m-0 text-[24px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-1 max-w-[52rem] text-[14px] text-slate-600">{c.lede}</p>
+          <p className="m-0 mt-1 max-w-[52rem] text-[14px] text-pretty text-slate-600">{c.lede}</p>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
           <LiveSign />
           <span className="text-[14px] text-slate-700">{c.welcome(user.name)}</span>
           <Badge tone={ROLE_TONE[user.role]}>{ROLE_LABEL[lang][user.role]}{user.district ? ` · ${user.district}` : ""}</Badge>
@@ -126,7 +130,7 @@ export function OsPage({ view }: { view: OsView }) {
           )}
           <Button variant="quiet" onClick={() => { logout(); navigate("/"); }}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
           {/* The account ID is what the person logs in with; identity numbers only ever come back masked. */}
-          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-[12.5px] text-slate-500 sm:justify-end">
+          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-[12.5px] text-slate-500 lg:justify-end">
             <span>{c.account}</span> <span className="font-mono text-slate-700">{user.user_id}</span>
             {user.kyc && <span>· {kycLine(user.kyc)}</span>}
             {user.kyc?.verified && <BadgeCheck className="size-3.5 text-emerald-700" aria-label={c.verified} />}

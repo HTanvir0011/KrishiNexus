@@ -1,6 +1,7 @@
-import { BarChart3, BookOpen, ExternalLink, FlaskConical, LayoutGrid, Plug, ShieldCheck, Smartphone, Sprout } from "lucide-react";
+import { BarChart3, BookOpen, ExternalLink, FlaskConical, LayoutGrid, Plug, Scale, ShieldCheck, Smartphone, Sprout } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { CompareSection } from "../components/docs/CompareSection";
 import { DataSafetySection } from "../components/docs/DataSafetySection";
 import { DepthMatrixSection } from "../components/docs/DepthMatrixSection";
 import { EconomicsSection } from "../components/docs/EconomicsSection";
@@ -8,6 +9,7 @@ import { EvalsSection } from "../components/docs/EvalsSection";
 import { McpInspectorSection } from "../components/docs/McpInspectorSection";
 import { MobileAppSection } from "../components/docs/MobileAppSection";
 import { ProvenanceSection } from "../components/docs/ProvenanceSection";
+import { ModelStatusStrip } from "../components/ModelStatusStrip";
 import { cn } from "../lib/format";
 
 /** A real sequence: the sidebar numbers them; `nav` is the short name used in the sidebar and the mobile chips. */
@@ -16,6 +18,7 @@ const SECTIONS: { id: string; nav: string; title: string; icon: ReactNode; body:
   { id: "mcp", nav: "MCP protocol inspector", title: "Interactive 14-tool MCP protocol inspector", icon: <Plug className="size-4" />, body: <McpInspectorSection /> },
   { id: "matrix", nav: "AI depth matrix", title: "AI depth verification matrix (110-point rubric)", icon: <LayoutGrid className="size-4" />, body: <DepthMatrixSection /> },
   { id: "evals", nav: "Evaluation and regression", title: "Live computed evaluation and the 100-case regression runner", icon: <FlaskConical className="size-4" />, body: <EvalsSection /> },
+  { id: "compare", nav: "How we compare", title: "How we compare: an honest feature matrix", icon: <Scale className="size-4" />, body: <CompareSection /> },
   { id: "economics", nav: "Unit economics", title: "B2B unit economics and national impact simulator", icon: <BarChart3 className="size-4" />, body: <EconomicsSection /> },
   { id: "data", nav: "Data, consent and safety", title: "Data, consent and safety: what the node keeps and why", icon: <ShieldCheck className="size-4" />, body: <DataSafetySection /> },
   { id: "mobile", nav: "Mobile app", title: "The Android app: voice and camera in the field", icon: <Smartphone className="size-4" />, body: <MobileAppSection /> },
@@ -54,6 +57,7 @@ export function DocsPage() {
         <p className="mt-2 max-w-[680px] text-[16px] leading-relaxed text-slate-600">
           This page talks to the running backend: call any MCP tool, test each AI layer, recompute the metrics and run the regression suite live.
         </p>
+        <ModelStatusStrip className="mt-5" />
       </header>
 
       <aside className="min-w-0 lg:sticky lg:top-[88px] lg:col-start-1 lg:row-[1/span_2] lg:self-start">

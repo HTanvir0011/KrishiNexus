@@ -11,6 +11,8 @@ import type {
   GradeableCrop,
   GradeCropResult,
   LocalModelsReport,
+  ModelReadiness,
+  ModelStatusReport,
   PoolLot,
   PoolView,
   QuotaResult,
@@ -125,7 +127,35 @@ export function fallbackQuota(district: string): QuotaResult {
   };
 }
 
+/**
+ * A question in the farmer's own words has no cached answer: saying so is better than showing another farmer's decision.
+ * `unsent` marks it, so pages show the message as a notice, not as advice. 16123 is the Krishi Call Centre.
+ */
+function unansweredVoice(body: VoiceInteractBody): VoiceInteractResponse {
+  const spoken =
+    "সার্ভারের সাথে সংযোগ নেই, তাই এই প্রশ্নের উত্তর এখন দেওয়া গেল না। একটু পরে আবার চেষ্টা করুন; জরুরি হলে কৃষি কল সেন্টার ১৬১২৩ নম্বরে ফোন করুন। (অফলাইন প্রিভিউ)";
+  return {
+    status: "COMPLETED_WITH_ERRORS",
+    transcription: {
+      // Nothing analysed the words: the badges on screen say so instead of naming a dialect or an intent.
+      dialect: "Not analysed (offline)", raw_transcript: body.text ?? "", scrubbed_transcript: body.text ?? "", normalized_text: body.text ?? "",
+      pii_entities: [],
+      entities: { crop: null, crop_local_term: null, quantity_kg: null, district: null, upazila: null, offered_faria_price_bdt: null,
+                  middleman_role: null, intent: "NOT_ANSWERED" },
+    },
+    grading: null,
+    orchestration: null,
+    spoken_response_bn: spoken,
+    voice: { ssml: "", pronunciation_guide: [], estimated_duration_s: 9 },
+    follow_up_question_bn: null,
+    answer: { mode: "advisory", engine: "rules", guard: "not_needed", sources: [], verified_from_library: false,
+              reason: "The server could not be reached, so this question was not answered. Try again in a moment; if it is urgent, call the Krishi Call Centre on 16123." },
+    unsent: true,
+  };
+}
+
 export function fallbackVoice(body: VoiceInteractBody): VoiceInteractResponse {
+  if (!body.preset_id) return unansweredVoice(body);
   const spoken =
     "আপনার ৪০০ কেজি কার্ডিনাল আলু গ্রেড-এ সনদ পেয়েছে। ফড়িয়ার ১১ টাকা দাম উৎপাদন খরচের (কেজি ১৫ টাকা) নিচে, তাই এই বিক্রি আটকে দেওয়া হয়েছে। " +
     "৫ টনের যৌথ ট্রাকে সরাসরি বিক্রি করলে কেজিতে ৫৬.৬৯ টাকা পাবেন। (অফলাইন প্রিভিউ — ব্যাকএন্ড চালু করুন)";
@@ -170,7 +200,16 @@ export function fallbackVoice(body: VoiceInteractBody): VoiceInteractResponse {
     spoken_response_bn: spoken,
     voice: { ssml: "", pronunciation_guide: [], estimated_duration_s: 12 },
     follow_up_question_bn: null,
+    answer: { mode: "decision", engine: "rules", guard: "not_needed", sources: [], verified_from_library: true,
+              reason: "Offline preview: a cached sample decision, not an answer from the live agents." },
   };
+}
+
+/** The node did not answer, so which models are ready is unknown: five rows that say so, never "not installed". */
+export function fallbackModelStatus(): ModelStatusReport {
+  const unknown: ModelReadiness = { name: "", where: "unknown", ready: false, detail: "" };
+  return { detector: unknown, speech_to_text: unknown, dialect_retriever: unknown, advisor: unknown, price_forecast: unknown,
+           checked_at: new Date().toISOString() };
 }
 
 export function fallbackLocalModels(): LocalModelsReport {

@@ -31,7 +31,7 @@ function RouteLines() {
   );
 }
 const DEMO_PASSWORD = "krishi2026"; // backend/auth.py DEMO_PASSWORD
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-none";
+const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-none";
 
 const COPY = {
   en: {
