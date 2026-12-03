@@ -8,8 +8,8 @@ export function englishSummary(response: VoiceInteractResponse): string {
   const state = response.orchestration?.state;
   if (!state) {
     const answer = response.answer;
-    // The offline stand-in for an unsent question (fallback.ts, isUnanswered): its reason is the English notice.
-    if (response.status === "COMPLETED_WITH_ERRORS") return answer?.reason ?? "";
+    // The offline stand-in for an unsent question (fallback.ts): its reason is the English notice.
+    if (response.unsent) return answer?.reason ?? "";
     if (answer?.mode !== "advisory") return response.follow_up_question_bn ?? "";
     if (answer.verified_from_library === false) {
       return "General guidance in Bangla that the knowledge library does not cover. Confirm it with the upazila agriculture office or the Krishi Call Centre (16123).";

@@ -129,8 +129,7 @@ export function fallbackQuota(district: string): QuotaResult {
 
 /**
  * A question in the farmer's own words has no cached answer: saying so is better than showing another farmer's decision.
- * COMPLETED_WITH_ERRORS without an orchestration never comes from a node, so pages read it as "not answered" and show
- * the message as a notice, not as advice. 16123 is the Krishi Call Centre.
+ * `unsent` marks it, so pages show the message as a notice, not as advice. 16123 is the Krishi Call Centre.
  */
 function unansweredVoice(body: VoiceInteractBody): VoiceInteractResponse {
   const spoken =
@@ -151,6 +150,7 @@ function unansweredVoice(body: VoiceInteractBody): VoiceInteractResponse {
     follow_up_question_bn: null,
     answer: { mode: "advisory", engine: "rules", guard: "not_needed", sources: [], verified_from_library: false,
               reason: "The server could not be reached, so this question was not answered. Try again in a moment; if it is urgent, call the Krishi Call Centre on 16123." },
+    unsent: true,
   };
 }
 

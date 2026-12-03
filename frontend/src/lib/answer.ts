@@ -5,17 +5,31 @@
 
 import type { AnswerMeta, AnswerSource, ModelReadiness, VoiceInteractResponse } from "../api/client";
 
-/** The client's offline stand-in for a question it could not send (fallback.ts): nothing answered, so nothing is advice. */
-export const isUnanswered = (response: VoiceInteractResponse) => response.status === "COMPLETED_WITH_ERRORS" && response.orchestration === null;
+/** The client's offline stand-in for a question it could not send (fallback.ts marks it): nothing answered, so nothing is advice. */
+export const isUnanswered = (response: VoiceInteractResponse) => response.unsent === true;
 
 /** The node's reasons for a rules reply are English sentences; the farmer's phone also says the common ones in Bangla. */
 export function reasonBn(reason: string): string | null {
+  // The cached preset is a fixed sample, not a reply to this question, so it must not read as "the rules reply".
+  if (/cached sample|offline preview/i.test(reason)) return "অফলাইন প্রিভিউ: আগে থেকে রাখা একটি নমুনা সিদ্ধান্ত, লাইভ এজেন্টের উত্তর নয়।";
   const why = /waking|asleep|starting/i.test(reason) ? "পরামর্শ-মডেলটি জেগে উঠছে"
     : /busy|rate limit/i.test(reason) ? "পরামর্শ-মডেলটি এখন ব্যস্ত"
     : /too long|timed? ?out/i.test(reason) ? "পরামর্শ-মডেলটি সময়মতো উত্তর দেয়নি"
     : /offline/i.test(reason) ? "অফলাইন মোডে চলছে"
     : null;
   return why && `${why}, তাই নিয়মে লেখা উত্তরটি দেখানো হলো।`;
+}
+
+/** Why the node refused a question (a 4xx), said in Bangla and English; `waitS` is how long a 429 asks the asker to wait. */
+export function refusalOf(error: unknown): { bn: string; en: string; waitS: number | null } {
+  const { status, retryAfterS, message } = (error ?? {}) as { status?: number; retryAfterS?: number; message?: string };
+  if (status === 429) {
+    const wait = retryAfterS ?? 30;
+    return { waitS: wait, bn: `এই মুহূর্তে অনেক প্রশ্ন আসছে, তাই এটি নেওয়া হয়নি। ${wait.toLocaleString("bn-BD")} সেকেন্ড পরে আবার জিজ্ঞেস করুন।`,
+             en: `Many questions are arriving right now, so this one was not taken. Ask again in ${wait} seconds.` };
+  }
+  return { waitS: null, bn: "প্রশ্নটি গ্রহণ করা হয়নি। প্রশ্নটি একটু বদলে আবার জিজ্ঞেস করুন।",
+           en: `The question was not accepted${message ? `: ${message}` : "."}` };
 }
 
 export interface AnswerView {
@@ -57,8 +71,8 @@ export function viewOf(answer: AnswerMeta): AnswerView {
 }
 
 /** Reply text split at `[DOC-ID]` markers that name a cited document, so a page can set them apart; other brackets stay text. */
-export function splitCitations(text: string, sources: AnswerSource[]): { text: string; cited: boolean }[] {
-  const ids = new Set(sources.map((source) => source.doc_id));
+export function splitCitations(text: string, sources: AnswerSource[] | null | undefined): { text: string; cited: boolean }[] {
+  const ids = new Set((sources ?? []).map((source) => source.doc_id));
   const parts: { text: string; cited: boolean }[] = [];
   let last = 0;
   for (const match of text.matchAll(/\[([A-Za-z0-9][A-Za-z0-9_.-]{1,40})\]/g)) {

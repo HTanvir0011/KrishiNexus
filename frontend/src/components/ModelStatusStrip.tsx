@@ -22,6 +22,7 @@ const COPY = {
              not_ready: "Not ready", unknown: "Status unknown" } satisfies Record<Shown, string>,
     checked: (time: string) => `Asked GET /edge/model-status at ${time}`,
     unreachable: "This node did not answer, so whether its models are ready is unknown.",
+    unreported: "This node does not report model status (an older build), so whether its models are ready is unknown.",
     waking: "A model server that sleeps when idle takes one to three minutes to start; this page asked it to wake and re-checks every 20 seconds. Until then answers use the rules reply.",
   },
   bn: {
@@ -33,6 +34,7 @@ const COPY = {
              not_ready: "প্রস্তুত নয়", unknown: "অবস্থা অজানা" } satisfies Record<Shown, string>,
     checked: (time: string) => `GET /edge/model-status, ${time}-এ জানা`,
     unreachable: "এই নোড সাড়া দেয়নি, তাই মডেলগুলো প্রস্তুত কি না জানা যাচ্ছে না।",
+    unreported: "এই নোড (পুরোনো বিল্ড) মডেলের অবস্থা জানায় না, তাই মডেলগুলো প্রস্তুত কি না জানা যাচ্ছে না।",
     waking: "অলস সময়ে ঘুমিয়ে থাকা মডেল সার্ভার চালু হতে এক থেকে তিন মিনিট লাগে; এই পাতা সেটিকে জাগতে বলেছে এবং ২০ সেকেন্ড পরপর আবার দেখছে। ততক্ষণ উত্তর নিয়মে লেখা হয়।",
   },
 };
@@ -67,7 +69,7 @@ export function ModelStatusStrip({ className }: { className?: string }) {
       setReport(result);
       const sleeping = result.live && KEYS.some((key) => result.data[key]?.where === "model server" && !result.data[key]?.ready);
       if (sleeping) api.warm();
-      if ((sleeping || !result.live) && Date.now() - started < WAKE_WINDOW_MS) timer = window.setTimeout(() => void check(), RECHECK_MS);
+      if ((sleeping || (!result.live && result.status !== 404)) && Date.now() - started < WAKE_WINDOW_MS) timer = window.setTimeout(() => void check(), RECHECK_MS);
       else setWaited(true);
     };
     void check();
@@ -78,11 +80,12 @@ export function ModelStatusStrip({ className }: { className?: string }) {
   }, []);
 
   const states = KEYS.map((key): Shown => (report ? modelState(report.data[key], report.live, waited) : "checking"));
+  const checkedAt = report?.live ? timeOf(report.data.checked_at) : "";
   return (
     <section aria-labelledby="models-title" className={cn("min-w-0", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 id="models-title" className="m-0 text-[14px] font-semibold text-slate-900">{c.title}</h2>
-        {report?.live && <span className="font-mono text-[11.5px] text-slate-500">{c.checked(timeOf(report.data.checked_at))}</span>}
+        {checkedAt && <span className="font-mono text-[11.5px] text-slate-500">{c.checked(checkedAt)}</span>}
       </div>
       <ul className="m-0 mt-2 grid list-none grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-2 p-0">
         {KEYS.map((key, i) => {
@@ -101,7 +104,7 @@ export function ModelStatusStrip({ className }: { className?: string }) {
           );
         })}
       </ul>
-      {report && !report.live && <p className="m-0 mt-2 text-[12px] text-slate-500">{c.unreachable}</p>}
+      {report && !report.live && <p className="m-0 mt-2 text-[12px] text-slate-500">{report.status === 404 ? c.unreported : c.unreachable}</p>}
       {states.includes("waking") && <p className="m-0 mt-2 text-[12px] text-slate-500">{c.waking}</p>}
     </section>
   );

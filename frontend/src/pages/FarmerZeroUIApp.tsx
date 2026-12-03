@@ -6,7 +6,7 @@ import { AnswerCard, AnswerPending } from "../components/AnswerCard";
 import { CameraDialog, downscalePhoto } from "../components/CameraCapture";
 import { CertificateCard, OpticalGraderCanvas, SCAN_DURATION_MS, WarningNote } from "../components/OpticalGraderCanvas";
 import { Badge, Button, Spinner } from "../components/ui";
-import { isUnanswered } from "../lib/answer";
+import { isUnanswered, refusalOf } from "../lib/answer";
 import { bnDigits, cn, kg, tk } from "../lib/format";
 import { riverLine } from "../lib/river";
 import { hasBanglaVoice, listenOnce, recordOnce, speak, speechRecognitionSupported } from "../lib/speech";
@@ -94,6 +94,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   // The question in flight: when it was sent (the wait shows its seconds), its session (feedback on an answer that ran no
   // agents still names it) and, once answered live, its round trip.
   const [asked, setAsked] = useState<{ at: number; sessionId: string; ms: number | null }>({ at: 0, sessionId: "", ms: null });
+  // A question the node refused (a 429, a 422), and whether a 429's Retry-After is still running.
+  const [refused, setRefused] = useState<{ bn: string; en: string } | null>(null);
+  const [cooling, setCooling] = useState(false);
   /** Run an action that uses the farmer's own voice or photo, asking for consent the first time. */
   const withConsent = (action: () => void) => (consented ? action() : setAskConsent(() => action));
   const agree = () => {
@@ -122,10 +125,23 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
     setHeard(spoken ?? null);
     // A reply to "which crop / how much / where?" alone would lose what was said first (the price, the crop).
     const asked = spoken && clarifyFrom.current ? `${clarifyFrom.current} ${spoken}` : spoken;
+    const before = clarifyFrom.current;
     clarifyFrom.current = null;
     setBusy("voice");
     setJoined(null);
     setNotice(null);
+    setRefused(null);
+    // A refused question has no answer: the previous reply would read as this question's, so it goes.
+    const refuse = (error: unknown) => {
+      const why = refusalOf(error);
+      setState({ lastVoice: null });
+      setRefused(why);
+      clarifyFrom.current = before;   // what the farmer said first survives the retry
+      if (why.waitS !== null) {
+        setCooling(true);
+        window.setTimeout(() => setCooling(false), why.waitS * 1_000);
+      }
+    };
     const sessionId = `KNX-UI-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
     const started = performance.now();
     setAsked({ at: started, sessionId, ms: null });
@@ -145,7 +161,10 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
       else body.grade_sample_preset = scanQuality;
     }
     try {
-      const response = await api.voiceInteract(body);
+      const response = await api.voiceInteract(body).catch((error: unknown) => {
+        refuse(error);
+        throw error;
+      });
       if (audio) setHeard(response.data.transcription.raw_transcript);   // what the kiosk's Whisper heard
       if (response.data.status === "NEEDS_CLARIFICATION") {
         clarifyFrom.current = asked ?? (audio ? response.data.transcription.raw_transcript : preset.question);
@@ -321,7 +340,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             {askConsent && <ConsentCard onAgree={agree} onDecline={() => setAskConsent(null)} />}
             <div className="grid gap-2">
               {PRESETS.map((p) => (
-                <button key={p.id} type="button" onClick={() => void runVoice(p)} disabled={busy !== null}
+                <button key={p.id} type="button" onClick={() => void runVoice(p)} disabled={busy !== null || cooling}
                   className={cn("flex min-h-14 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-inset transition-colors disabled:opacity-60",
                     selected.id === p.id ? "bg-emerald-50 ring-2 ring-emerald-700" : "bg-white ring-slate-300 hover:bg-slate-50")}>
                   <span className="min-w-0">
@@ -332,7 +351,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={toggleMic} disabled={busy !== null && !listening}
+            <button type="button" onClick={toggleMic} disabled={(busy !== null && !listening) || cooling}
               title={offline || !speechRecognitionSupported() ? "Speak in Bangla; the kiosk transcribes it with its own Whisper model" : "Speak in Bangla"}
               className={cn("mt-2 flex w-full min-h-14 items-center gap-3 rounded-xl px-3.5 text-left ring-1 ring-inset transition-colors",
                 listening ? "bg-rose-50 ring-rose-600/40" : "bg-slate-50 ring-slate-300 hover:bg-slate-100")}>
@@ -359,7 +378,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <input id="farmer-typed" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={600} lang="bn"
                 placeholder="অথবা লিখুন · or type your question"
                 className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
-              <Button variant="primary" type="submit" className="min-h-11" disabled={busy !== null || !typed.trim()}>
+              <Button variant="primary" type="submit" className="min-h-11" disabled={busy !== null || cooling || !typed.trim()}>
                 <span lang="bn">পাঠান</span>
               </Button>
             </form>
@@ -386,6 +405,15 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 <span>
                   <span lang="bn" className="voice block text-[16px] leading-relaxed text-amber-950">{result.spoken_response_bn}</span>
                   <span className="mt-1 block text-[12.5px] text-amber-900/80">{result.answer?.reason}</span>
+                </span>
+              </p>
+            )}
+            {refused && busy !== "voice" && (
+              <p role="alert" className="m-0 mt-2 flex gap-2 rounded-xl bg-rose-50 p-3 ring-1 ring-inset ring-rose-600/20">
+                <Ban className="mt-1 size-4 shrink-0 text-rose-700" aria-hidden />
+                <span className="min-w-0">
+                  <span lang="bn" className="voice block text-[16px] leading-relaxed text-rose-950">{refused.bn}</span>
+                  <span className="mt-1 block text-[12.5px] wrap-anywhere text-rose-900/80">{refused.en}</span>
                 </span>
               </p>
             )}

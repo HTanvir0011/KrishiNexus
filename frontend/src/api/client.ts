@@ -336,6 +336,8 @@ export interface VoiceInteractResponse {
   follow_up_question_bn: string | null;
   /** Who worded spoken_response_bn. An advisory answer has status COMPLETED, no orchestration and answer.mode "advisory". */
   answer?: AnswerMeta | null;
+  /** Client only, never sent by a node: fallback.ts's stand-in for a question the node never received. */
+  unsent?: true;
 }
 
 export interface PoolLot {
@@ -606,6 +608,8 @@ export interface Result<T> {
   data: T;
   live: boolean;
   error?: string;
+  /** The HTTP status of a refused call, when a page needs to tell "no such route" from "no answer". */
+  status?: number;
 }
 
 // The demo session token (auth.py), kept across reloads; storage can throw in private windows, so it is optional.
@@ -778,11 +782,13 @@ export const api = {
   mcpTools: () => request<{ count: number; servers: string[]; tools: McpTool[] }>("/mcp/tools"),
 
   localModels: () => withFallback(() => request<LocalModelsReport>("/edge/local-models"), fallbackLocalModels),
-  /** Never throws: an older node (404), a sleeping host or a lost network all read as "status unknown". */
+  /** Never throws: an older node (404), a sleeping host, a lost network or a body that is not a report all read as "status unknown". */
   modelStatus: (): Promise<Result<ModelStatusReport>> =>
     request<ModelStatusReport>("/edge/model-status", undefined, 12_000).then(
-      (data) => ({ data, live: true }),
-      (error: unknown) => ({ data: fallbackModelStatus(), live: false, error: error instanceof Error ? error.message : String(error) }),
+      (data) => (data && typeof data === "object" ? { data, live: true }
+        : { data: fallbackModelStatus(), live: false, error: "The node's model status is not a report" }),
+      (error: unknown) => ({ data: fallbackModelStatus(), live: false, error: error instanceof Error ? error.message : String(error),
+                             status: error instanceof ApiError ? error.status : undefined }),
     ),
   /** Asks sleeping model servers to start (202 at once), at most once per page load; an older node's 404 is ignored. */
   warm: (): void => {
