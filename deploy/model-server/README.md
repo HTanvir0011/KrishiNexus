@@ -56,7 +56,7 @@ and the fine-tuned `krishi-bangla:latest`.
 Nothing else of Ollama's API is exposed: no pull, delete, create, chat or embeddings.
 
 **Limits:** 30 generations and 240 reads a minute per caller address; a reply holds at most 512 tokens; prompt and
-system together at most 24,000 characters. The model container may run 4 hours a day and 16 hours a month; past
+system together at most 24,000 characters. The model container may run 8 hours a day and 16 hours a month; past
 either, the front stops waking it. The front checks no caller token, so keep its URL unpublished.
 
 **Status codes:** 503 while the model is asleep or a budget is spent, 429 rate limit, 504 after 60 s without an

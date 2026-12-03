@@ -167,7 +167,7 @@ Measured on the 16 CPU cores with six Bangla test cases:
 Limits, all enforced by the front:
 - Per caller address: 30 generations and 240 reads a minute. The node is one address for all its visitors.
 - A reply holds at most 512 tokens (`num_predict`); prompt and system together at most 24,000 characters.
-- Compute budget: 4 hours a day and 16 hours a month of model-container time. Past either, the front stops waking the
+- Compute budget: 8 hours a day and 16 hours a month of model-container time. Past either, the front stops waking the
   model until midnight UTC or the next month. `GET /health` reports the seconds used and whether a budget is spent.
 - The front checks no caller token, so keep its URL unpublished (`modal_llm.py` says what to add for a public URL).
 
@@ -181,7 +181,7 @@ Limits, all enforced by the front:
 | 422 | bad request body |
 | 502 | the model runtime returned an error |
 
-Cost: about $1 an hour while the model container is up, so the budgets cap it near $4 a day and $16 a month. Modal's
+Cost: about $1 an hour while the model container is up, so the budgets cap it near $8 a day and $16 a month. Modal's
 Starter plan includes $30 of compute a month; the monthly cap leaves the rest of that credit to the other model server.
 
 It runs without a GPU, because Modal gives GPUs only to workspaces with a payment method. With one, set `GPU = "L4"` in

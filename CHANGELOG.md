@@ -16,7 +16,7 @@ Newest first. Trained-model results are in [`README.md`](README.md#trained-model
   reserved CPU cores (32 GiB, no GPU), started on demand and asleep after 10 idle minutes, behind a front
   (`llm_front.py`) that exposes only `/api/tags`, `/api/ps`, `/api/generate` and `/health`. The front rate-limits per
   caller (30 generations and 240 reads a minute), caps a reply at 512 tokens and a prompt at 24,000 characters, and
-  stops waking the model past 4 compute hours a day or 16 a month. Check: `deploy/model-server/tests/check_llm_front.py`.
+  stops waking the model past 8 compute hours a day or 16 a month. Check: `deploy/model-server/tests/check_llm_front.py`.
 - **The model** is `gemma4:26b-a4b-it-qat` (Gemma 4 26B-A4B, Google's quantization-aware 4-bit build); the fine-tuned
   `krishi-bangla` is served beside it. Measured on the 16 cores with six Bangla cases: it reads a prompt at about 125
   tokens a second and writes at about 18; a decision reply takes 8–11 s, cited advice about 14 s, a cold start about

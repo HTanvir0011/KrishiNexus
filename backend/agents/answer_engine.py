@@ -407,6 +407,8 @@ def text_problem(text: str) -> str | None:
     english = len(re.findall(r"[A-Za-z]", plain))
     if bangla < 15 or english > 0.4 * (english + bangla):
         return "it was not in Bangla"
+    if re.search(r"[ऀ-ॣ०-ॿ]", plain):   # not the danda (।, ॥), which Bangla shares; seen live: "कल्ले"
+        return "it mixed in Hindi (Devanagari) letters"
     return None
 
 

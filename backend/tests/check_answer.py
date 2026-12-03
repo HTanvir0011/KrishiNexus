@@ -191,6 +191,9 @@ async def decision_cases(state: KrishiAgentState) -> None:
         use_stub(**stub)
         return await ae.word_decision(state.scrubbed_query, facts, rules, lead, expect, supervisor.APPROVAL_BN, False)
 
+    mixed = "ইউরিয়া তিনবারে ভাগ করে कल्ले ওঠার সময় এবং শীষ আসার কয়েক দিন আগে দিতে হবে।"
+    assert ae.text_problem(mixed) == "it mixed in Hindi (Devanagari) letters", ae.text_problem(mixed)
+    assert ae.text_problem(mixed.replace("कल्ले", "কুশি")) is None
     for mode, why in (("invented", "999 taka"), ("contradiction", "advised storing"), ("english", "not in Bangla"),
                       ("words", "in words"), ("length", "cut off"), ("echo", "added nothing")):
         text, meta = await decide(mode=mode)

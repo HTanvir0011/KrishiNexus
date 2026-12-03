@@ -37,7 +37,7 @@ MODELS = ["gemma4:26b-a4b-it-qat", "krishi-bangla:latest"]   # the first words f
 GPU = None                     # "L4" once the workspace has a payment method
 CPUS, MEMORY_MIB = 16, 32768    # physical cores, all reserved; about $1 an hour while the container is up
 SCALEDOWN_S = 600              # an idle container stays this long, so a visitor's next question is not a cold start
-BUDGET_S = 4 * 3600            # container seconds a day (about $4); past it the front stops waking the model until midnight UTC
+BUDGET_S = 8 * 3600            # container seconds a day (about $8); past it the front stops waking the model until midnight UTC
 MONTH_BUDGET_S = 16 * 3600     # and a month (about $16), so the other model server keeps its share of the $30 credit
 OLLAMA = "http://127.0.0.1:11434"
 
