@@ -11,6 +11,11 @@ Haor flash-flood risk fuses Sentinel-1 VV backscatter (open water < -18 dB) with
 72-hour rainfall over the upstream Meghalaya / Barak catchments that drive
 pre-monsoon flash floods into Sunamganj, Kishoreganj and Netrokona.
 
+River discharge comes from the free, keyless Open-Meteo Flood API (GloFAS, a
+hydrological model on a grid of about 5 km). It is shown beside the flood risk as
+evidence and never enters it; it has no offline stand-in, so without the API the
+tool reports no number.
+
 Run standalone over stdio:  ``python -m mcp_servers.agri_weather_sar_mcp``
 """
 
@@ -21,6 +26,7 @@ import calendar
 import hashlib
 import logging
 import math
+import time
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -44,11 +50,16 @@ from schemas.mcp_models import (
     FloodAlertLevel,
     GetCurrentWeatherInput,
     GetCurrentWeatherOutput,
+    GetRiverDischargeForecastInput,
+    GetRiverDischargeForecastOutput,
     GetWeatherByDatetimeRangeInput,
     GetWeatherByDatetimeRangeOutput,
     HarvestPhase,
     HourlyWeatherPoint,
     RiskLevel,
+    RiverDataSource,
+    RiverDischargeDay,
+    RiverSignal,
     TriggerEarlyHarvestWindowInput,
     TriggerEarlyHarvestWindowOutput,
     TruckBooking,
@@ -65,8 +76,9 @@ server = McpServer(
     version="1.0.0",
     description=(
         "Open-Meteo live weather for Bangladeshi farm coordinates, 7-day hourly storm arrays, "
-        "Sentinel-1 SAR + upstream-rainfall haor flash-flood breach probability, crop VPD and fungal "
-        "blight risk, and 72-hour emergency Boro harvest dispatch with pre-booked 5-ton trucks."
+        "Sentinel-1 SAR + upstream-rainfall haor flash-flood breach probability, GloFAS river-discharge "
+        "forecasts, crop VPD and fungal blight risk, and 72-hour emergency Boro harvest dispatch with "
+        "pre-booked 5-ton trucks."
     ),
     transports=("streamable-http", "sse", "stdio"),
     module="mcp_servers.agri_weather_sar_mcp",
@@ -99,16 +111,16 @@ async def aclose_http_client() -> None:
         _client = None
 
 
-async def _open_meteo(params: dict[str, Any]) -> dict[str, Any] | None:
-    """GET the Open-Meteo forecast endpoint; ``None`` signals the caller to fall back."""
+async def _open_meteo(params: dict[str, Any], url: str | None = None) -> dict[str, Any] | None:
+    """GET an Open-Meteo endpoint (the forecast API unless ``url`` is given); ``None`` signals the caller to fall back."""
     if settings.force_offline_weather or NETWORK_BLACKOUT.get():
         return None
     try:
-        response = await _http_client().get(settings.open_meteo_forecast_url, params={**params, "timezone": "Asia/Dhaka"})
+        response = await _http_client().get(url or settings.open_meteo_forecast_url, params={**params, "timezone": "Asia/Dhaka"})
         response.raise_for_status()
         payload = response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        logger.warning("Open-Meteo unavailable (%s); using climatology fallback", exc)
+        logger.warning("Open-Meteo unavailable (%s); using the offline fallback", exc)
         return None
     if not isinstance(payload, dict) or payload.get("error"):
         return None
@@ -666,6 +678,136 @@ async def calculate_haor_flash_flood_risk(
         recommended_actions=actions,
         voice_alert_bn=voice,
     )
+
+
+# ---------------------------------------------------------------------------
+# Tool: river discharge (GloFAS via the Open-Meteo Flood API)
+# ---------------------------------------------------------------------------
+
+OPEN_METEO_FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood"
+RIVER_PAST_DAYS = 30
+RIVER_FORECAST_DAYS = 7
+RIVER_TIMEOUT_SECONDS = 4.0    # the longest a farmer's reply waits for the river
+RIVER_CACHE_SECONDS = 3_600.0  # GloFAS issues one forecast a day
+RIVER_RETRY_SECONDS = 300.0    # after a failure the next replies skip the call instead of waiting again
+RIVER_CACHE_MAX = 256
+
+# One reference cell per haor district. A GloFAS cell is about 5 km wide and 5 of the 15 haor upazila points fall on a
+# stream of under 2 m3/s, so each district uses, of its own bd_geo points, the one whose cell carried the largest 30-day
+# median discharge on 3 Dec 2026 (391, 1,211 and 37 m3/s; surveyed with one Flood API call per upazila point).
+# shortcut: one cell per district, upgrade to a point per upazila when farmers far from the main river need their own.
+HAOR_RIVER_POINTS: dict[str, str] = {"Sunamganj": "Jamalganj", "Kishoreganj": "Austagram", "Netrokona": "Netrokona Sadar"}
+
+_RIVER_CACHE: dict[tuple[float, float], tuple[float, datetime, dict[str, Any] | None]] = {}
+
+
+async def _flood_api(lat: float, lon: float) -> tuple[dict[str, Any] | None, datetime | None]:
+    """(Flood API answer, when it was read) for a point; (None, None) offline or when the API did not answer in time."""
+    if settings.force_offline_weather or NETWORK_BLACKOUT.get():
+        return None, None  # not even the cache: an offline run reads the same whatever this node fetched before
+    key = (round(lat, 4), round(lon, 4))
+    expires, fetched_at, payload = _RIVER_CACHE.get(key, (0.0, None, None))
+    if time.monotonic() >= expires:
+        try:
+            payload = await asyncio.wait_for(_open_meteo(
+                {"latitude": lat, "longitude": lon, "daily": "river_discharge,river_discharge_mean,river_discharge_max",
+                 "past_days": RIVER_PAST_DAYS, "forecast_days": RIVER_FORECAST_DAYS + 1}, OPEN_METEO_FLOOD_URL), RIVER_TIMEOUT_SECONDS)
+        except TimeoutError:
+            logger.warning("Open-Meteo Flood API did not answer in %g s; no river reading", RIVER_TIMEOUT_SECONDS)
+            payload = None
+        fetched_at = now_bdt()
+        _RIVER_CACHE.pop(key, None)
+        while len(_RIVER_CACHE) >= RIVER_CACHE_MAX:  # any coordinate can be asked for: keep the cache bounded
+            _RIVER_CACHE.pop(next(iter(_RIVER_CACHE)))
+        _RIVER_CACHE[key] = (time.monotonic() + (RIVER_CACHE_SECONDS if payload else RIVER_RETRY_SECONDS), fetched_at, payload)
+    return (payload, fetched_at) if payload else (None, None)
+
+
+def _floats(values: Any) -> list[float | None]:
+    if not isinstance(values, list):
+        return []
+    return [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None for v in values]
+
+
+def _river_reading(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """The figures the river tool reports from one Flood API answer, or None when its series cannot carry them."""
+    daily = payload.get("daily") or {}
+    times, today = daily.get("time"), RIVER_PAST_DAYS
+    days = RIVER_PAST_DAYS + 1 + RIVER_FORECAST_DAYS
+    flow, mean, high = (_floats(daily.get(k)) for k in ("river_discharge", "river_discharge_mean", "river_discharge_max"))
+    if not (isinstance(times, list) and len(times) == len(flow) == days):
+        return None
+    mean, high = (column if len(column) == days else [None] * days for column in (mean, high))
+    past = [v for v in flow[:today] if v is not None]
+    ahead = [i for i in range(today + 1, days) if flow[i] is not None]
+    latest, week_ago = flow[today], flow[today - 7]
+    # A dry or half-empty series has no trend or ratio worth showing.
+    if latest is None or not week_ago or len(past) < RIVER_PAST_DAYS // 2 or not ahead or not (median := float(np.median(past))):
+        return None
+    peak = max(ahead, key=lambda i: flow[i])
+    return {
+        "grid_latitude": round(float(payload["latitude"]), 3), "grid_longitude": round(float(payload["longitude"]), 3),
+        "discharge_date": date.fromisoformat(times[today]), "discharge_m3s": latest,
+        "trend_7d_pct": round((latest / week_ago - 1.0) * 100.0, 1), "median_30d_m3s": round(median, 2),
+        "ratio_to_30d_median": round(latest / median, 2),
+        "forecast_peak_m3s": flow[peak], "forecast_peak_date": date.fromisoformat(times[peak]),
+        "forecast_peak_ensemble_max_m3s": max((v for v in high[today + 1:] if v is not None), default=None),
+        "daily": [RiverDischargeDay(date=date.fromisoformat(times[i]), discharge_m3s=flow[i], ensemble_mean_m3s=mean[i],
+                                    ensemble_max_m3s=high[i], forecast=i > today) for i in range(days)],
+    }
+
+
+@server.tool(
+    title="River discharge forecast (GloFAS via Open-Meteo)",
+    input_model=GetRiverDischargeForecastInput,
+    output_model=GetRiverDischargeForecastOutput,
+    open_world=True,
+)
+async def get_river_discharge_forecast(params: GetRiverDischargeForecastInput) -> GetRiverDischargeForecastOutput:
+    """Modelled daily river discharge (m3/s) for the GloFAS grid cell at a Bangladeshi coordinate, from the free
+    Open-Meteo Flood API: today's value, its change over 7 days, its ratio to the median of the last 30 days, and the
+    highest forecast value of the next 7 days with its date. It is a hydrological model's estimate for a cell about
+    5 km wide (a point can fall on a small stream; one 0.1 degree away may hold the main river), not a gauge reading,
+    and it is compared only with its own recent past, never with a danger level. Offline it reports no numbers."""
+    lat, lon = params.latitude, params.longitude
+    place = {"latitude": lat, "longitude": lon, "nearest_district": bd_geo.nearest_district(lat, lon).name}
+    payload, fetched_at = await _flood_api(lat, lon)
+    if payload is None:
+        return GetRiverDischargeForecastOutput(
+            **place, data_source=RiverDataSource.UNAVAILABLE,
+            note="No river reading: this node is offline or the Open-Meteo Flood API did not answer. Nothing is estimated in its place.")
+    try:
+        reading = _river_reading(payload)
+        if reading is not None:
+            return GetRiverDischargeForecastOutput(
+                **place, **reading, fetched_at=fetched_at, data_source=RiverDataSource.OPEN_METEO_GLOFAS_LIVE,
+                note=f"Modelled river discharge for the GloFAS grid cell at {reading['grid_latitude']:.3f}N "
+                     f"{reading['grid_longitude']:.3f}E (about 5 km wide), read through the Open-Meteo Flood API. A hydrological "
+                     "model's estimate, not a gauge reading; the ratio compares the river with its own last 30 days, not with a "
+                     "danger level.")
+    except (KeyError, TypeError, ValueError) as exc:  # a malformed answer is no reading, never a failed reply
+        logger.warning("Open-Meteo Flood API answer could not be read (%r)", exc)
+    return GetRiverDischargeForecastOutput(
+        **place, fetched_at=fetched_at, data_source=RiverDataSource.UNAVAILABLE,
+        note="No river reading: the GloFAS cell at this point has no usable discharge series (a dry bed, the sea or missing "
+             "days). Nothing is estimated in its place.")
+
+
+def haor_river_point(district: str) -> bd_geo.Upazila:
+    """Where the river is read for a haor district (HAOR_RIVER_POINTS)."""
+    return bd_geo.resolve_upazila(HAOR_RIVER_POINTS[district])
+
+
+def river_signal(reading: GetRiverDischargeForecastOutput, place: str) -> RiverSignal | None:
+    """A live reading as flood-report evidence for ``place``; None when there is no reading."""
+    if reading.data_source is not RiverDataSource.OPEN_METEO_GLOFAS_LIVE:
+        return None
+    return RiverSignal(
+        discharge_m3s=reading.discharge_m3s, trend_7d_pct=reading.trend_7d_pct, forecast_peak_m3s=reading.forecast_peak_m3s,
+        forecast_peak_date=reading.forecast_peak_date, ratio_to_30d_median=reading.ratio_to_30d_median,
+        data_source=reading.data_source,
+        note=f"Modelled river discharge near {place} (GloFAS via Open-Meteo, a grid cell about 5 km wide): not a gauge "
+             "reading and not a danger level.")
 
 
 URGENCY_COMPLETION_HOURS: dict[UrgencyLevel, int] = {

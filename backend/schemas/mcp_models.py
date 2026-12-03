@@ -1,4 +1,4 @@
-"""Strict Pydantic v2 contracts for the 13 KrishiNexus OS MCP tools.
+"""Strict Pydantic v2 contracts for the 14 KrishiNexus OS MCP tools.
 
 Every tool has an ``*Input`` model (validated before execution, published as the
 MCP ``inputSchema``) and an ``*Output`` model (published as ``outputSchema`` and
@@ -348,6 +348,13 @@ class WeatherDataSource(StrEnum):
     CLIMATOLOGY_FALLBACK = "CLIMATOLOGY_FALLBACK"
 
 
+class RiverDataSource(StrEnum):
+    """GloFAS has no offline stand-in: without a live reading the river tool reports no number at all."""
+
+    OPEN_METEO_GLOFAS_LIVE = "OPEN_METEO_GLOFAS_LIVE"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class FloodAlertLevel(StrEnum):
     GREEN = "GREEN"
     YELLOW = "YELLOW"
@@ -583,6 +590,55 @@ class TriggerEarlyHarvestWindowOutput(ToolOutput):
     estimated_transport_cost_tk: float
     idempotent_replay: bool = Field(description="True when an identical plan was already issued today.")
     voice_alert_bn: str
+
+
+class GetRiverDischargeForecastInput(ToolInput):
+    latitude: Latitude
+    longitude: Longitude
+
+
+class RiverDischargeDay(BaseModel):
+    date: date
+    discharge_m3s: float | None = Field(ge=0)
+    ensemble_mean_m3s: float | None = Field(ge=0)
+    ensemble_max_m3s: float | None = Field(ge=0)
+    forecast: bool = Field(description="True for the days after today.")
+
+
+class GetRiverDischargeForecastOutput(ToolOutput):
+    latitude: float
+    longitude: float
+    nearest_district: str
+    grid_latitude: float | None = Field(default=None, description="Centre of the GloFAS grid cell that answered (about 5 km wide).")
+    grid_longitude: float | None = None
+    discharge_date: date | None = Field(default=None, description="The day the latest value is for (today, BDT).")
+    discharge_m3s: float | None = Field(default=None, ge=0, description="Latest modelled daily river discharge in that cell (m3/s).")
+    trend_7d_pct: Percent | None = Field(default=None, description="Latest value against the value 7 days earlier.")
+    median_30d_m3s: float | None = Field(default=None, ge=0, description="Median of the 30 days before today.")
+    ratio_to_30d_median: float | None = Field(
+        default=None, ge=0,
+        description="Latest value divided by that median: the river against its own last month, not against a flood level.")
+    forecast_peak_m3s: float | None = Field(default=None, ge=0, description="Highest forecast value in the 7 days after today.")
+    forecast_peak_date: date | None = None
+    forecast_peak_ensemble_max_m3s: float | None = Field(default=None, ge=0, description="Highest ensemble member in those 7 days.")
+    daily: list[RiverDischargeDay] = Field(
+        default_factory=list, description="The 30 past days, today and the 7 forecast days behind the figures above.")
+    fetched_at: datetime | None = Field(
+        default=None, description="When the Flood API was read for this point (answers are reused for an hour).")
+    data_source: RiverDataSource = Field(description="UNAVAILABLE carries no numbers: nothing is estimated in their place.")
+    note: str
+
+
+class RiverSignal(BaseModel):
+    """A river reading shown beside a flood report. Evidence only: no alert, score or decision reads it."""
+
+    discharge_m3s: float = Field(ge=0)
+    trend_7d_pct: float
+    forecast_peak_m3s: float = Field(ge=0)
+    forecast_peak_date: date
+    ratio_to_30d_median: float = Field(ge=0)
+    data_source: RiverDataSource
+    note: str
 
 
 # ---------------------------------------------------------------------------
