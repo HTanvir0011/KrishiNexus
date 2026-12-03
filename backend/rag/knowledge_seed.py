@@ -43,9 +43,10 @@ class KnowledgeDoc:
     def contextual_header(self) -> str:
         crops = ", ".join(self.crops) if self.crops else "all crops"
         districts = ", ".join(self.districts) if self.districts else "all of Bangladesh"
-        dated = f" ({self.year})" if self.year else ""
+        # An undated field guide is the project's summary of the body's guidance, not a text the body wrote.
+        by = f"by {self.source} ({self.year})" if self.year else f"from {self.source}"
         return (
-            f"[Context: This passage is from '{self.title}', a {self.doc_type} by {self.source}{dated}. "
+            f"[Context: This passage is from '{self.title}', a {self.doc_type} {by}. "
             f"It applies to {crops} in {districts} and covers {', '.join(self.topics)}.]"
         )
 
@@ -527,10 +528,10 @@ FIELD_GUIDES: tuple[KnowledgeDoc, ...] = (
         "indirect daylight so they form short, sturdy green sprouts. Diffused-light storage is for seed only, never for "
         "table potatoes, because the tubers turn green. Renew seed with certified seed from BADC or registered dealers "
         "every few seasons.",
-        "ভালো বীজ আলু: রোগা গাছ তোলা ও বিক্ষিপ্ত আলোয় সংরক্ষণ",
+        "ভালো বীজ আলু: রোগাক্রান্ত গাছ তুলে ফেলা ও বিক্ষিপ্ত আলোয় সংরক্ষণ",
         "বীজ আলুর খেতে নিয়মিত ঘুরে মোজাইক, পাতা মোড়ানো বা ঢলে পড়া গাছ আলুসহ তুলে ফেলুন, আর জাব পোকা বাড়ার আগেই গাছ "
-        "কেটে দিন। নিজের রাখা বীজ আলু ঘরের ভেতরে সরাসরি রোদ ছাড়া আলোয় মাচায় পাতলা করে রাখলে মোটা, খাটো সবুজ কুশি গজায়, "
-        "কিন্তু এভাবে শুধু বীজ আলু রাখবেন, খাওয়ার আলু নয়।",
+        "কেটে দিন। নিজের রাখা বীজ আলু ঘরের ভেতরে সরাসরি রোদ ছাড়া আলোয় মাচায় পাতলা করে রাখলে মোটা, খাটো সবুজ অঙ্কুর "
+        "গজায়, কিন্তু এভাবে শুধু বীজ আলু রাখবেন, খাওয়ার আলু নয়।",
     ),
     # Brinjal
     _guide(
@@ -545,7 +546,7 @@ FIELD_GUIDES: tuple[KnowledgeDoc, ...] = (
         "বেগুনের ডগা ও ফল ছিদ্রকারী পোকা দমন",
         "বেগুনের ডগা নেতিয়ে পড়লে আর ফলে ছিদ্র দেখা গেলে সেটা ডগা ও ফল ছিদ্রকারী পোকা, প্রতি সপ্তাহে নেতানো ডগা কেটে আর "
         "পোকা ধরা বেগুন তুলে খেত থেকে দূরে নষ্ট করুন। ফেরোমন ফাঁদ বসান, নিয়ম করে ঘনঘন স্প্রে করবেন না, বারি বিটি বেগুন এই "
-        "পোকা সহ্য করে, আর স্প্রে করতেই হলে বেগুন তোলার পরপর দিয়ে লেবেলে লেখা দিন পার করে আবার তুলুন।",
+        "পোকা প্রতিরোধ করে, আর স্প্রে করতেই হলে বেগুন তোলার পরপর দিয়ে লেবেলে লেখা দিন পার করে আবার তুলুন।",
     ),
     _guide(
         "BARI-BRINJAL-WILT-01", "Brinjal wilt, grafted seedlings and little leaf", BARI, (Crop.BRINJAL.value,),
@@ -918,13 +919,13 @@ FIELD_GUIDES: tuple[KnowledgeDoc, ...] = (
         "part of their portfolio to farming, including to small and marginal farmers and sharecroppers, through their "
         "branches or partner microfinance institutions. Farmers can open a bank account with only Tk 10, which lets them "
         "receive loans and government support directly. Crop loans are set per acre for each crop and are meant to be "
-        "repaid after harvest; ask at the nearest bank branch, Bangladesh Krishi Bank or Rajshahi Krishi Unnayan Bank, "
-        "and avoid dadon advances from traders and moneylenders, which tie the crop to a low price or carry very high "
-        "interest.",
+        "repaid after harvest; ask at the nearest bank branch, Bangladesh Krishi Bank or, in the Rajshahi and Rangpur "
+        "divisions, Rajshahi Krishi Unnayan Bank, and avoid dadon advances from traders and moneylenders, which tie "
+        "the crop to a low price or carry very high interest.",
         "কৃষি ঋণের মূল কথা: ১০ টাকার হিসাব ও দাদন এড়ানো",
         "বাংলাদেশ ব্যাংকের কৃষি ঋণ নীতিমালা অনুযায়ী ব্যাংকগুলোকে ছোট ও প্রান্তিক কৃষক আর বর্গাচাষিদেরও কৃষি ঋণ দিতে হয়, আর "
         "মাত্র ১০ টাকায় কৃষক ব্যাংক হিসাব খুলতে পারেন। ফসল ঋণ ফসল তোলার পর শোধ করা যায়, তাই কাছের ব্যাংক শাখা, কৃষি ব্যাংক "
-        "বা রাকাবে খোঁজ নিন, আর দাদন বা মহাজনের চড়া সুদের টাকা এড়িয়ে চলুন।",
+        "বা রাজশাহী ও রংপুর বিভাগে রাকাবে খোঁজ নিন, আর দাদন বা মহাজনের চড়া সুদের টাকা এড়িয়ে চলুন।",
     ),
     _guide(
         "AIS-HELPLINE-01", "Krishi Call Centre 16123 and other helplines", "Agriculture Information Service (AIS)", (),
