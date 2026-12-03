@@ -104,8 +104,10 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
     forecast = await trace.mcp(AGENT, "get_weather_by_datetime_range", get_weather_by_datetime_range,
                                GetWeatherByDatetimeRangeInput(latitude=upazila.lat, longitude=upazila.lon,
                                                               start_date=today, end_date=today + timedelta(days=2)),
-                               lambda r: f"72 h: {r.total_precipitation_mm} mm rain, {len(r.storm_warnings)} storm warning(s) "
-                                         f"({r.data_source.value}).")
+                               lambda r: f"72 h: {r.total_precipitation_mm} mm rain, {len(r.storm_warnings)} storm warning(s)"
+                                         + (f", reference evapotranspiration (FAO-56 ET0) {r.total_reference_et0_mm} mm"
+                                            if r.total_reference_et0_mm is not None else "")
+                                         + f" ({r.data_source.value}).")
 
     haor = upazila.name in HAOR_UPAZILAS
     alert: FloodAlertLevel | None = None

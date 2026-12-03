@@ -463,6 +463,10 @@ class DailyWeatherSummary(BaseModel):
     max_wind_gust_kmh: float = Field(ge=0)
     heavy_rain_hours: int = Field(ge=0)
     storm_hours: int = Field(ge=0)
+    reference_et0_mm: float | None = Field(
+        default=None, ge=0,
+        description="FAO-56 reference evapotranspiration from Open-Meteo: the water a well-watered grass cover loses that "
+                    "day, an irrigation hint to set against the rain. None in the climatology fallback (never estimated).")
 
 
 class GetWeatherByDatetimeRangeOutput(ToolOutput):
@@ -474,6 +478,8 @@ class GetWeatherByDatetimeRangeOutput(ToolOutput):
     hours_count: int
     total_precipitation_mm: float = Field(ge=0)
     max_hourly_precipitation_mm: float = Field(ge=0)
+    total_reference_et0_mm: float | None = Field(
+        default=None, ge=0, description="Sum of the daily reference_et0_mm; None in the climatology fallback.")
     storm_risk: bool
     storm_warnings: list[str]
     daily: list[DailyWeatherSummary]

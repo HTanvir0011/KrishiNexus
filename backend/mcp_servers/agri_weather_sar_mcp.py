@@ -435,7 +435,9 @@ def _is_storm(sample: HourSample) -> bool:
 async def get_weather_by_datetime_range(params: GetWeatherByDatetimeRangeInput) -> GetWeatherByDatetimeRangeOutput:
     """Hourly temperature, humidity, rain, rain probability, wind and gusts for up to 7 days, with
     daily aggregates and storm warnings (Kalbaishakhi squalls >= 62 km/h gusts, BMD heavy-rain days
-    >= 44 mm). Uses Open-Meteo (about -92 to +16 days from today) or the climatology fallback."""
+    >= 44 mm). Uses Open-Meteo (about -92 to +16 days from today) or the climatology fallback. Live
+    answers also carry the daily FAO-56 reference evapotranspiration (ET0) as an irrigation hint;
+    the fallback leaves it empty."""
     lat, lon = params.latitude, params.longitude
     span_days = (params.end_date - params.start_date).days + 1
     expected_hours = span_days * 24
@@ -444,6 +446,7 @@ async def get_weather_by_datetime_range(params: GetWeatherByDatetimeRangeInput) 
             "latitude": lat,
             "longitude": lon,
             "hourly": _HOURLY_FIELDS,
+            "daily": "et0_fao_evapotranspiration",
             "start_date": params.start_date.isoformat(),
             "end_date": params.end_date.isoformat(),
         }
@@ -484,6 +487,9 @@ async def get_weather_by_datetime_range(params: GetWeatherByDatetimeRangeInput) 
         source = WeatherDataSource.CLIMATOLOGY_FALLBACK
         start = datetime(params.start_date.year, params.start_date.month, params.start_date.day, tzinfo=BDT)
         samples = [climatology_hour(lat, lon, start + timedelta(hours=h)) for h in range(expected_hours)]
+    et0 = _floats(((payload or {}).get("daily") or {}).get("et0_fao_evapotranspiration"))
+    if source is not WeatherDataSource.OPEN_METEO_LIVE or len(et0) != span_days:
+        et0 = [None] * span_days
 
     daily: list[DailyWeatherSummary] = []
     warnings: list[str] = []
@@ -501,6 +507,7 @@ async def get_weather_by_datetime_range(params: GetWeatherByDatetimeRangeInput) 
             max_wind_gust_kmh=round(float(gusts.max()), 1),
             heavy_rain_hours=int((precip >= HEAVY_RAIN_MM_PER_HOUR).sum()),
             storm_hours=sum(1 for s in chunk if _is_storm(s)),
+            reference_et0_mm=et0[day_index],
         )
         daily.append(summary)
         if summary.storm_hours:
@@ -523,6 +530,7 @@ async def get_weather_by_datetime_range(params: GetWeatherByDatetimeRangeInput) 
         hours_count=len(samples),
         total_precipitation_mm=round(sum(all_precip), 1),
         max_hourly_precipitation_mm=round(max(all_precip), 1),
+        total_reference_et0_mm=None if None in et0 else round(sum(et0), 1),
         storm_risk=bool(warnings),
         storm_warnings=warnings,
         daily=daily,
