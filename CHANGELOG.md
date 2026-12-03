@@ -2,6 +2,7 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+- **New look, step one** (`frontend/src`). The web app has the Krishi Wallet colour palette, a new type scale (Bangla text slightly larger) and softer borderless cards, the first step of the web overhaul.
 - **Cold-start resilience** (`frontend/src`). Login now waits for the server to wake, sessions survive a wake-up, expired sessions return to the login page, and a failed page load shows a reload prompt instead of a blank page.
 - **Honest data, phone fixes and a lighter workspace** (`frontend/src`). A banner says when sample data is showing because the server is not answering (admin truck-pool reset is disabled then), log out is reachable at every width, the language choice is remembered (Bangla by default on a Bangla browser), each seat and the 3D twin load only when needed and pause when hidden, hidden tabs stop polling, and screen readers and keyboard users get a skip link, page focus and arrow-key toggles.
 
