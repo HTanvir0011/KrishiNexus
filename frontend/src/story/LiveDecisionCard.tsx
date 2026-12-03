@@ -190,7 +190,7 @@ export function LiveDecisionCard({ onRahim }: {
         {!run && <p className="m-0 text-[13px] text-slate-500">{c.idle}</p>}
 
         {run?.rahim && !running && (
-          <div className="animate-rise space-y-4">
+          <div className="grid animate-rise grid-cols-1 gap-4">
             {run.rahim.blocked && (
               <div className="flex animate-stamp gap-3 rounded-xl bg-rose-100/70 p-3 ring-1 ring-inset ring-rose-600/15">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" aria-hidden />
@@ -212,7 +212,7 @@ export function LiveDecisionCard({ onRahim }: {
         )}
 
         {run?.abdul && !running && (
-          <div className="animate-rise space-y-4">
+          <div className="grid animate-rise grid-cols-1 gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone={ALERT_TONE[run.abdul.alertLevel ?? "GREEN"] ?? "emerald"} className="text-[13px]">Alert {(run.abdul.alertLevel ?? "GREEN").toLowerCase()}</Badge>
               <span className="num text-[34px] leading-none text-slate-900">{pct(run.abdul.breachPct)}</span>

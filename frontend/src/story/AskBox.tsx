@@ -1,4 +1,4 @@
-import { CircleAlert, MessageCircleQuestion, RotateCcw, Send } from "lucide-react";
+import { CircleAlert, EyeOff, MessageCircleQuestion, RotateCcw, Send, ShieldCheck } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { api, ApiError, type VoiceInteractResponse } from "../api/client";
@@ -19,7 +19,8 @@ type View =
 const COPY = {
   en: {
     title: "Ask anything about farming",
-    lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English. Answers come from the agents' tools and a knowledge library; a language model only words the reply, and its numbers are checked against them, except in general guidance the library does not cover, which is marked with a caution.",
+    lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English.",
+    how: "Answers come from the agents' tools and a knowledge library; a language model only words the reply, and its numbers are checked against them, except in general guidance the library does not cover, which is marked with a caution.",
     label: "Your farming question",
     placeholder: "e.g. ধানের পাতায় বাদামি দাগ, কী করব?",
     ask: "Ask",
@@ -34,7 +35,8 @@ const COPY = {
   },
   bn: {
     title: "কৃষি নিয়ে যেকোনো প্রশ্ন করুন",
-    lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে। উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার সংখ্যাগুলো এগুলোর সাথে মিলিয়ে দেখা হয়। তথ্যভান্ডারে নেই এমন সাধারণ পরামর্শে মেলানোর সূত্র থাকে না, তাই সেটি সতর্কতা দিয়ে চিহ্নিত থাকে।",
+    lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে।",
+    how: "উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার সংখ্যাগুলো এগুলোর সাথে মিলিয়ে দেখা হয়। তথ্যভান্ডারে নেই এমন সাধারণ পরামর্শে মেলানোর সূত্র থাকে না, তাই সেটি সতর্কতা দিয়ে চিহ্নিত থাকে।",
     label: "আপনার কৃষি প্রশ্ন",
     placeholder: "যেমন: ধানের পাতায় বাদামি দাগ, কী করব?",
     ask: "জিজ্ঞেস করুন",
@@ -95,31 +97,31 @@ export function AskBox({ className }: { className?: string }) {
 
   return (
     <section aria-labelledby="ask-title" className={cn("surface p-4 sm:p-5", className)}>
-      <h2 id="ask-title" className="m-0 flex items-center gap-2 text-[17px] font-semibold text-slate-900">
+      <h2 id="ask-title" className="m-0 flex items-center gap-2 text-[18px] leading-snug font-semibold tracking-[-0.01em] text-slate-900">
         <MessageCircleQuestion className="size-5 shrink-0 text-emerald-700" aria-hidden /> {c.title}
       </h2>
-      <p className="m-0 mt-1 max-w-[60ch] text-[13.5px] leading-relaxed text-slate-600">{c.lede}</p>
+      <p className="m-0 mt-1 text-[14px] leading-relaxed text-pretty text-slate-600">{c.lede}</p>
 
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
         <label className="sr-only" htmlFor="ask-input">{c.label}</label>
         <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn"
           placeholder={c.placeholder} autoComplete="off"
-          className="min-h-11 min-w-0 flex-1 rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
-        <Button variant="primary" type="submit" className="min-h-11 shrink-0" disabled={asking || cooling || !text.trim()}>
+          className="min-h-12 min-w-0 flex-1 rounded-lg bg-white px-3.5 text-[16px] text-slate-900 ring-1 ring-inset ring-slate-300 transition-shadow placeholder:text-slate-500 hover:ring-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+        <Button variant="primary" type="submit" className="min-h-12 shrink-0 px-4" disabled={asking || cooling || !text.trim()}>
           {asking ? <Spinner /> : <Send className="size-4" aria-hidden />} <span className="max-[400px]:sr-only">{c.ask}</span>
         </Button>
       </form>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <span className="text-[12.5px] text-slate-500">{c.examples}</span>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="mr-0.5 text-[12.5px] text-slate-500">{c.examples}</span>
         {ASK_EXAMPLES.map((e) => (
-          <button key={e.id} type="button" onClick={() => void ask(e.question)} disabled={asking || cooling} title={e.question}
-            className="inline-flex min-h-9 items-center rounded-full bg-white px-3 text-[13px] font-medium text-slate-700 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50 max-sm:min-h-10">
+          <button key={e.id} type="button" onClick={() => void ask(e.question)} disabled={asking || cooling} title={e.question} lang={lang}
+            className={cn("inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium ring-1 ring-inset transition-colors enabled:hover:bg-emerald-50 enabled:hover:text-emerald-800 enabled:hover:ring-emerald-700/30 disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-10",
+              example?.id === e.id ? "bg-emerald-50 text-emerald-800 ring-emerald-700/30" : "bg-white text-slate-700 ring-slate-300")}>
             {e.label[lang]}
           </button>
         ))}
       </div>
-      <p className="m-0 mt-2 text-[12px] text-slate-500">{c.privacy}</p>
 
       {shown && (
         <div className="mt-4 space-y-3" aria-busy={asking} aria-live="polite">
@@ -158,6 +160,16 @@ export function AskBox({ className }: { className?: string }) {
           )}
         </div>
       )}
+
+      {/* How answers are made and what is hidden: always shown, after the answer so it never parts question and reply. */}
+      <ul className="m-0 mt-4 grid list-none gap-1.5 border-t border-slate-200 p-0 pt-3 text-[12.5px] leading-relaxed">
+        <li className="flex gap-2 text-slate-600">
+          <ShieldCheck className="mt-[3px] size-3.5 shrink-0 text-emerald-700" aria-hidden /> <span className="max-w-[72ch]">{c.how}</span>
+        </li>
+        <li className="flex gap-2 text-slate-500">
+          <EyeOff className="mt-[3px] size-3.5 shrink-0" aria-hidden /> <span>{c.privacy}</span>
+        </li>
+      </ul>
     </section>
   );
 }

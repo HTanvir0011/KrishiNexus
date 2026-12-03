@@ -1,4 +1,4 @@
-import { BookOpen, CircleAlert, Cpu, ShieldCheck, Timer } from "lucide-react";
+import { BookOpen, CircleAlert, Cpu, Info, ShieldCheck, Timer } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 
 import type { AnswerMeta, AnswerSource } from "../api/client";
@@ -80,8 +80,9 @@ export function AnswerPending({ since, lang, className }: { since: number; lang:
 export function AnswerText({ text, sources = [], className }: { text: string; sources?: AnswerSource[]; className?: string }) {
   return (
     <p lang="bn" className={cn("voice m-0 text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-slate-900", className)}>
+      {/* inline-block: an id moves to the next line whole, not split at its hyphens (unless wider than a line). */}
       {splitCitations(text, sources).map((part, i) => (part.cited
-        ? <cite key={i} className="mx-0.5 rounded bg-white/80 px-1 py-px font-mono text-[11.5px] text-slate-600 not-italic ring-1 ring-inset ring-slate-300">{part.text}</cite>
+        ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-[11.5px] leading-[1.6] wrap-anywhere text-emerald-900 not-italic ring-1 ring-inset ring-emerald-700/20">{part.text}</cite>
         : <Fragment key={i}>{part.text}</Fragment>))}
     </p>
   );
@@ -102,7 +103,8 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
   const timed = (view?.latencyMs ?? null) !== null || (roundTripMs ?? null) !== null;
   if (!view && !timed) return null;
   return (
-    <div className={cn("space-y-2 text-[12.5px] leading-snug text-slate-600", className)}>
+    // grid gap rather than space-y: the rows' own m-0 would cancel space-y's margins.
+    <div className={cn("grid grid-cols-1 gap-2 text-[12.5px] leading-snug text-slate-600", className)}>
       {view && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
@@ -127,17 +129,22 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
       )}
       {/* The node's own sentence, e.g. that the advisor model is waking up: a normal state, so it reads as a note. */}
       {view && !view.replaced && view.reason && (
-        <p className="m-0 wrap-anywhere">{bnReason ? <T say={{ bn: bnReason, en: view.reason }} lang={lang} /> : view.reason}</p>
+        <p className="m-0 flex gap-1.5">
+          <Info className="mt-px size-3.5 shrink-0 text-slate-500" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">{bnReason ? <T say={{ bn: bnReason, en: view.reason }} lang={lang} /> : view.reason}</span>
+        </p>
       )}
       {view && view.sources.length > 0 && (
-        <div className="flex flex-wrap items-baseline gap-1.5">
-          <span className="font-medium text-slate-700"><T say={SAY.sources} lang={lang} /></span>
-          <ul className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
+        <div>
+          <span className="flex items-center gap-1.5 font-medium text-slate-700">
+            <BookOpen className="size-3.5 shrink-0 text-emerald-700" aria-hidden /> <T say={SAY.sources} lang={lang} />
+          </span>
+          <ul className="m-0 mt-1.5 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
             {view.sources.map((source) => (
-              <li key={source.doc_id} className="inline-flex max-w-full items-baseline gap-1.5 rounded-lg bg-white px-2 py-1 text-slate-800 ring-1 ring-inset ring-slate-200">
-                <BookOpen className="size-3.5 shrink-0 self-center text-emerald-700" aria-hidden />
-                <span className="min-w-0 wrap-anywhere">{source.title}</span>
-                <code className="shrink-0 font-mono text-[11.5px] text-slate-500">{source.doc_id}</code>
+              <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-slate-800 ring-1 ring-inset ring-slate-200">
+                {/* The id follows the title and drops below it whole, so a long title never squeezes. */}
+                <span className="wrap-anywhere">{source.title}</span>{" "}
+                <code className="inline-block max-w-full font-mono text-[11.5px] wrap-anywhere text-slate-500">{source.doc_id}</code>
               </li>
             ))}
           </ul>
@@ -176,7 +183,7 @@ export function AnswerCard({ text, answer, lang, roundTripMs, children, classNam
 }) {
   const caution = answer?.verified_from_library === false;
   return (
-    <div className={cn("rounded-xl p-3 ring-1 ring-inset", caution ? "bg-amber-50 ring-amber-600/30" : "bg-emerald-50/70 ring-emerald-700/10", className)}>
+    <div className={cn("rounded-xl p-3.5 ring-1 ring-inset sm:p-4", caution ? "bg-amber-50 ring-amber-600/30" : "bg-emerald-50/70 ring-emerald-700/10", className)}>
       {caution && (
         <p role="note" className="m-0 mb-2 flex gap-2 text-[13px] leading-snug font-medium text-amber-900">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden /> <span><T say={SAY.caution} lang={lang} /></span>
