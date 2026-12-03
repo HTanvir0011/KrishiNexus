@@ -1,6 +1,7 @@
 import { BadgeCheck, Columns2, Gavel, Landmark, LayoutDashboard, LogOut, Scale, ShieldCheck, Smartphone, Snowflake, Truck, type LucideIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { api } from "../api/client";
 import { cn, kycLine } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { Badge, Button } from "../components/ui";
@@ -103,6 +104,8 @@ export function OsPage({ view }: { view: OsView }) {
   const lang = useAppState((s) => s.lang);
   const user = useAppState((s) => s.user);
   const { row, box } = useActiveTab(view);
+  // The model servers sleep when idle: wake them as the workspace opens, before the first question.
+  useEffect(() => api.warm(), []);
   if (!user) return null;
   const allowed = ROLE_VIEWS[user.role];
   const views = VIEWS.filter((v) => allowed.includes(v.view));

@@ -1,12 +1,14 @@
 import { ArrowRight, Award, CheckCircle2, Download, KeyRound, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api } from "../api/client";
 import { AppDownload } from "../components/AppDownload";
+import { ModelStatusStrip } from "../components/ModelStatusStrip";
 import site from "../data/site.json";
 import { useCopy } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { useAppState } from "../state/store";
+import { AskBox } from "./AskBox";
 import type { RahimFacts } from "./data";
 import { HaorCard } from "./HaorCard";
 import { LandingVideo } from "./LandingVideo";
@@ -109,6 +111,8 @@ export default function StoryPage() {
   const lang = useAppState((s) => s.lang);
   // Rahim's latest routed decision, shared by the live card (which runs the agents) and the route graphic (which drives it).
   const [rahim, setRahim] = useState<{ facts: RahimFacts; run: number } | null>(null);
+  // The model servers sleep when idle: ask them to start now, so the first question does not wait for a cold start.
+  useEffect(() => api.warm(), []);
   return (
     <main>
       <section className="relative isolate">
@@ -128,6 +132,8 @@ export default function StoryPage() {
               {c.docs}
             </Link>
           </div>
+          <AskBox className="mt-8" />
+          <ModelStatusStrip className="mt-5" />
           <HeroMetrics />
           <LandingVideo name="problem-30s" label={c.problemLabel} className="mt-8 max-w-[640px]"
             title={<h2 className="m-0 mb-2 text-[15px] font-semibold text-slate-900">{c.problem}</h2>}>

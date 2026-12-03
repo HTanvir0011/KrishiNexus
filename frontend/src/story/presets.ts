@@ -33,3 +33,41 @@ export const STORY_PRESETS: StoryPreset[] = [
 
 export const RAHIM = STORY_PRESETS[0];
 export const ABDUL = STORY_PRESETS[2];
+
+/** Questions a farmer might ask in their own words; no recording stands behind them, so the live node answers each one. */
+export interface AskExample {
+  id: string;
+  /** What the chip says, in the page's language. */
+  label: { en: string; bn: string };
+  question: string;
+  english: string;
+  dialect?: string;
+}
+
+export const ASK_EXAMPLES: AskExample[] = [
+  {
+    id: "disease", label: { en: "A disease", bn: "রোগ" },
+    question: "কুয়াশার পর আলুর পাতায় কালো দাগ পড়ছে। এটা কী রোগ, কী করব?",
+    english: "After the fog, black spots are appearing on my potato leaves. What disease is it, and what should I do?",
+  },
+  {
+    id: "dialect", label: { en: "In Rangpuri dialect", bn: "রংপুরের ভাষায়" }, dialect: "Rangpuri",
+    question: "বাহে, হিমাগারত আলু কত ডিগ্রিত থুইলে পচি যাইবে না?",
+    english: "At what temperature should potatoes be kept in the cold store so that they do not rot?",
+  },
+  {
+    id: "pesticide", label: { en: "Pesticide safety", bn: "কীটনাশকের নিরাপত্তা" },
+    question: "বেগুনে কীটনাশক দেওয়ার কত দিন পর তোলা নিরাপদ?",
+    english: "How many days after spraying is brinjal safe to pick?",
+  },
+  {
+    id: "flood", label: { en: "Before a flood", bn: "বন্যার আগে" },
+    question: "হাওরে ঢল আসার ভয় থাকলে বোরো ধান কতটা পাকলে কেটে ফেলব?",
+    english: "With a flash flood feared in the haor, how ripe should Boro rice be before I cut it?",
+  },
+  {
+    id: "sale", label: { en: "Sell or store?", bn: "বেচব, না রাখব?" },
+    question: "বগুড়ায় আমার ২০ মণ আলু আছে, ফড়িয়া ১৪ টাকা কেজি বলছে। বেচব, না হিমাগারে রাখব?",
+    english: "I have 20 maunds of potato in Bogura and the trader offers Tk 14 a kilo. Sell, or keep it in cold storage?",
+  },
+];
