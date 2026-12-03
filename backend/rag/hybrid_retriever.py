@@ -26,7 +26,7 @@ from pydantic import BaseModel
 
 from edge_node import model_server
 from rag.dialect_encoder import get_dialect_encoder
-from rag.knowledge_seed import KNOWLEDGE_DOCS, LIBRARY_DOCS, KnowledgeDoc
+from rag.knowledge_seed import LIBRARY_DOCS, KnowledgeDoc
 from rag.lexicon import tokenize
 
 logger = logging.getLogger("krishinexus.rag")
@@ -37,9 +37,11 @@ CANDIDATE_POOL = 20
 # Share of the final score given to the trained dialect retriever when it is installed; 0.5 was chosen on dev. On 13 Nov
 # 2026 the project owner switched it on despite its missed curated-eval target (docs/training-plan.md 7b); 0 turns it off.
 DIALECT_WEIGHT = 0.5
-# Passages per embedding call (a model server's /embed takes at most 64). Small batches keep onnxruntime's memory arena
-# small: embedding the 64 documents locally adds about 0.7 GB of RSS at 8, 1.8 GB at 32 (measured 3 Dec 2026).
+# Passages per local embedding call. Small batches keep onnxruntime's memory arena small: embedding the 64 documents
+# locally adds about 0.7 GB of RSS at 8, 1.8 GB at 32 (measured 3 Dec 2026). A model server's /embed takes up to 64 per
+# call, so a remote encoder embeds the library in one request instead of eight.
 DIALECT_BATCH = 8
+REMOTE_DIALECT_BATCH = 64
 
 STOPWORDS = frozenset(unicodedata.normalize("NFC", w) for w in (
     "a an and are as at be by for from in into is it its of on or that the this to with was were will can "
@@ -50,6 +52,14 @@ STOPWORDS = frozenset(unicodedata.normalize("NFC", w) for w in (
     "er ar te ke amar ami amra jonno theke ta na bhai lagse lage jacche gese geche dibo debo dite hole kemne keno "
     "kon kono ekhon ei eta"
 ).split())
+
+# English question words, left out only when judging whether a question is about the library at all.
+QUESTION_WORDS = frozenset(
+    "how what when where why which who whom whose do does did doing done i me my mine we us our you your he she his her "
+    "they them their there here should could would shall may might must much many get got any some about have has had "
+    "not no so if then than also very just only too more most less tell know want need please".split())
+# Weight of a question word the index lacks, against an IDF of about 3.8 for a word in one chunk of 67.
+OOV_WEIGHT = 2.0
 
 PGVECTOR_SCHEMA = f"""
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -75,14 +85,11 @@ def content_terms(text: str) -> list[str]:
     return [t for t in tokenize(text) if t not in STOPWORDS and len(t) > 1]
 
 
-_TRAINED_DOC_IDS = frozenset(d.doc_id for d in KNOWLEDGE_DOCS)
-
-
 def _dialect_text(doc: KnowledgeDoc) -> str:
-    """What the dialect retriever reads for a document: the 18 it was trained on exactly as in training, a field guide
-    it never saw with its Bangla title and summary first, so a Bangla question can reach it."""
-    text = f"{doc.contextual_header()}\n{doc.text}"
-    return text if doc.doc_id in _TRAINED_DOC_IDS else "\n".join(t for t in (doc.title_bn, doc.summary_bn, text) if t)
+    """What the dialect retriever reads for a document: its header and English text, the form the 18 documents it was
+    trained on had. Giving the field guides Bangla first made them outscore those 18 on Bangla questions (a seed-potato
+    guide topped "store or sell my potatoes?"); BM25 still reads the Bangla title and summary."""
+    return f"{doc.contextual_header()}\n{doc.text}"
 
 
 # ---------------------------------------------------------------------------
@@ -333,14 +340,15 @@ class HybridRetriever:
 
     def _embed_passages(self) -> np.ndarray:
         texts = self._doc_texts
-        return np.vstack([self.dialect.embed(texts[i:i + DIALECT_BATCH], query=False)
-                          for i in range(0, len(texts), DIALECT_BATCH)])
+        batch = REMOTE_DIALECT_BATCH if getattr(self.dialect, "remote", False) else DIALECT_BATCH
+        return np.vstack([self.dialect.embed(texts[i:i + batch], query=False) for i in range(0, len(texts), batch)])
 
     def question_coverage(self, question: str) -> float:
-        """The largest IDF-weighted share of the question's words that one chunk contains. A word no chunk has weighs as
-        much as the rarest word in the library, so a question about something the library never covers scores near 0."""
-        top = max(self.bm25.idf.values(), default=1.0)
-        weights = {t: self.bm25.idf.get(t, top) for t in set(content_terms(question))}
+        """The largest IDF-weighted share of the question's terms (its words and their concepts, less question words)
+        that one chunk contains. A word no chunk has weighs OOV_WEIGHT, below a rare indexed word: dialect and Banglish
+        words the index lacks must not sink a farming question."""
+        terms = set(content_terms(question)) - QUESTION_WORDS
+        weights = {t: self.bm25.idf.get(t, OOV_WEIGHT) for t in terms}
         total = sum(weights.values()) or 1.0
         return max((sum(w for t, w in weights.items() if t in tf) / total for tf in self.bm25.tfs), default=0.0)
 
