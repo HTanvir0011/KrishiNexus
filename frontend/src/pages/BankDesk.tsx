@@ -225,7 +225,7 @@ function DisputeCard({ d, row, lang, canAct, fresh, onChange }: {
       {d.status === "OPEN" && canAct && (
         <div className="mt-3 grid gap-2">
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={c.notePlaceholder}
-            className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+            className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
           <div className="flex flex-wrap gap-1.5">
             {held && action("RELEASE_TO_FARMER", c.release, "primary", <BadgeCheck className="size-4" aria-hidden />)}
             {held && action("KEEP_HOLDING", c.keep, "ghost", <Vault className="size-4" aria-hidden />)}

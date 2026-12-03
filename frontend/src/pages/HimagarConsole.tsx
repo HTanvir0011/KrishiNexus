@@ -14,7 +14,7 @@ const ColdStorage3DTwin = lazy(() => import("../components/ColdStorage3DTwin").t
 /** The four districts with seeded BCSA facilities (coldchain_iot_mcp.FACILITIES). */
 const DISTRICTS = ["Bogura", "Munshiganj", "Rangpur", "Thakurgaon"];
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-none";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 const mt = (value: number) => `${Math.round(value).toLocaleString("en-IN")} t`;
 
 const COPY = {

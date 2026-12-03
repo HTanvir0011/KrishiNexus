@@ -13,7 +13,7 @@ import { useMarketRefresh } from "../state/marketStream";
 import { pushAlert, useAppState } from "../state/store";
 
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 const STATUS_TONE = { OPEN: "emerald", SOLD: "amber", IN_TRANSIT: "sky", DELIVERED: "slate", CANCELLED: "red" } as const;
 
 const COPY = {

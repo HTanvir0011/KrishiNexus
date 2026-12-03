@@ -19,7 +19,7 @@ const ROLES: { role: SignupRole; icon: LucideIcon; review: boolean }[] = [
   { role: "storage", icon: Snowflake, review: true },
   { role: "bank", icon: Landmark, review: true },
 ];
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
+const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
 const MOBILE = /^01[3-9]\d{8}$/;
 
 type Field = "role" | "name" | "district" | "upazila" | "organization" | "phone" | "nid" | "wallet_number" | "password" | "confirm" | "consent";

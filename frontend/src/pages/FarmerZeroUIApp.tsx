@@ -377,7 +377,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <label className="sr-only" htmlFor="farmer-typed">Type your question</label>
               <input id="farmer-typed" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={600} lang="bn"
                 placeholder="অথবা লিখুন · or type your question"
-                className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+                className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
               <Button variant="primary" type="submit" className="min-h-11" disabled={busy !== null || cooling || !typed.trim()}>
                 <span lang="bn">পাঠান</span>
               </Button>
@@ -701,7 +701,7 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
           <label className="mt-2 grid gap-1 text-[12.5px] text-slate-600">
             <span><span lang="bn">কিছু বলতে চাইলে লিখুন</span> · Anything to add? (optional, personal details are removed)</span>
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2}
-              className="rounded-lg bg-white px-3 py-2 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+              className="rounded-lg bg-white px-3 py-2 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
           </label>
           <Button variant="primary" className="mt-2 min-h-11 w-full" onClick={() => void send()} disabled={state === "sending"}>
             {state === "sending" ? <Spinner /> : null} <span lang="bn">পাঠান</span> · Send

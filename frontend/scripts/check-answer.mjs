@@ -2,7 +2,7 @@
 // they hold type-only imports). It covers what a page shows for each answer the contract allows, and the fallbacks.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { fallbackModelStatus, fallbackVoice } from "../src/api/fallback.ts";
 import { isUnanswered, modelState, reasonBn, refusalOf, splitCitations, viewOf } from "../src/lib/answer.ts";
@@ -125,5 +125,12 @@ assert.doesNotMatch(compare, /physical network", cells: \["part"/);
 assert.doesNotMatch(read("components/docs/DepthMatrixSection.tsx"), /checks every number,|about half a minute/);
 assert.doesNotMatch(read("components/docs/DataSafetySection.tsx"), /A language model only words the reply: each number/);
 assert.doesNotMatch(read("story/AskBox.tsx"), /its numbers are checked against them\."|আর তার প্রতিটি সংখ্যা মিলিয়ে দেখা হয়।"/);
+
+// Focus stays visible in forced colours (Windows High Contrast): the browser drops a field's focus ring there (a box-shadow),
+// so a field that swaps the outline for its ring must use outline-hidden (a transparent outline the system recolours), never
+// outline-none, which removes the outline in forced colours too and leaves a focused field with no indicator at all.
+for (const path of readdirSync(new URL("../src/", import.meta.url), { recursive: true }).filter((p) => /\.tsx?$/.test(p))) {
+  assert.doesNotMatch(read(path.replaceAll("\\", "/")), /\boutline-none\b/, `${path}: use outline-hidden so focus shows in forced colours`);
+}
 
 console.log("answer display: all checks passed");
