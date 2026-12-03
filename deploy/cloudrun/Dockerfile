@@ -34,5 +34,6 @@ COPY --from=web /web/dist ./static
 RUN useradd --create-home --uid 10001 knx && mkdir -p .state && chown knx:knx .state
 USER knx
 EXPOSE 8080
-# Cloud Run sets PORT.
-CMD exec uvicorn serve:app --host 0.0.0.0 --port "${PORT:-8080}" --proxy-headers
+# Cloud Run sets PORT. --ws-max-size refuses a WebSocket frame over 8 KB before it is buffered (serve.py's 4 KB check
+# runs after buffering; the trace socket only ever receives "ping").
+CMD exec uvicorn serve:app --host 0.0.0.0 --port "${PORT:-8080}" --proxy-headers --ws-max-size 8192

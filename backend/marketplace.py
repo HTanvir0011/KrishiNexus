@@ -48,6 +48,8 @@ from schemas.mcp_models import CalculateDynamicShelfLifeInput, Crop, Grade
 
 MARKET_FILE = STATE_DIR / "marketplace.json"
 MAX_LOTS = 300
+MAX_OPEN_LOTS = 10                  # open lots per seeded or admin-made farmer account
+MAX_OPEN_LOTS_SELF_REGISTERED = 3   # per sign-up: a few of them must not fill MAX_LOTS and lock every farmer out
 MAX_BIDS_PER_LOT = 50
 SIMULATED_NOTE = "Simulated escrow: no money moves and no bKash, Nagad, Rocket or Upay API is called."
 LotStatus = Literal["OPEN", "SOLD", "IN_TRANSIT", "DELIVERED", "CANCELLED"]
@@ -434,8 +436,10 @@ class MarketBook:
                   asking_price_tk_per_kg=body.asking_price_tk_per_kg, floor_tk_per_kg=SEASONAL_CURVES[body.crop].production_cost_floor,
                   certificate_id=body.certificate_id, note=_scrub(body.note), listed_at=now_bdt())
         with self._lock:
-            if sum(1 for l in self.lots.values() if l.farmer_id == farmer.user_id and l.status == "OPEN") >= 10:
-                raise HTTPException(status_code=409, detail="You already have 10 open lots; sell or cancel one first.")
+            open_lots = sum(1 for l in self.lots.values() if l.farmer_id == farmer.user_id and l.status == "OPEN")
+            limit = MAX_OPEN_LOTS_SELF_REGISTERED if farmer.self_registered else MAX_OPEN_LOTS
+            if open_lots >= limit:  # 30 sign-ups with 10 lots each would fill MAX_LOTS and lock every farmer out
+                raise HTTPException(status_code=409, detail=f"You already have {limit} open lots; sell or cancel one first.")
             if len(self.lots) >= MAX_LOTS:  # keep the newest; drop the oldest finished lot
                 finished = [l for l in self.lots.values() if l.status in ("DELIVERED", "CANCELLED")]
                 if not finished:

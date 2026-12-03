@@ -93,6 +93,7 @@ from automation.workflows import (
     DamSyncReport,
     JoinPoolRequest,
     JoinPoolResult,
+    OverflowPoolsFull,
     PoolView,
     SarFloodCheckRequest,
     SarFloodReport,
@@ -568,14 +569,19 @@ async def automation_truck_pools() -> list[PoolView]:
 async def automation_truck_pools_join(
     body: Annotated[JoinPoolRequest, Body(openapi_examples={"bogura": {"summary": "Fill POOL-BOGURA-01 to 5,000 kg", "value": {
         "cluster_id": "POOL-BOGURA-01", "farmer_id": "FARM-BOG-104", "crop": "Cardinal Potato", "weight_kg": 400, "grade": "Grade-A"}}})],
+    user: Annotated[auth.User, Depends(auth.current_user)],
 ) -> JoinPoolResult:
+    auth.own_farmer_id(user, body.farmer_id)
     try:
         return await TRUCK_POOLS.join(body)
+    except OverflowPoolsFull as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ToolExecutionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.post("/automation/truck-pools/{pool_id}/transit-check", response_model=PoolView, tags=["automation"])
+@app.post("/automation/truck-pools/{pool_id}/transit-check", response_model=PoolView, tags=["automation"],
+          dependencies=[Depends(auth.current_user)])
 async def automation_truck_pools_transit_check(
     pool_id: str,
     transit_temp_c: Annotated[float, Body(ge=-5, le=55, description="Produce temperature reported from the truck.")],
@@ -714,9 +720,10 @@ async def market_bids(crop: Crop, district: str, weight_kg: Annotated[float, Que
 
 
 @app.post("/market/bids/lock", response_model=EscrowReceipt, tags=["market"])
-async def market_bids_lock(body: LockBidRequest, request: Request) -> EscrowReceipt:
+async def market_bids_lock(body: LockBidRequest, request: Request, user: Annotated[auth.User, Depends(auth.current_user)]) -> EscrowReceipt:
     """Lock a bid in one tap: the node recomputes it and opens a simulated wallet escrow (bKash, Nagad, Rocket or Upay)
-    for its net payout."""
+    for its net payout. Needs a session; a farmer's own session can lock only for its own farmer ID."""
+    auth.own_farmer_id(user, body.farmer_id)
     try:
         return await ESCROWS.lock(body, auth.visitor_address(request))
     except ToolExecutionError as exc:

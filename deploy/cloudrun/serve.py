@@ -5,10 +5,11 @@ It serves what frontend/nginx.conf serves in the compose stack, for a host that 
 - the API prefixes and /ws go to the FastAPI app in main.py;
 - /api/* goes to it with the prefix stripped, so the API docs are at /api/docs;
 - every other path is the built SPA, with index.html for the client routes (/, /os/*, /docs).
-Per visitor, six things are rate-limited: writes that change what every visitor sees (escrows, lots, truck pools, n8n
+Per visitor, eight things are rate-limited: writes that change what every visitor sees (escrows, lots, truck pools, n8n
 jobs, injected anomalies), drivers' truck locations (their own bucket, so a phone reporting often never blocks the room's
-bids), sign-ups (kept for good, so a slower bucket), logins and account changes, the CPU-heavy AI calls (a free
-instance has a fraction of a CPU) and trace-socket opens. The MCP tool calls the pages poll every few seconds are not. A
+bids), sign-ups (kept for good, so a slower bucket), logins and account changes, MCP calls (a roomy bucket: the pages
+poll telemetry every few seconds), the online Bangla voice (its own, stricter one), the CPU-heavy AI calls (a free
+instance has a fraction of a CPU) and trace-socket opens. A
 visitor is the address the host's edge saw (see visitor()); the API reads it from the scope's "knx.visitor".
 Long-lived connections (the trace WebSocket, the live market stream) are capped per visitor and per node, and the
 WebSocket takes only a few small messages from this site's own pages and never makes the server wait on a slow
@@ -69,6 +70,11 @@ LIMITS = [
     ("signups", re.compile(r"POST /auth/register$"), 10, 600),
     ("writes", re.compile(r"POST /market/|POST /automation/|POST /mcp/simulate-anomaly|DELETE /mcp/anomalies|POST /feedback"), 30, 60),
     ("accounts", re.compile(r"(POST|PATCH|DELETE) /auth/"), 20, 60),
+    # The pages poll telemetry through POST /mcp/call: one workspace makes 10 a minute (App.tsx, 6 s), up to 52 with the
+    # Himagar console open (every chamber, 7 at most, every 10 s). 400 fits a room of seven such pages behind one address.
+    ("mcp", re.compile(r"POST /mcp(/call|/servers/[^/]+)?$"), 400, 60),
+    # One call per spoken answer, and it relays text to a third-party voice service: well under the generic AI bucket.
+    ("tts", re.compile(r"POST /edge/tts$"), 10, 60),
     ("ai", re.compile(r"POST /(edge|agents|rag|evals|optimization|guardrails)/"), 20, 60),
     ("sockets", re.compile(r"WS /ws/"), 30, 60),  # each open replays up to 200 trace events
 ]

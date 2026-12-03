@@ -35,7 +35,7 @@ services:
       # Service name of the optional Ollama container; when it is not running the edge node falls back offline.
       KNX_OLLAMA_HOST: ${KNX_OLLAMA_HOST:-http://ollama:11434}
     ports:
-      - "${KNX_BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${KNX_BACKEND_PORT:-8000}:8000"   # this stack signs with a development key: local use only
     volumes:
       - backend-state:/app/.state
     # Health comes from the image's HEALTHCHECK (GET /health); the frontend waits for it.
@@ -48,7 +48,7 @@ services:
         NODE_VERSION: "24"
     image: krishinexus-os/frontend:0.1.0
     ports:
-      - "${KNX_FRONTEND_PORT:-5173}:80"
+      - "127.0.0.1:${KNX_FRONTEND_PORT:-5173}:80"
     depends_on:
       backend:
         condition: service_healthy

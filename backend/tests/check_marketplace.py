@@ -171,11 +171,21 @@ with TestClient(app) as client:
     assert paid["status"] == "SOLD" and paid["escrow"]["wallet"] == "Rocket" and paid["escrow"]["wallet_masked"] == "018•••••001"
     assert paid["delivery"]["destination_district"] == "Dhaka Karwan Bazar"  # a buyer district the node can't route delivers to Dhaka
 
+    # A sign-up may hold 3 open lots, so a few sign-ups can't fill the 300-lot market.
+    new_lot = {"crop": "Brinjal", "grade": "A", "weight_kg": 200, "district": "Bogura"}
+    for _ in range(marketplace.MAX_OPEN_LOTS_SELF_REGISTERED):
+        assert client.post("/market/lots", headers=shirin, json=new_lot).status_code == 201
+    capped = client.post("/market/lots", headers=shirin, json=new_lot)
+    assert capped.status_code == 409 and "already have 3 open lots" in capped.json()["detail"], capped.text
+
     # The 1-tap truckload lock takes the new wallets too, and the bank's ledger shows both kinds.
     hub = client.get("/market/bids", params={"crop": "Cardinal Potato", "district": "Bogura", "weight_kg": 400}).json()["bids"][0]
-    upay = client.post("/market/bids/lock", json={"crop": "Cardinal Potato", "origin_district": "Bogura", "weight_kg": 400, "grade": "A",
-                                                  "hub_id": hub["hub_id"], "wallet": "Upay", "wallet_number": "01912000003",
-                                                  "farmer_id": "FARM-BOG-104"})
+    lock_body = {"crop": "Cardinal Potato", "origin_district": "Bogura", "weight_kg": 400, "grade": "A",
+                 "hub_id": hub["hub_id"], "wallet": "Upay", "wallet_number": "01912000003", "farmer_id": "FARM-BOG-104"}
+    assert client.post("/market/bids/lock", json=lock_body).status_code == 401  # a session is needed
+    assert client.post("/market/bids/lock", json=lock_body, headers=other_farmer).status_code == 403  # not as another farmer
+    assert client.post("/market/bids/lock", json={**lock_body, "farmer_id": "farm-ran-001"}, headers=other_farmer).status_code == 200  # as itself
+    upay = client.post("/market/bids/lock", json=lock_body, headers=buyer)  # a buyer's bid screen names the farmer
     assert upay.status_code == 200 and upay.json()["wallet"] == "Upay" and "Upay" in upay.json()["note"]
     wallets = {(r["kind"], r["wallet"]) for r in client.get("/market/ledger", headers=bank).json()}
     assert {("Direct sale", "Rocket"), ("Truckload lock", "Upay")} <= wallets

@@ -43,9 +43,14 @@ AUTO_DISPATCH_MIN_FILL = 0.80
 # A lot must reach its buyer with at least this share of its shelf life left; a transit reading that breaks this
 # reroutes the truck (transit_check).
 ARRIVAL_SHELF_RESERVE = 0.25
+MAX_OVERFLOW_POOLS = 20  # pools opened by joins that overflow a full one, node-wide; the seeded pools are not counted
 
 _GRADE_ALIASES = {"A": Grade.A, "GRADE-A": Grade.A, "GRADE A": Grade.A, "B": Grade.B, "GRADE-B": Grade.B,
                   "GRADE B": Grade.B, "C": Grade.C, "GRADE-C": Grade.C, "GRADE C": Grade.C}
+
+
+class OverflowPoolsFull(ToolExecutionError):
+    """A join would open an overflow pool past MAX_OVERFLOW_POOLS (the API answers 409)."""
 
 
 def parse_grade(value: str) -> Grade:
@@ -366,6 +371,10 @@ class TemporalTruckPoolManager:
             remaining = pool.capacity_kg - pool.loaded_kg
             accepted = round(min(request.weight_kg, remaining), 1)
             overflow = round(request.weight_kg - accepted, 1)
+            if overflow > 0 and len(self.pools) - len(_SEED_POOLS) >= MAX_OVERFLOW_POOLS:  # checked before anything changes
+                raise OverflowPoolsFull(
+                    f"This node already holds {MAX_OVERFLOW_POOLS} overflow pools. Join with at most {accepted:g} kg "
+                    f"(what {pool.pool_id} still has room for) or ask an admin to reset the pools.")
             pool.lots.append(PoolLot(farmer_id=request.farmer_id, weight_kg=accepted, grade=request.grade,
                                      distance_km=distance, joined_at=now_bdt(), source="farmer"))
             pool.record("LotAdded", farmer_id=request.farmer_id, weight_kg=accepted, loaded_kg=pool.loaded_kg)

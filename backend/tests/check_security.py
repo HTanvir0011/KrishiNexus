@@ -69,7 +69,7 @@ with TestClient(app) as client:
                 lock = client.post("/market/bids/lock", json={
                     "crop": "Cardinal Potato", "origin_district": "Bogura", "weight_kg": 400, "grade": board["grade"],
                     "hub_id": board["bids"][0]["hub_id"], "wallet": "bKash", "wallet_number": "01711000000",
-                    "farmer_id": f"FARM-SEC-{n}"})
+                    "farmer_id": f"FARM-SEC-{n}"}, headers=bearer("BUY-DHK-01"))  # a buyer's screen locks for a farmer
                 assert lock.status_code == 200, lock.text
         finally:
             os.replace, market_bids.MAX_RECEIPTS = real_replace, 1_000
@@ -362,6 +362,62 @@ with TestClient(app) as client:
         assert client.post("/automation/truck-pools/reset", headers=bearer("FARM-RAN-001")).status_code == 403
         assert client.post("/automation/truck-pools/reset", headers=bearer("ADMIN-01")).status_code == 200
         assert client.get("/automation/truck-pools").status_code == 200  # reading the pools stays open
+
+    @check
+    def lock_join_and_transit_check_need_a_session_and_a_farmer_acts_only_as_itself() -> None:
+        TRUCK_POOLS.reset()
+        join = {"cluster_id": "POOL-BOGURA-01", "farmer_id": "FARM-BOG-104", "crop": "Cardinal Potato", "weight_kg": 50, "grade": "Grade-A"}
+        assert client.post("/automation/truck-pools/join", json=join).status_code == 401
+        assert client.post("/automation/truck-pools/join", json=join, headers=bearer("FARM-RAN-001")).status_code == 403  # not as FARM-BOG-104
+        assert client.post("/automation/truck-pools/join", json=join, headers=bearer("FARM-BOG-104")).status_code == 200  # as itself
+        assert client.post("/automation/truck-pools/join", json=join, headers=bearer("COOP-BOG-01")).status_code == 200  # a co-op desk acts for a farmer
+        transit = {"transit_temp_c": 8}
+        assert client.post("/automation/truck-pools/POOL-BOGURA-01/transit-check", json=transit).status_code == 401
+        assert client.post("/automation/truck-pools/POOL-BOGURA-01/transit-check", json=transit, headers=bearer("COOP-BOG-01")).status_code == 422  # no truck on the road yet
+        lock = {"crop": "Cardinal Potato", "origin_district": "Bogura", "weight_kg": 400, "grade": "A", "hub_id": "XX-NOPE",
+                "wallet": "bKash", "wallet_number": "01711000000", "farmer_id": "FARM-BOG-104"}
+        assert client.post("/market/bids/lock", json=lock).status_code == 401
+        assert client.post("/market/bids/lock", json=lock, headers=bearer("FARM-RAN-001")).status_code == 403
+        assert client.post("/market/bids/lock", json={**lock, "farmer_id": "farm-ran-001"}, headers=bearer("FARM-RAN-001")).status_code == 422  # passes the check, then the unknown hub
+        TRUCK_POOLS.reset()
+
+    @check
+    def overflow_pools_are_capped_and_a_refused_join_changes_nothing() -> None:
+        from automation import workflows
+
+        TRUCK_POOLS.reset()
+        saved, workflows.MAX_OVERFLOW_POOLS = workflows.MAX_OVERFLOW_POOLS, 1
+        try:
+            spill = {"cluster_id": "POOL-BOGURA-01", "farmer_id": "FARM-BOG-900", "crop": "Cardinal Potato", "weight_kg": 600, "grade": "Grade-A"}
+            first = client.post("/automation/truck-pools/join", json=spill, headers=bearer("COOP-BOG-01"))
+            assert first.status_code == 200 and first.json()["overflow_pool_id"], first.text  # 400 kg fit, 200 kg opened a pool
+            lots = len(TRUCK_POOLS.pools["POOL-RANGPUR-01"].lots)
+            second = client.post("/automation/truck-pools/join", headers=bearer("COOP-BOG-01"), json={
+                **spill, "cluster_id": "POOL-RANGPUR-01", "farmer_id": "FARM-RAN-900", "weight_kg": 2_000})  # 1,850 kg fit, 150 kg would overflow
+            assert second.status_code == 409 and "overflow pools" in second.json()["detail"], second.text
+            assert len(TRUCK_POOLS.pools["POOL-RANGPUR-01"].lots) == lots and len(TRUCK_POOLS.pools) == len(workflows._SEED_POOLS) + 1
+        finally:
+            workflows.MAX_OVERFLOW_POOLS = saved
+            TRUCK_POOLS.reset()
+
+    @check
+    def anomaly_store_and_mcp_batches_are_bounded() -> None:
+        from mcp_servers.anomaly_state import ANOMALIES, MAX_ANOMALIES
+        from mcp_servers.base import MAX_BATCH
+
+        ANOMALIES.clear_all()
+        try:
+            made = [ANOMALIES.inject("haor_flash_flood", "Tahirpur", {}, 60).anomaly_id for _ in range(MAX_ANOMALIES + 5)]
+            kept = {a.anomaly_id for a in ANOMALIES.active()}
+            assert len(kept) == MAX_ANOMALIES and kept == set(made[5:])  # the five oldest were evicted
+        finally:
+            ANOMALIES.clear_all()
+        def pings(n: int) -> list[dict[str, object]]:
+            return [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(n)]
+
+        assert len(client.post("/mcp", json=pings(MAX_BATCH)).json()) == MAX_BATCH
+        refused = client.post("/mcp", json=pings(MAX_BATCH + 1)).json()
+        assert refused["error"]["code"] == -32600 and "batch" in refused["error"]["message"], refused
 
     @check
     def prompt_shield_neutralises_injections_and_leaves_farm_text_alone() -> None:
