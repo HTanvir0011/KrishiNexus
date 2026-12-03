@@ -26,8 +26,8 @@ from mcp_servers.dam_market_mcp import find_optimal_selling_hub, get_daily_commo
 from optimization.token_compressor import TOKEN_OPTIMIZER, estimate_tokens
 from rag.graph_rag import GraphTraversalResult, get_graph
 from rag.hybrid_retriever import RetrievedChunk, get_retriever
-from rag.knowledge_seed import KNOWLEDGE_DOCS
-from rag.lexicon import concepts_in, detect_crop, detect_dialect, detect_district, normalize_dialect
+from rag.knowledge_seed import LIBRARY_DOCS
+from rag.lexicon import concepts_in, detect_crop, detect_crop_name, detect_dialect, detect_district, normalize_dialect
 from schemas.mcp_models import (
     ComputeCropVpdStressInput,
     Crop,
@@ -41,9 +41,12 @@ from schemas.mcp_models import (
 
 CRAG_THRESHOLD = 0.70
 AMBIGUOUS_FLOOR = 0.45
-# Crops each seed document applies to; a document with no crops applies to all.
+# A question is about the library when it names a crop, or uses a farming word from the lexicon and some passage holds at
+# least this IDF-weighted share of its words. Otherwise the verdict is INCORRECT: "nothing relevant", no context added.
+RELEVANCE_FLOOR = 0.2
+# Crops each library document applies to; a document with no crops applies to all.
 DOC_CROPS: dict[str, tuple[str, ...]] = {
-    doc.doc_id: doc.crops or tuple(c.value for c in Crop) for doc in KNOWLEDGE_DOCS
+    doc.doc_id: doc.crops or tuple(c.value for c in Crop) for doc in LIBRARY_DOCS
 }
 
 
@@ -70,7 +73,7 @@ INTENT_TRIGGERS: dict[Intent, frozenset[str]] = {
     Intent.SELLING_CHANNEL: frozenset({"sell", "market", "syndicate", "intermediary", "faria", "aratdar", "arat", "paiker", "bepari", "middleman", "haat"}),
     Intent.PRICE: frozenset({"price"}),
     Intent.DISEASE: frozenset({"blight", "disease", "fungicide", "late"}),
-    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "formalin", "calcium", "carbide"}),
+    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "formalin", "calcium", "carbide", "interval"}),
     Intent.FLOOD: frozenset({"flood", "embankment", "rain", "storm", "flash"}),
     Intent.HARVEST: frozenset({"harvest"}),
     Intent.CREDIT: frozenset({"credit", "loan", "lend", "collateral"}),
@@ -87,9 +90,11 @@ INTENT_EVIDENCE: dict[Intent, frozenset[str]] = {
     Intent.STORAGE_ACCESS: frozenset({"quota", "tariff", "capacity", "traders", "owners", "smallholders", "bcsa", "space"}),
     Intent.SELLING_CHANNEL: frozenset({"syndicate", "faria", "bepari", "aratdar", "arat", "arats", "wholesale", "retail", "aggregation", "collective", "pooled", "bypass"}),
     Intent.PRICE: frozenset({"price", "prices", "tk", "markup", "cost", "seasonal"}),
-    Intent.DISEASE: frozenset({"blight", "fungicide", "mancozeb", "anthracnose", "phomopsis", "blast", "disease"}),
+    Intent.DISEASE: frozenset({"blight", "fungicide", "mancozeb", "anthracnose", "phomopsis", "blast", "disease",
+                               "wilt", "virus", "scab", "insecticide", "pest", "pests"}),
     Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "pesticides", "formalin", "carbide", "banned", "dose", "interval"}),
-    Intent.FLOOD: frozenset({"flood", "floods", "embankment", "embankments", "breach", "rainfall", "sentinel", "haor"}),
+    Intent.FLOOD: frozenset({"flood", "floods", "embankment", "embankments", "breach", "rainfall", "sentinel", "haor",
+                             "cyclone", "storm", "surge", "submergence"}),
     Intent.HARVEST: frozenset({"harvest", "maturity", "ripe", "drying", "dry"}),
     Intent.CREDIT: frozenset({"credit", "loan", "warehouse", "receipt", "working", "capital", "lend"}),
     Intent.TRANSPORT: frozenset({"truck", "freight", "corridor", "transport", "bridge", "toll"}),
@@ -134,6 +139,7 @@ class DialectRewrite(BaseModel):
     normalized_bangla: str
     concepts: list[str]
     crop: Crop | None
+    crop_name: str | None = None  # the crop asked about, also one the Crop enum lacks ("Onion"); retrieval's crop hint
     district: str | None
     intents: list[Intent]
     formal_query: str
@@ -211,15 +217,16 @@ class HyDEDialectRewriter:
         dialect, scores = detect_dialect(query)
         normalized = normalize_dialect(query)
         concepts = list(dict.fromkeys(concepts_in(query) + concepts_in(normalized)))
+        crop_name = crop.value if crop else detect_crop_name(normalized)
         crop = crop or detect_crop(normalized)
         district = district or detect_district(normalized) or DIALECT_HOME_DISTRICT.get(dialect)
         intents = detect_intents(normalized, concepts)
 
-        crop_label = crop.value if crop else "the crop"
+        crop_label = crop_name or "the crop"
         place = district or "Bangladesh"
         formal = f"{crop_label} in {place}: " + "; ".join(INTENT_QUESTIONS[i] for i in intents)
-        hyde = " ".join(HYDE_PASSAGES[i].format(crop=crop_label, district=place) for i in intents)
-        keywords = " ".join(dict.fromkeys(concepts + ([crop.value] if crop else []) + ([district] if district else [])))
+        hyde = " ".join([" ".join(concepts)] + [HYDE_PASSAGES[i].format(crop=crop_label, district=place) for i in intents])
+        keywords = " ".join(dict.fromkeys(concepts + ([crop_name] if crop_name else []) + ([district] if district else [])))
         complexity = 0.2 + (0.15 if dialect not in ("Standard Bangla", "English") else 0.0) + 0.05 * len(intents)
         return DialectRewrite(
             original_query=query,
@@ -228,6 +235,7 @@ class HyDEDialectRewriter:
             normalized_bangla=normalized,
             concepts=concepts,
             crop=crop,
+            crop_name=crop_name,
             district=district,
             intents=intents,
             formal_query=formal,
@@ -247,11 +255,13 @@ def _words(text: str) -> set[str]:
 
 
 class CorrectiveRAGEvaluator:
-    def grade(self, chunk: RetrievedChunk, intents: list[Intent], crop: Crop | None, district: str | None) -> ChunkGrade:
+    def grade(self, chunk: RetrievedChunk, intents: list[Intent], crop: str | Crop | None, district: str | None) -> ChunkGrade:
+        """``crop`` is the crop asked about: a Crop, or a plain name such as "Onion" for one the enum lacks."""
         words = _words(chunk.text + " " + " ".join(chunk.topics))
         covered = [i for i in intents if INTENT_EVIDENCE[i] & words]
         coverage = len(covered) / len(intents) if intents and intents != [Intent.GENERAL] else 1.0
-        crop_score = 1.0 if crop and crop.value in chunk.crops else 0.6 if not chunk.crops or crop is None else 0.2
+        crop = crop.value if isinstance(crop, Crop) else crop
+        crop_score = 1.0 if crop and crop in chunk.crops else 0.6 if not chunk.crops or crop is None else 0.2
         district_score = 1.0 if district and district in chunk.districts else 0.6 if not chunk.districts or district is None else 0.3
         entity = 0.7 * crop_score + 0.3 * district_score
         confidence = 0.5 * chunk.rerank_score + 0.3 * coverage + 0.2 * entity
@@ -339,9 +349,10 @@ class CragPipeline:
         for chunk in chunks:
             if chunk.chunk_id not in keep:
                 continue
-            for sentence in _sentences(chunk.text):
-                if not vocab or vocab & _words(sentence):
-                    strips.append(KnowledgeStrip(source=chunk.doc_id, text=sentence))
+            sentences = _sentences(chunk.text)
+            # A kept passage in words the intent vocabulary lacks (a pest, a cyclone) gives all its sentences.
+            matched = [s for s in sentences if not vocab or vocab & _words(s)] or sentences
+            strips += [KnowledgeStrip(source=chunk.doc_id, text=s) for s in matched]
         deduped = TOKEN_OPTIMIZER.deduplicate_semantic_chunks([s.text for s in strips], 0.88)
         kept_texts = set(deduped.kept)
         return [s for s in strips if s.text in kept_texts]
@@ -381,40 +392,56 @@ class CragPipeline:
             parts.append(f"{strips[0].text} [{strips[0].source}]")
         return " ".join(parts) if parts else "No verified guidance found; escalate to a DAE extension officer."
 
+    def retrieve(self, query: str, district: str | None = None, crop: Crop | None = None,
+                 top_k: int = 5) -> tuple[DialectRewrite, list[RetrievedChunk]]:
+        """The first retrieval pass exactly as ``run`` makes it (on already-scrubbed text): the rewrite and the chunks."""
+        rewrite = self.rewriter.rewrite(query, district, crop)
+        chunks = get_retriever().search(f"{rewrite.formal_query} {rewrite.normalized_bangla}", top_k, rewrite.crop_name,
+                                        rewrite.district, dense_query=rewrite.hypothetical_document, question=query)
+        return rewrite, chunks
+
     async def run(self, query: str, district: str | None = None, crop: Crop | None = None, top_k: int = 5) -> RagQueryResult:
         started = time.perf_counter()
         scrub = PII_SCRUBBER.scrub(query)
-        rewrite = self.rewriter.rewrite(scrub.anonymized_text, district, crop)
-        crop, district = rewrite.crop, rewrite.district
+        rewrite, chunks = self.retrieve(scrub.anonymized_text, district, crop, top_k)
+        crop, district, crop_name = rewrite.crop, rewrite.district, rewrite.crop_name
         retriever = get_retriever()
-        lexical_query = f"{rewrite.formal_query} {rewrite.normalized_bangla}"
-        chunks = retriever.search(lexical_query, top_k, crop.value if crop else None, district,
-                                  dense_query=rewrite.hypothetical_document, question=scrub.anonymized_text)
-        grades = [self.evaluator.grade(c, rewrite.intents, crop, district) for c in chunks]
+
+        def grade_all(found: list[RetrievedChunk]) -> list[ChunkGrade]:
+            return [self.evaluator.grade(c, rewrite.intents, crop_name, district) for c in found]
+
+        grades = grade_all(chunks)
         verdict, confidence, coverage = self.evaluator.overall(grades, rewrite.intents)
 
         actions: list[str] = []
         rewritten: str | None = None
-        corrective = confidence < CRAG_THRESHOLD
+        nothing_relevant = crop_name is None and not (
+            rewrite.concepts and retriever.question_coverage(rewrite.normalized_bangla) >= RELEVANCE_FLOOR)
+        if nothing_relevant:  # pass on no context and no live data
+            grades = [g.model_copy(update={"label": "INCORRECT"}) for g in grades]
+            verdict, confidence, coverage = "INCORRECT", 0.0, {i: False for i in rewrite.intents}
+            actions.append("Nothing relevant: the question names no crop and no library passage is about it.")
+        corrective = confidence < CRAG_THRESHOLD and not nothing_relevant
         if corrective:
             uncovered = [i for i, ok in coverage.items() if not ok] or rewrite.intents
-            rewritten = f"{crop.value if crop else ''} {district or ''} " + " ".join(INTENT_QUESTIONS[i] for i in uncovered)
-            extra = retriever.search(rewritten, top_k, crop.value if crop else None, district)
+            rewritten = f"{crop_name or ''} {district or ''} " + " ".join(INTENT_QUESTIONS[i] for i in uncovered)
+            extra = retriever.search(rewritten, top_k, crop_name, district)
             seen = {c.chunk_id for c in chunks}
             chunks += [c for c in extra if c.chunk_id not in seen]
-            grades = [self.evaluator.grade(c, rewrite.intents, crop, district) for c in chunks]
+            grades = grade_all(chunks)
             verdict, confidence, coverage = self.evaluator.overall(grades, rewrite.intents)
             actions.append(f"Rewrote query for uncovered intents {[i.value for i in uncovered]} and re-retrieved.")
 
         graph: GraphTraversalResult | None = None
-        if district:
+        if district and not nothing_relevant:
             try:
                 graph = get_graph().traverse(district, crop, max_paths=3)
             except ToolExecutionError as exc:
                 actions.append(f"GraphRAG skipped: {exc}")
 
         uncovered_now = {i for i, ok in coverage.items() if not ok}
-        mcp = await self._mcp_augment(rewrite.intents, crop, district, uncovered_now if corrective else set())
+        mcp = [] if nothing_relevant else await self._mcp_augment(rewrite.intents, crop, district,
+                                                                   uncovered_now if corrective else set())
         if mcp:
             actions.append(f"Augmented with live MCP data from {', '.join(m.tool for m in mcp)}.")
             if corrective:
