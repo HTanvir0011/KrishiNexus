@@ -54,6 +54,8 @@ _DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 
 CROP_BN = {Crop.CARDINAL_POTATO: "কার্ডিনাল আলু", Crop.DIAMANT_POTATO: "ডায়মন্ড আলু", Crop.GREEN_CHILI: "কাঁচা মরিচ",
            Crop.BRINJAL: "বেগুন", Crop.BORO_RICE: "বোরো ধান"}
+CROP_OF_BN = {Crop.CARDINAL_POTATO: "কার্ডিনাল আলুর", Crop.DIAMANT_POTATO: "ডায়মন্ড আলুর", Crop.GREEN_CHILI: "কাঁচা মরিচের",
+              Crop.BRINJAL: "বেগুনের", Crop.BORO_RICE: "বোরো ধানের"}
 GRADE_BN = {"A": "গ্রেড-এ (সুপারশপ/রপ্তানি মান)", "B": "গ্রেড-বি (পাইকারি মান)", "C": "গ্রেড-সি (প্রক্রিয়াজাত মান)"}
 DECISION_BN = {"SELL_POOLED_B2B": "এখন যৌথ ট্রাকে সরাসরি বিক্রি করুন।", "SELL_SPOT": "এখনই বিক্রি করুন।",
                "STORE": "এখন বিক্রি না করে হিমাগারে রাখুন।",
@@ -218,8 +220,8 @@ def _flood_level(state: KrishiAgentState) -> str | None:
     return None
 
 
-def compose_voice_reply(state: KrishiAgentState, focus: Focus = "decision") -> tuple[str, bool]:
-    """The rules reply: fixed Bangla sentences from the agents' results, leading with what the farmer asked."""
+def _reply_groups(state: KrishiAgentState, focus: Focus) -> tuple[dict[str, list[str]], bool]:
+    """The rules reply's fixed Bangla sentences from the agents' results, by topic, and whether it asks for approval."""
     groups: dict[str, list[str]] = {name: [] for name in REPLY_ORDER["decision"]}
     cert, syn, cold, climate = (state.optical_grade_cert, state.syndicate_bypass_plan,
                                 state.cold_storage_arbitrage_plan, state.climate_credit_report)
@@ -237,9 +239,11 @@ def compose_voice_reply(state: KrishiAgentState, focus: Focus = "decision") -> t
                                   "নিচে, তাই এই বিক্রি আটকে দেওয়া হয়েছে।")
     if syn:
         if focus == "price":
-            groups["market"].append(f"মডেলের হিসাবে আজ {crop_bn}-এর দাম কৃষক পর্যায়ে কেজি {_bn(syn.dam_grower_tk_per_kg, 2)} টাকা, "
-                                    f"পাইকারি {_bn(syn.dam_wholesale_tk_per_kg, 2)} টাকা, খুচরা {_bn(syn.dam_retail_tk_per_kg, 2)} টাকা।")
-        groups["market"].append(f"বাজারে খুচরা দাম কৃষকের দামের চেয়ে {_bn(syn.markup_pct)}% বেশি — এটা সিন্ডিকেটের মুনাফা।")
+            groups["market"].append(f"মডেলের হিসাবে আজ {CROP_OF_BN[state.crop]} দাম কৃষক পর্যায়ে কেজি "
+                                    f"{_bn(syn.dam_grower_tk_per_kg, 2)} টাকা, পাইকারি {_bn(syn.dam_wholesale_tk_per_kg, 2)} টাকা, "
+                                    f"খুচরা {_bn(syn.dam_retail_tk_per_kg, 2)} টাকা।")
+        # The DAM prices are modelled, so the sentence says so (the guard asks the same of the model's wording).
+        groups["market"].append(f"মডেলের হিসাবে বাজারে খুচরা দাম কৃষকের দামের চেয়ে {_bn(syn.markup_pct)}% বেশি — এটা সিন্ডিকেটের মুনাফা।")
         groups["pool"].append(f"৫ টনের যৌথ ট্রাকে সরাসরি {syn.best_hub_name}-এ বিক্রি করলে কেজিতে {_bn(syn.b2b_net_tk_per_kg, 2)} টাকা পাবেন।")
         if syn.pool:
             groups["pool"].append(f"আপনার ইউনিয়নের ট্রাকে এখন {_bn(syn.pool.current_kg)} কেজি আছে; আপনার মাল যোগ হলে "
@@ -264,8 +268,30 @@ def compose_voice_reply(state: KrishiAgentState, focus: Focus = "decision") -> t
         else:
             groups["loan"].append(f"আপনার কৃষি-ঋণ স্কোর {_bn(climate.credit_score)}; এখনই তাৎক্ষণিক ঋণের যোগ্যতা হয়নি।")
     needs_approval = bool((syn and syn.pool) or (cold and cold.decision.startswith("STORE")) or (climate and climate.loan_eligible))
-    parts = [sentence for name in REPLY_ORDER[focus] for sentence in groups[name]] + ([APPROVAL_BN] if needs_approval else [])
-    return " ".join(parts), needs_approval
+    return groups, needs_approval
+
+
+def _lead(groups: dict[str, list[str]], state: KrishiAgentState, focus: Focus) -> list[str]:
+    """The opening sentences: what the farmer asked about (the price, the flood alert or the decision), the decision, and a
+    RED/ORANGE flood alert's advice. A model reply opens with them verbatim; the model never words them."""
+    cold = state.cold_storage_arbitrage_plan
+    decision = [DECISION_BN[cold.decision]] if cold and cold.decision in DECISION_BN else []
+    flood = groups["flood"] if focus == "flood" or _flood_level(state) in ("RED", "ORANGE") else []
+    price = groups["market"][:1] if focus == "price" else []
+    return {"flood": flood + decision, "price": price + decision + flood, "decision": decision + flood}[focus]
+
+
+def compose_voice_reply(state: KrishiAgentState, focus: Focus = "decision") -> tuple[str, bool]:
+    """The rules reply: fixed Bangla sentences from the agents' results, opening as a model reply would."""
+    groups, needs_approval = _reply_groups(state, focus)
+    lead = _lead(groups, state, focus)
+    rest = [sentence for name in REPLY_ORDER[focus] for sentence in groups[name] if sentence not in lead]
+    return " ".join(lead + rest + ([APPROVAL_BN] if needs_approval else [])), needs_approval
+
+
+def decision_lead(state: KrishiAgentState, focus: Focus) -> str:
+    groups, _ = _reply_groups(state, focus)
+    return " ".join(_lead(groups, state, focus))
 
 
 def decision_facts(state: KrishiAgentState, focus: Focus) -> dict[str, Any]:
@@ -283,9 +309,8 @@ def decision_facts(state: KrishiAgentState, focus: Focus) -> dict[str, Any]:
     }
     if cold:
         facts["sale_to_middleman_blocked"] = True if cold.distress_sale_blocked and offer is not None else None
-        if cold.circuit_breaker:
-            facts["circuit_breaker"] = {"verdict": cold.circuit_breaker.verdict.value,
-                                        "storage_minus_sale_now_tk_per_kg": cold.circuit_breaker.delta_pi_per_kg_bdt}
+        # The circuit breaker's signed storage-minus-sale delta is left out: a model can say "-2.96" as "2.96 more if
+        # stored", which no number check can tell apart.
         if cold.decision.startswith("STORE") and cold.facility:
             facts["storage"] = {"cold_store": cold.facility.name, "keep_days": cold.horizon_days,
                                 "net_after_storage_tk_per_kg": cold.projected_net_tk_per_kg,
@@ -327,24 +352,29 @@ def decision_facts(state: KrishiAgentState, focus: Focus) -> dict[str, Any]:
     return facts
 
 
-def decision_expectation(state: KrishiAgentState, focus: Focus) -> answer_engine.Expect:
+def decision_expectation(state: KrishiAgentState) -> answer_engine.Expect:
     cold = state.cold_storage_arbitrage_plan
     return answer_engine.Expect(
         action=None if cold is None else "store" if cold.decision.startswith("STORE") else "sell",
         middleman_blocked=bool(cold and cold.distress_sale_blocked and state.farmer_offer_tk_per_kg is not None),
-        flood_alert=_flood_level(state), focus=focus)
+        flood_alert=_flood_level(state), spot_sale=bool(cold and cold.decision == "SELL_SPOT"))
 
 
 async def voice_synthesizer(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
     focus = reply_focus(state)
     rules_text, needs_approval = compose_voice_reply(state, focus)
     question = state.scrubbed_query or PII_SCRUBBER.scrub(state.raw_query_bangla).anonymized_text
-    text, meta = await answer_engine.word_decision(question, decision_facts(state, focus), rules_text,
-                                                   decision_expectation(state, focus), APPROVAL_BN if needs_approval else None,
-                                                   state.offline_mode)
+    try:
+        text, meta = await answer_engine.word_decision(question, decision_facts(state, focus), rules_text,
+                                                       decision_lead(state, focus), decision_expectation(state),
+                                                       APPROVAL_BN if needs_approval else None, state.offline_mode)
+    except Exception:   # the rules reply is already composed: a fault in the writer or its guard must not cost the farmer it
+        logger.exception("The reply writer failed")
+        text, meta = rules_text, AnswerMeta(mode="decision", engine="rules",
+                                            reason="the reply writer failed; this is the rules reply")
     script = VOICE_PIPELINE.build_ssml(text)
-    who = (f"worded by {meta.model} ({meta.runtime}); guard passed: its numbers and decision match the agents'"
-           if meta.engine == "llm" else f"composed from fixed Bangla sentences (rules): {meta.reason}")
+    who = (f"opening sentences from the rules, the rest worded by {meta.model} ({meta.runtime}); guard passed: its numbers "
+           "and advice match the agents'" if meta.engine == "llm" else f"composed from fixed Bangla sentences (rules): {meta.reason}")
     await trace.emit("voice_synthesizer", StepType.DECISION,
                      f"Bangla voice reply ready ({len(text)} chars, ~{script.estimated_duration_s:g} s SSML with "
                      f"{len(script.pronunciation_guide)} phoneme hints, {focus} first); approval required: {needs_approval}. "
@@ -481,17 +511,23 @@ async def voice_interact(request: VoiceInteractRequest) -> VoiceInteractResponse
         local = await EDGE_ENGINE.run_local_inference(LocalInferenceRequest(
             prompt=digitize_numbers(transcription.raw_transcript), model_name="krishi-bangla-1.5b", simulate_offline_blackout=True))
 
-    # A knowledge question ("how do I stop late blight?") is answered from the library; only a sale request is asked for
-    # the crop, quantity and place it lacks. Presets and complete requests always run the agents.
-    if missing and request.preset_id is None and answer_engine.is_advisory(transcription.raw_transcript,
-                                                                           transcription.normalized_text, entities):
+    # A knowledge question ("how do I stop late blight?") is answered from the library and a question about something
+    # other than farming is told so; only a sale or storage request is asked for the crop, quantity and place it lacks.
+    # Presets and complete requests always run the agents.
+    kind = answer_engine.question_kind(transcription.raw_transcript, transcription.normalized_text, entities)
+    if missing and request.preset_id is None and kind == "advisory":
         return await advisory(request, transcription, district, local)
+    if missing and request.preset_id is None and kind == "off_topic":
+        text, meta = answer_engine.off_topic_reply()
+        return VoiceInteractResponse(status="COMPLETED", transcription=transcription, grading=None, local_inference=local,
+                                     orchestration=None, spoken_response_bn=text, voice=VOICE_PIPELINE.build_ssml(text),
+                                     follow_up_question_bn=None, answer=meta)
     if missing:
         question = "আপনার কথা বুঝতে আরও তথ্য দরকার: " + ", ".join(missing) + " বলবেন?"
         return VoiceInteractResponse(status="NEEDS_CLARIFICATION", transcription=transcription, grading=None, local_inference=local,
                                      orchestration=None, spoken_response_bn=question, voice=VOICE_PIPELINE.build_ssml(question),
                                      follow_up_question_bn=question,
-                                     answer=answer_engine.clarification(f"a sale request without {', '.join(missing)}"))
+                                     answer=answer_engine.clarification(f"the request lacks {', '.join(missing)}"))
     assert entities.crop is not None and entities.quantity_kg is not None and district is not None and upazila is not None
 
     grading = None
