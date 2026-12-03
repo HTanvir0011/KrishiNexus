@@ -28,5 +28,6 @@ export function riverLine(river: RiverSignal | null | undefined, lang: "en" | "b
   }
   const body = [parts.join(", "), ahead].filter(Boolean).join("; ");
   if (!body) return null;
-  return bn ? `নদীর পানিপ্রবাহ: ${body}।` : `River discharge: ${body}.`;
+  // GloFAS is a hydrological model, not a gauge: every page that shows the line says so.
+  return bn ? `মডেলে হিসাব করা নদীপ্রবাহ (GloFAS): ${body}।` : `Modelled river discharge (GloFAS): ${body}.`;
 }

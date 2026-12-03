@@ -5,8 +5,8 @@ type Mark = "full" | "part" | "none" | "unknown";
 const MARKS: Record<Mark, { glyph: string; label: string; className: string }> = {
   full: { glyph: "●", label: "Core feature", className: "text-emerald-700" },
   part: { glyph: "◐", label: "Partly, or limited", className: "text-amber-600" },
-  none: { glyph: "—", label: "Not in its public description, as far as we know", className: "text-slate-400" },
-  unknown: { glyph: "?", label: "Unclear from its public material", className: "text-slate-400" },
+  none: { glyph: "—", label: "Not in its public description, as far as we know", className: "text-slate-500" },
+  unknown: { glyph: "?", label: "Unclear from its public material", className: "text-slate-500" },
 };
 
 const PRODUCTS = ["KrishiNexus", "Farmer.Chat (Digital Green)", "Plantix", "KissanAI", "DeHaat"];
@@ -14,17 +14,17 @@ const PRODUCTS = ["KrishiNexus", "Farmer.Chat (Digital Green)", "Plantix", "Kiss
 /** Capabilities only, read from each product's public description; a cell is a mark or a short plain statement, never a figure. */
 const ROWS: { feature: string; cells: (Mark | string)[] }[] = [
   { feature: "Languages", cells: ["Bangla only, with regional dialect words matched", "Many, across several countries", "Many", "Several Indian languages", "Hindi and other Indian languages"] },
-  { feature: "Where it is used today", cells: ["Demo and pilot; no study with farmers yet", "Deployed with partner organisations in several countries", "A widely used public app", "A public app in India", "A network of farm centres in India"] },
+  { feature: "Where it is used today", cells: ["A demo only; a pilot is proposed for Jan–Mar 2027, and no study with farmers has been run yet", "Deployed with partner organisations in several countries", "A widely used public app", "A public app in India", "A network of farm centres in India"] },
   { feature: "Ask any farming question by voice or text", cells: ["full", "full", "part", "full", "part"] },
   { feature: "Diagnose a crop problem from a photo", cells: ["part", "part", "full", "unknown", "part"] },
   { feature: "Answers drawn from a vetted content library", cells: ["full", "full", "part", "unknown", "part"] },
-  { feature: "Each number in a reply checked against a tool before it is shown", cells: ["full", "none", "none", "none", "none"] },
+  { feature: "Each number in a decision or library answer checked against its source before it is shown", cells: ["full", "none", "none", "none", "none"] },
   { feature: "Sell now, store or join a pooled truck, priced for the farmer's lot", cells: ["full", "none", "none", "none", "part"] },
   { feature: "Cold-storage space, with a block on below-cost distress sales", cells: ["full", "none", "none", "none", "unknown"] },
   { feature: "Flood or weather alerts for the farmer's own area", cells: ["full", "unknown", "part", "unknown", "part"] },
   { feature: "Answers with no internet, on a village kiosk", cells: ["full", "none", "none", "none", "none"] },
   { feature: "Signed quality grade a buyer can verify", cells: ["full", "none", "none", "none", "unknown"] },
-  { feature: "Inputs, credit and buyers through a physical network", cells: ["part", "none", "part", "none", "full"] },
+  { feature: "Inputs, credit and buyers through a physical network", cells: ["Simulated in this demo; no physical network", "none", "part", "none", "full"] },
 ];
 
 const AHEAD = [
@@ -35,12 +35,12 @@ const AHEAD = [
 ];
 
 const DIFFERENT = [
-  "Numbers are checked: every price, weight and score in a reply must match a tool's output and the decision must match the agents'. Otherwise the farmer gets the rules reply, with the reason.",
+  "Numbers are checked: every price, weight and score in a decision reply must match a tool's output and the decision must match the agents'; a library answer's numbers must come from the passages it cites. Otherwise the farmer gets the rules reply, with the reason. General guidance the library does not cover has nothing to check against, so it is marked with a caution.",
   "It decides, not only advises: sell now, store or join a pooled truck, worked out from the market spread and storage cost of the farmer's own lot, with a hard block on a below-cost distress sale. Market prices are modelled in this demo.",
   "Cold storage: it checks chamber space and temperature and can reserve a collective slot (chamber telemetry is modelled).",
   "Offline kiosk: the fine-tuned krishi-bangla model (through Ollama) and the Bangla Whisper run on the kiosk itself, so a village with no connection still gets an answer.",
   "Signed grades: every quality certificate is HMAC-signed, so an altered grade reads as altered.",
-  "Haor flash-flood alert: a harvest-within-hours warning from radar and upstream rain. The radar pass is simulated in this build; the river discharge beside it is measured (GloFAS through Open-Meteo).",
+  "Haor flash-flood alert: a harvest-within-hours warning from radar and upstream rain. The radar pass is simulated in this build; the river discharge beside it is a live GloFAS model reading through Open-Meteo, not a gauge.",
 ];
 
 export function CompareSection() {

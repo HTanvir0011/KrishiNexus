@@ -19,7 +19,7 @@ type View =
 const COPY = {
   en: {
     title: "Ask anything about farming",
-    lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English. Answers come from the agents' tools and a knowledge library; a language model only words the reply, and its numbers are checked against them.",
+    lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English. Answers come from the agents' tools and a knowledge library; a language model only words the reply, and its numbers are checked against them, except in general guidance the library does not cover, which is marked with a caution.",
     label: "Your farming question",
     placeholder: "e.g. ধানের পাতায় বাদামি দাগ, কী করব?",
     ask: "Ask",
@@ -34,7 +34,7 @@ const COPY = {
   },
   bn: {
     title: "কৃষি নিয়ে যেকোনো প্রশ্ন করুন",
-    lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে। উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার প্রতিটি সংখ্যা মিলিয়ে দেখা হয়।",
+    lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে। উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার সংখ্যাগুলো এগুলোর সাথে মিলিয়ে দেখা হয়। তথ্যভান্ডারে নেই এমন সাধারণ পরামর্শে মেলানোর সূত্র থাকে না, তাই সেটি সতর্কতা দিয়ে চিহ্নিত থাকে।",
     label: "আপনার কৃষি প্রশ্ন",
     placeholder: "যেমন: ধানের পাতায় বাদামি দাগ, কী করব?",
     ask: "জিজ্ঞেস করুন",
@@ -104,7 +104,7 @@ export function AskBox({ className }: { className?: string }) {
         <label className="sr-only" htmlFor="ask-input">{c.label}</label>
         <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn"
           placeholder={c.placeholder} autoComplete="off"
-          className="min-h-11 min-w-0 flex-1 rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+          className="min-h-11 min-w-0 flex-1 rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
         <Button variant="primary" type="submit" className="min-h-11 shrink-0" disabled={asking || cooling || !text.trim()}>
           {asking ? <Spinner /> : <Send className="size-4" aria-hidden />} <span className="max-[400px]:sr-only">{c.ask}</span>
         </Button>
@@ -122,7 +122,7 @@ export function AskBox({ className }: { className?: string }) {
       <p className="m-0 mt-2 text-[12px] text-slate-500">{c.privacy}</p>
 
       {shown && (
-        <div className="mt-4 space-y-3" aria-busy={asking}>
+        <div className="mt-4 space-y-3" aria-busy={asking} aria-live="polite">
           <div className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
             <div className="text-[12px] text-slate-500">{c.asked}</div>
             <p lang="bn" className="voice m-0 text-[16px] leading-relaxed wrap-anywhere text-slate-900">{shown.question}</p>

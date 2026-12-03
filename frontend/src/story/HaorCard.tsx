@@ -43,7 +43,7 @@ const COPY = {
     note: "The radar is a simulated Sentinel-1 pass; this build has no live Copernicus feed. The surge adds 320 mm of upstream rain and a -19.5 dB scene on the backend; going back to today clears every simulation.",
     water: "Black is open water",
     hills: "Meghalaya hills",
-    river: "Measured river flow, beside the alert (it does not set it)",
+    river: "Live river model reading, beside the alert (it does not set it)",
   },
   bn: {
     title: "সেন্টিনেল-১ হাওর বন্যা সুরক্ষা",
@@ -55,7 +55,7 @@ const COPY = {
     note: "রাডারটি সিমুলেটেড সেন্টিনেল-১ পাস; এই বিল্ডে লাইভ কোপার্নিকাস ফিড নেই। ঢল সিমুলেশন ব্যাকএন্ডে ৩২০ মিমি বৃষ্টি যোগ করে; আজকের অবস্থায় ফিরলে সব সিমুলেশন মুছে যায়।",
     water: "কালো অংশ খোলা পানি",
     hills: "মেঘালয় পাহাড়",
-    river: "মাপা নদীপ্রবাহ, সতর্কতার পাশে (সতর্কতা এটি দিয়ে ঠিক হয় না)",
+    river: "নদীর মডেলের লাইভ হিসাব, সতর্কতার পাশে (সতর্কতা এটি দিয়ে ঠিক হয় না)",
   },
 };
 
@@ -121,7 +121,7 @@ export function HaorCard({ className }: { className?: string }) {
   const breach = shown?.embankment_breach_probability_pct ?? (cached ? ABDUL_SNAPSHOT.breachPct : null);
   const level = shown?.alert_level ?? (cached ? ABDUL_SNAPSHOT.alertLevel : null) ?? "GREEN";
   const flood = mode === "surge" ? 1 : 0;
-  // Today's measured river only: the surge is a 2017 replay, so today's discharge would be beside the wrong scene.
+  // Today's modelled river only: the surge is a 2017 replay, so today's discharge would be beside the wrong scene.
   const flow = mode === "today" ? riverLine(river, lang) : null;
 
   return (
