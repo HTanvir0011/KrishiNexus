@@ -82,11 +82,11 @@ export const PIPELINE: PipelineNode[] = [
   },
   {
     id: "voice_synthesizer", agent: "voice_synthesizer", short: "Voice", short_bn: "ভয়েস", title: "Bangla voice synthesizer", title_bn: "বাংলা ভয়েস সিন্থেসাইজার",
-    does: "Turns the decision into a spoken Bangla reply with SSML and asks the farmer for a yes before anything is booked.",
-    does_bn: "সিদ্ধান্তটিকে SSML-সহ মুখে বলা বাংলা উত্তরে বদলায় এবং কিছু বুক করার আগে কৃষকের হ্যাঁ চায়।",
+    does: "Writes the rules reply from the decision, then has the advisor model word it in natural Bangla when the model is awake. A guard checks every number and the decision against the tools, or the rules reply stays. It asks the farmer for a yes before anything is booked.",
+    does_bn: "সিদ্ধান্ত থেকে প্রথমে নিয়মে লেখা উত্তর তৈরি করে; পরামর্শ-মডেল জেগে থাকলে সেটি দিয়ে উত্তরটি স্বাভাবিক বাংলায় লেখায়। প্রতিটি সংখ্যা ও সিদ্ধান্ত টুলের সাথে মিলিয়ে দেখা হয়, না মিললে নিয়মের উত্তরই থাকে। কিছু বুক করার আগে কৃষকের হ্যাঁ চায়।",
     reads: ["optical_grade_cert", "syndicate_bypass_plan", "cold_storage_arbitrage_plan", "climate_credit_report", "offline_mode"],
-    writes: ["final_bangla_voice_response", "final_bangla_ssml", "requires_farmer_voice_approval"],
-    tools: [], files: ["backend/agents/supervisor.py", "backend/edge_node/bangla_voice.py"],
+    writes: ["final_bangla_voice_response", "final_bangla_ssml", "answer_meta", "requires_farmer_voice_approval"],
+    tools: [], files: ["backend/agents/supervisor.py", "backend/agents/answer_engine.py", "backend/edge_node/bangla_voice.py"],
   },
 ];
 

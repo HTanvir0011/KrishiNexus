@@ -9,7 +9,7 @@ import { PIPELINE, timingsFor } from "./pipeline";
 const COPY = {
   en: {
     title: "One question, nine LangGraph nodes",
-    lede: "Every answer runs this graph in `backend/agents/supervisor.py`. Pick a node to see the state it reads and writes, the MCP tools it calls and how long it took in the last run you watched.",
+    lede: "Every sell, store or flood decision runs this graph in `backend/agents/supervisor.py`; a general farming question is answered from the knowledge library instead. Pick a node to see the state it reads and writes, the MCP tools it calls and how long it took in the last run you watched.",
     reads: "Reads from the agent state", writes: "Writes to the agent state", tools: "MCP tools", files: "Source",
     noTools: "None: works on the agent state only.",
     timing: "Last run",
@@ -20,7 +20,7 @@ const COPY = {
   },
   bn: {
     title: "একটি প্রশ্ন, নয়টি ল্যাংগ্রাফ নোড",
-    lede: "প্রতিটি উত্তর `backend/agents/supervisor.py`-এর এই গ্রাফ দিয়ে চলে। একটি নোড বেছে দেখুন সেটি কী পড়ে, কী লেখে, কোন এমসিপি টুল ডাকে এবং শেষবার কত সময় নিয়েছে।",
+    lede: "বিক্রি, সংরক্ষণ বা বন্যার প্রতিটি সিদ্ধান্ত `backend/agents/supervisor.py`-এর এই গ্রাফ দিয়ে চলে; সাধারণ কৃষি প্রশ্নের উত্তর আসে তথ্যভান্ডার থেকে। একটি নোড বেছে দেখুন সেটি কী পড়ে, কী লেখে, কোন এমসিপি টুল ডাকে এবং শেষবার কত সময় নিয়েছে।",
     reads: "এজেন্ট স্টেট থেকে পড়ে", writes: "এজেন্ট স্টেটে লেখে", tools: "এমসিপি টুল", files: "সোর্স",
     noTools: "নেই: শুধু এজেন্ট স্টেট নিয়ে কাজ করে।",
     timing: "শেষ রান",

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
-import { api, ApiError, mcpCall } from "../api/client";
+import { api, ApiError, mcpCall, type RiverSignal } from "../api/client";
 import { Badge, Segmented, SourceChip, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { pushAlert } from "../state/store";
+import { riverLine } from "../lib/river";
+import { pushAlert, useAppState } from "../state/store";
 import { abdulFrom, ABDUL_SNAPSHOT, SNAPSHOT_DATE } from "./data";
 
 /** The parts of `calculate_haor_flash_flood_risk` output this card renders. */
@@ -42,6 +43,7 @@ const COPY = {
     note: "The radar is a simulated Sentinel-1 pass; this build has no live Copernicus feed. The surge adds 320 mm of upstream rain and a -19.5 dB scene on the backend; going back to today clears every simulation.",
     water: "Black is open water",
     hills: "Meghalaya hills",
+    river: "Measured river flow, beside the alert (it does not set it)",
   },
   bn: {
     title: "সেন্টিনেল-১ হাওর বন্যা সুরক্ষা",
@@ -53,6 +55,7 @@ const COPY = {
     note: "রাডারটি সিমুলেটেড সেন্টিনেল-১ পাস; এই বিল্ডে লাইভ কোপার্নিকাস ফিড নেই। ঢল সিমুলেশন ব্যাকএন্ডে ৩২০ মিমি বৃষ্টি যোগ করে; আজকের অবস্থায় ফিরলে সব সিমুলেশন মুছে যায়।",
     water: "কালো অংশ খোলা পানি",
     hills: "মেঘালয় পাহাড়",
+    river: "মাপা নদীপ্রবাহ, সতর্কতার পাশে (সতর্কতা এটি দিয়ে ঠিক হয় না)",
   },
 };
 
@@ -60,8 +63,10 @@ const tool = (sar: number) => mcpCall<HaorRisk>("calculate_haor_flash_flood_risk
 
 export function HaorCard({ className }: { className?: string }) {
   const c = useCopy(COPY);
+  const lang = useAppState((s) => s.lang);
   const [mode, setMode] = useState<Mode>("today");
   const [today, setToday] = useState<HaorRisk | null>(null);
+  const [river, setRiver] = useState<RiverSignal | null>(null);
   const [surge, setSurge] = useState<HaorRisk | null>(null);
   const [status, setStatus] = useState<"loading" | "live" | "cached">("loading");
   const [ms, setMs] = useState<number | null>(null);
@@ -74,6 +79,7 @@ export function HaorCard({ className }: { className?: string }) {
       .then(async (r) => {
         const facts = r.live ? abdulFrom(r.data) : null;
         if (!facts || facts.sarDb === null) throw new Error("offline");
+        if (active) setRiver(r.data.orchestration?.state.climate_credit_report?.river ?? null);
         const started = performance.now();
         const risk = await tool(facts.sarDb);
         if (!active) return;
@@ -115,6 +121,8 @@ export function HaorCard({ className }: { className?: string }) {
   const breach = shown?.embankment_breach_probability_pct ?? (cached ? ABDUL_SNAPSHOT.breachPct : null);
   const level = shown?.alert_level ?? (cached ? ABDUL_SNAPSHOT.alertLevel : null) ?? "GREEN";
   const flood = mode === "surge" ? 1 : 0;
+  // Today's measured river only: the surge is a 2017 replay, so today's discharge would be beside the wrong scene.
+  const flow = mode === "today" ? riverLine(river, lang) : null;
 
   return (
     <article className={cn("surface grid min-w-0 gap-5 p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]", className)}>
@@ -148,6 +156,18 @@ export function HaorCard({ className }: { className?: string }) {
         )}
         {shown && <p lang="bn" className="voice m-0 mt-4 text-[16px] leading-relaxed text-slate-900">{shown.voice_alert_bn}</p>}
         {!shown && cached && <p lang="bn" className="voice m-0 mt-4 text-[16px] leading-relaxed text-slate-900">{ABDUL_SNAPSHOT.advice}</p>}
+        {flow && (
+          <div className="mt-4 rounded-lg bg-sky-50 px-3 py-2.5 ring-1 ring-inset ring-sky-600/15">
+            <div className="text-[12px] font-medium text-sky-800">{c.river}</div>
+            <p lang={lang} className="m-0 mt-0.5 text-[13.5px] leading-relaxed text-slate-800">{flow}</p>
+            {(river?.data_source || river?.note) && (
+              <p className="m-0 mt-1 text-[12px] leading-relaxed text-slate-500">
+                {river.data_source && <span className="font-mono text-[11px] text-slate-600">{river.data_source}</span>}
+                {river.data_source && river.note ? " · " : null}{river.note}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="mt-5">
           <div className="mb-2 text-[12.5px] font-medium text-slate-600">{c.history}</div>
