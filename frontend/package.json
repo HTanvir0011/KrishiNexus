@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/prerender.mjs",
     "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-answer.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
