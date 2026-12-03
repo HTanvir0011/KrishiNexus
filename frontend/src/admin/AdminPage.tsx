@@ -103,7 +103,7 @@ export function AdminPage({ section }: { section: AdminSection }) {
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-6">
-      <aside className="lg:sticky lg:top-[84px] lg:self-start">
+      <aside className="lg:sticky lg:top-[calc(var(--nav-h)+20px)] lg:self-start">
         <div className="mb-3 flex items-center gap-2 px-1">
           <ShieldCheck className="size-5 text-rose-600" aria-hidden />
           <div className="min-w-0">

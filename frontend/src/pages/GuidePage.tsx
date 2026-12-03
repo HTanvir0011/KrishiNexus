@@ -75,7 +75,7 @@ export function GuidePage() {
         </div>
       </header>
 
-      <nav aria-labelledby="guide-toc" className="min-w-0 pt-6 print:hidden lg:sticky lg:top-[88px] lg:col-start-1 lg:row-[1/span_2] lg:self-start lg:pt-0">
+      <nav aria-labelledby="guide-toc" className="min-w-0 pt-6 print:hidden lg:sticky lg:top-[calc(var(--nav-h)+24px)] lg:col-start-1 lg:row-[1/span_2] lg:self-start lg:pt-0">
         <h2 id="guide-toc" className="m-0 mb-2 flex items-center gap-2 text-[13px] font-semibold text-slate-900">
           <BookOpen className="size-4 text-emerald-700" aria-hidden /> {g.contents}
         </h2>
@@ -92,7 +92,7 @@ export function GuidePage() {
 
       <div className="min-w-0 max-w-[760px] lg:col-start-2">
         {g.sections.map((s) => (
-          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-heading`} className="scroll-mt-[88px] pt-10 print:break-inside-avoid-page print:pt-5">
+          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-heading`} className="scroll-mt-[calc(var(--nav-h)+24px)] pt-10 print:break-inside-avoid-page print:pt-5">
             <h2 id={`${s.id}-heading`} className={`m-0 text-[22px] font-semibold text-slate-900 ${lang === "bn" ? "leading-[1.4]" : "tracking-[-0.015em]"}`}>{s.title}</h2>
             {(s.blocks as Block[]).map((block, i) => <GuideBlock key={i} block={block} />)}
           </section>
