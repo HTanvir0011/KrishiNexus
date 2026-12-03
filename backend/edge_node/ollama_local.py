@@ -66,11 +66,11 @@ def ollama_is_remote(url: str | None = None) -> bool:
         return True
 
 
-def ollama_headers() -> dict[str, str]:
+def ollama_headers(url: str | None = None) -> dict[str, str]:
     """The model server's bearer token, for a remote Ollama host only: a local Ollama has no auth and needs no secret."""
     from edge_node import model_server
 
-    return {"Authorization": f"Bearer {model_server.TOKEN}"} if model_server.TOKEN and ollama_is_remote() else {}
+    return {"Authorization": f"Bearer {model_server.TOKEN}"} if model_server.TOKEN and ollama_is_remote(url) else {}
 
 
 class Runtime(StrEnum):
