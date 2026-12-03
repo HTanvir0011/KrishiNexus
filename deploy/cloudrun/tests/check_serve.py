@@ -1,21 +1,27 @@
 """Self-check for serve.py: the nginx.conf routing, the SPA fallback, the rate limits, the body-size limits, the security
-headers, the live market stream and the trace WebSocket.
+headers, the live market stream and the trace WebSocket, then the hardening checks (visitor identity behind Render,
+the sign-up bucket, live-connection caps, the socket rules, the page CSP, downloads), each reported by name.
 
 Run it with the backend's Python from the repo root:  backend/.venv/Scripts/python deploy/cloudrun/tests/check_serve.py
 It changes no demo state: the limited requests carry empty bodies (422) or are refused logins until the limit answers 429,
 and the market event it streams is published straight onto the event bus.
 """
 
+import asyncio
 import json
 import os
 import sys
 import tempfile
+import time
+from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]  # deploy/cloudrun, where serve.py is
 tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)  # removed when the script exits
-static = Path(tmp.name)
-(static / "assets").mkdir()
+static = Path(tmp.name) / "site"
+(Path(tmp.name) / "secret.txt").write_text("top secret", encoding="utf-8")  # beside the site, never served
+(static / "assets").mkdir(parents=True)
 (static / "index.html").write_text("<!doctype html><title>spa shell</title>", encoding="utf-8")
 (static / "assets" / "app.js").write_text("export {};", encoding="utf-8")
 (static / "download").mkdir()
@@ -24,9 +30,33 @@ os.environ["KNX_STATIC_DIR"] = str(static)
 sys.path[:0] = [str(HERE), str(HERE.parent.parent / "backend")]  # serve.py, then main.py in the repo layout
 
 from starlette.testclient import TestClient  # noqa: E402
+from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
 import serve  # noqa: E402  (first: it sets the host's environment defaults before the backend reads its config)
 import marketplace  # noqa: E402,I001
+
+failures: list[str] = []
+
+
+def check(fn: Callable[[], None]) -> Callable[[], None]:
+    """Runs a hardening check now and records it by name, so one run shows every check that fails."""
+    try:
+        fn()
+    except Exception as exc:  # noqa: BLE001  (a broken check is reported, then the next one runs)
+        failures.append(fn.__name__)
+        print(f"FAIL {fn.__name__}: {type(exc).__name__}: {exc}")
+    return fn
+
+
+def refused_socket_code(path: str, headers: dict[str, str]) -> int:
+    """The close code of a socket the server refuses before accepting; AssertionError when it is accepted."""
+    try:
+        with client.websocket_connect(path, headers=headers):
+            pass
+    except WebSocketDisconnect as exc:
+        return exc.code
+    raise AssertionError("the socket was accepted")
+
 
 with TestClient(serve.app) as client:
     for route in ("/", "/os/field", "/docs"):  # client routes; /docs is the whitepaper, not FastAPI's docs
@@ -113,4 +143,124 @@ with TestClient(serve.app) as client:
     assert apk.headers["content-disposition"] == 'attachment; filename="KrishiNexus.apk"'
     assert "content-disposition" not in client.get("/").headers
 
+    @check
+    def render_visitor_is_cloudflares_client_not_the_edge_server() -> None:
+        assert serve.trusted_ip_header({"RENDER": "true"}) == b"cf-connecting-ip"
+        assert serve.trusted_ip_header({}) == b"" == serve.trusted_ip_header({"RENDER": "true", "KNX_CLIENT_IP_HEADER": ""})
+        saved, serve.CLIENT_IP_HEADER = serve.CLIENT_IP_HEADER, b"cf-connecting-ip"
+        try:
+            # On Render X-Forwarded-For is "<whatever the client wrote>, <client>, <the Cloudflare server it reached>".
+            seen = {serve.visitor({"headers": [(b"cf-connecting-ip", b"203.0.113.9"),
+                                               (b"x-forwarded-for", f"{spoof}, 203.0.113.9, 172.70.{edge}.1".encode())]})
+                    for spoof, edge in (("1.1.1.1", 10), ("8.8.8.8", 20), ("9.9.9.9", 30))}
+            assert seen == {"203.0.113.9"}, seen
+            assert serve.visitor({"headers": [(b"cf-connecting-ip", b"2a00:1450:4001:81a::5")]}) == "2a00:1450:4001:81a::/64"
+            assert serve.visitor({"headers": [(b"x-forwarded-for", b"5.6.7.8")]}) == "5.6.7.8"  # no header: the chain
+        finally:
+            serve.CLIENT_IP_HEADER = saved
+
+    @check
+    def sign_ups_have_their_own_ten_minute_bucket() -> None:
+        who = {"X-Forwarded-For": "6.6.1.1"}
+        for _ in range(10):
+            assert client.post("/auth/register", json={}, headers=who).status_code == 422
+        refused = client.post("/api/auth/register", json={}, headers=who)
+        assert refused.status_code == 429 and 500 <= int(refused.headers["retry-after"]) <= 600, refused.headers
+        assert client.post("/auth/login", json={}, headers=who).status_code != 429  # logins keep their own bucket
+
+    @check
+    def stale_rate_buckets_are_dropped() -> None:
+        now = time.monotonic()
+        serve._recent.update({("writes", f"10.9.{i // 256}.{i % 256}"): deque([now - 3_600])
+                              for i in range(serve.MAX_TRACKED + 1)})
+        serve.over_limit({"method": "POST", "path": "/feedback", "headers": [(b"x-forwarded-for", b"6.6.2.2")]}, now)
+        assert len(serve._recent) < 100, len(serve._recent)
+
+    @check
+    def live_connections_are_capped_per_visitor() -> None:
+        saved, serve.STREAMS_PER_VISITOR = getattr(serve, "STREAMS_PER_VISITOR", None), 1
+        try:
+            who = {"X-Forwarded-For": "6.6.3.3"}
+            with client.websocket_connect("/ws/agent-trace", headers=who) as ws:
+                assert ws.receive_json()["type"] == "hello"
+                assert refused_socket_code("/ws/agent-trace", who) == 1013  # try again later
+                with client.stream("GET", "/market/stream", headers=who) as sse:
+                    assert sse.status_code == 503 and sse.headers["retry-after"] == "30", sse.status_code
+                with client.websocket_connect("/ws/agent-trace", headers={"X-Forwarded-For": "6.6.3.4"}) as other:
+                    assert other.receive_json()["type"] == "hello"  # another visitor still gets in
+            with client.websocket_connect("/ws/agent-trace", headers=who) as ws:  # a closed socket frees its slot
+                assert ws.receive_json()["type"] == "hello"
+        finally:
+            serve.STREAMS_PER_VISITOR = saved
+
+    @check
+    def sockets_from_other_sites_are_refused() -> None:
+        assert refused_socket_code("/ws/agent-trace", {"Origin": "https://evil.example"}) == 1008
+        assert refused_socket_code("/api/ws/agent-trace", {"Origin": "null"}) == 1008
+        with client.websocket_connect("/ws/agent-trace", headers={"Origin": "http://testserver"}) as ws:
+            assert ws.receive_json()["type"] == "hello"  # the site's own pages
+
+    @check
+    def an_oversized_socket_message_closes_the_socket() -> None:
+        with client.websocket_connect("/ws/agent-trace") as ws:
+            assert ws.receive_json()["type"] == "hello"
+            ws.send_text("x" * 100_000)
+            ws.send_text("ping")  # answered with a pong by a server that let the big message through
+            message = ws.receive()
+            assert message["type"] == "websocket.close" and message.get("code") == 1009, message
+
+    @check
+    def a_socket_that_stops_reading_cannot_stall_the_server() -> None:
+        async def run() -> None:
+            connected: list[bool] = []
+
+            async def receive() -> dict:
+                if not connected:
+                    connected.append(True)
+                    return {"type": "websocket.connect"}
+                await asyncio.Event().wait()
+                return {}
+
+            async def send(message: dict) -> None:
+                if message["type"] == "websocket.send":
+                    await asyncio.Event().wait()  # the client stopped reading and its buffers are full
+
+            scope = {"type": "websocket", "path": "/ws/agent-trace", "raw_path": b"/ws/agent-trace", "query_string": b"",
+                     "headers": [(b"host", b"testserver")], "client": ("127.0.0.1", 1), "server": ("testserver", 80),
+                     "scheme": "ws", "root_path": "", "subprotocols": [], "asgi": {"version": "3.0"}}
+            task = asyncio.ensure_future(serve.app(scope, receive, send))
+            done, _ = await asyncio.wait({task}, timeout=3)
+            task.cancel()
+            # Starlette reports the timed-out send (an OSError) as the client gone: WebSocketDisconnect(1006).
+            assert done and isinstance(task.exception(), (TimeoutError, WebSocketDisconnect)), "the send was never given up"
+
+        saved, serve.WS_SEND_TIMEOUT_S = getattr(serve, "WS_SEND_TIMEOUT_S", None), 0.2
+        try:
+            asyncio.run(run())
+        finally:
+            serve.WS_SEND_TIMEOUT_S = saved
+
+    @check
+    def site_pages_carry_a_content_security_policy() -> None:
+        policy = client.get("/").headers["content-security-policy"]
+        assert "script-src 'self';" in policy and "object-src 'none'" in policy and "base-uri 'self'" in policy, policy
+        assert "frame-ancestors 'none'" in policy and "unsafe-eval" not in policy, policy
+        assert client.get("/os/field").headers["content-security-policy"] == policy
+        assert client.get("/api/docs").headers["content-security-policy"] == "frame-ancestors 'none'"  # Swagger UI's CDN
+
+    @check
+    def a_missing_download_is_a_404_not_the_app_shell() -> None:
+        missing = client.get("/download/KrishiNexus-setup.exe")
+        assert missing.status_code == 404 and "content-disposition" not in missing.headers, missing.status_code
+        assert client.get("/download/KrishiNexus.apk").headers["cache-control"] == "no-cache"  # a new build is fetched
+
+    @check
+    def static_paths_never_leave_the_site_folder() -> None:
+        for path in ("/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt", "/download/..%2f..%2fsecret.txt",
+                     "/..%5csecret.txt"):
+            assert "top secret" not in client.get(path).text, path
+
+if failures:
+    print(f"{len(failures)} serve.py check(s) failed: {', '.join(failures)}")
+    sys.exit(1)
 print("serve.py: all checks passed")
