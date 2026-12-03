@@ -54,6 +54,8 @@ class Settings(BaseModel):
     receipt_signing_key: str = Field(min_length=16)
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
     ollama_host: str = "http://localhost:11434"
+    advisor_model: str = "gemma4:e4b"   # the Ollama tag that words farmers' replies (agents/answer_engine.py)
+    advisor_timeout_s: float = Field(default=30.0, gt=0, le=120)
 
 
 # Local development only: this key is public in the repository, so receipts signed with it prove nothing.
@@ -81,6 +83,8 @@ def get_settings() -> Settings:
         # Any origin while developing; in production only the origins listed in KNX_CORS_ORIGINS.
         cors_origins=_env_list("KNX_CORS_ORIGINS", [] if production else ["*"]),
         ollama_host=os.getenv("KNX_OLLAMA_HOST", "http://localhost:11434"),
+        advisor_model=os.getenv("KNX_ADVISOR_MODEL", "gemma4:e4b"),
+        advisor_timeout_s=float(os.getenv("KNX_ADVISOR_TIMEOUT_S", "30")),
     )
 
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -31,6 +32,7 @@ from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 import httpx
 import numpy as np
@@ -47,8 +49,28 @@ from optimization.token_compressor import estimate_tokens
 LLAMACPP_URL = os.getenv("KNX_LLAMACPP_URL", "http://localhost:8080")
 VLLM_URL = os.getenv("KNX_VLLM_URL", "http://localhost:8001")
 PROBE_TIMEOUT_S = 1.5
+REMOTE_PROBE_TIMEOUT_S = 4.0   # a remote model server may be waking up; nobody waits on its cold start longer than this
 GENERATE_TIMEOUT_S = 120.0
 ADAPTER_DIR = Path(__file__).resolve().parent.parent / "models" / "lora"
+
+
+def ollama_is_remote(url: str | None = None) -> bool:
+    """Whether the Ollama host is a model server across the internet rather than this kiosk or its own network (a
+    docker compose service such as http://ollama:11434 counts as local)."""
+    host = urlparse(url or settings.ollama_host).hostname or ""
+    if "." not in host or host.endswith(".local"):
+        return False
+    try:
+        return not ipaddress.ip_address(host).is_private   # loopback and private addresses are on site
+    except ValueError:
+        return True
+
+
+def ollama_headers() -> dict[str, str]:
+    """The model server's bearer token, for a remote Ollama host only: a local Ollama has no auth and needs no secret."""
+    from edge_node import model_server
+
+    return {"Authorization": f"Bearer {model_server.TOKEN}"} if model_server.TOKEN and ollama_is_remote() else {}
 
 
 class Runtime(StrEnum):
@@ -206,11 +228,17 @@ def modelled_telemetry(spec: LocalModelSpec, profile: HardwareProfile) -> ModelT
 
 class LocalEdgeInferenceEngine:
     async def probe_runtimes(self) -> list[RuntimeStatus]:
+        """Each runtime's models. In a (simulated) internet blackout a remote Ollama host is not asked at all."""
+        remote, blackout = ollama_is_remote(), NETWORK_BLACKOUT.get()
         async with httpx.AsyncClient(timeout=PROBE_TIMEOUT_S) as client:
 
-            async def probe(runtime: Runtime, url: str, path: str) -> RuntimeStatus:
+            async def probe(runtime: Runtime, url: str, path: str, timeout: float = PROBE_TIMEOUT_S) -> RuntimeStatus:
+                if runtime is Runtime.OLLAMA and remote and blackout:
+                    return RuntimeStatus(runtime=runtime, endpoint=url, reachable=False, models=[],
+                                         detail="not used: this model server is across the internet, which the blackout cuts")
                 try:
-                    response = await client.get(f"{url}{path}")
+                    response = await client.get(f"{url}{path}", timeout=timeout,
+                                                headers=ollama_headers() if runtime is Runtime.OLLAMA else None)
                     response.raise_for_status()
                     payload = response.json()
                 except (httpx.HTTPError, ValueError) as exc:
@@ -224,9 +252,9 @@ class LocalEdgeInferenceEngine:
                     models = ["(single GGUF loaded by llama-server)"]
                 return RuntimeStatus(runtime=runtime, endpoint=url, reachable=True, models=models, detail="ok")
 
-            return list(await asyncio.gather(probe(Runtime.OLLAMA, settings.ollama_host, "/api/tags"),
-                                             probe(Runtime.LLAMA_CPP, LLAMACPP_URL, "/health"),
-                                             probe(Runtime.VLLM, VLLM_URL, "/v1/models")))
+            return list(await asyncio.gather(
+                probe(Runtime.OLLAMA, settings.ollama_host, "/api/tags", REMOTE_PROBE_TIMEOUT_S if remote else PROBE_TIMEOUT_S),
+                probe(Runtime.LLAMA_CPP, LLAMACPP_URL, "/health"), probe(Runtime.VLLM, VLLM_URL, "/v1/models")))
 
     async def _live(self, spec: LocalModelSpec, prompt: str, max_tokens: int,
                     statuses: list[RuntimeStatus]) -> tuple[str, str, int, int, float, float, float] | None:
@@ -236,13 +264,13 @@ class LocalEdgeInferenceEngine:
             ollama = by_runtime[Runtime.OLLAMA]
             if ollama.reachable and spec.ollama_tag in ollama.models:
                 started = time.perf_counter()
-                r = await client.post(f"{settings.ollama_host}/api/generate", json={
+                r = await client.post(f"{settings.ollama_host}/api/generate", headers=ollama_headers(), json={
                     "model": spec.ollama_tag, "prompt": prompt, "stream": False,
                     # The fine-tuned model was scored with greedy decoding, so it answers the same way here.
                     "options": {"num_predict": max_tokens, "temperature": 0.0 if spec.lora_adapter else 0.2}})
                 r.raise_for_status()
                 body = r.json()
-                ps = (await client.get(f"{settings.ollama_host}/api/ps")).json().get("models", [])
+                ps = (await client.get(f"{settings.ollama_host}/api/ps", headers=ollama_headers())).json().get("models", [])
                 vram = next((m.get("size_vram", 0) for m in ps if m.get("name") == spec.ollama_tag), 0) / 2**20
                 eval_s = max(1e-9, body.get("eval_duration", 0) / 1e9)
                 return ("ollama", body.get("response", ""), int(body.get("prompt_eval_count", 0)), int(body.get("eval_count", 0)),
@@ -310,7 +338,11 @@ class LocalEdgeInferenceEngine:
         profile = HARDWARE_PROFILES.get(request.hardware_profile)
         if profile is None:
             raise ValueError(f"unknown hardware_profile; choose one of {', '.join(HARDWARE_PROFILES)}")
-        statuses = await self.probe_runtimes()
+        blackout = NETWORK_BLACKOUT.set(request.simulate_offline_blackout or NETWORK_BLACKOUT.get())
+        try:
+            statuses = await self.probe_runtimes()
+        finally:
+            NETWORK_BLACKOUT.reset(blackout)
         grounded, verdict = await _ground(request.prompt) if spec.lora_adapter else (None, None)
         live = None
         if any(s.reachable for s in statuses):
@@ -319,15 +351,22 @@ class LocalEdgeInferenceEngine:
             except (httpx.HTTPError, ValueError, KeyError):
                 live = None
         telemetry = modelled_telemetry(spec, profile)
+        hardware, cloud = profile.description, "none: weights, knowledge base and MCP caches are on the kiosk"
         if live is not None:
             runtime, text, prompt_tokens, output_tokens, latency, tps, vram = live
             generated_by, source = f"{runtime} live generation", "measured"
+            remote = runtime == "ollama" and ollama_is_remote()
+            if remote:   # it ran on the model server: neither the kiosk profile nor its modelled memory describes it
+                host, chip = urlparse(settings.ollama_host).hostname, "GPU" if vram else "CPU"
+                generated_by += f" on the advisor model server ({host}, {chip}), not this kiosk"
+                hardware = f"Advisor model server ({host}): {chip} inference as its /api/ps reports; not the {profile.name} profile"
+                cloud = "the advisor model server across the internet; without it the kiosk answers from its own stack"
             if verdict is not None and _first_label(text, verdict[2]) != verdict[0]:
                 # The tool decides, the model explains: a verdict or flood alert that differs from the tool result in the
                 # model's own prompt is replaced by the tool's answer, so a decision is never the model's guess.
                 text = verdict[1]
                 generated_by += "; its verdict differed from the tool's, so the tool's answer is shown"
-            vram = vram or telemetry.vram_mb
+            vram = vram if remote else vram or telemetry.vram_mb
         else:
             text, generated_by = (verdict[1], "deterministic edge fallback: the tool's answer in the trained format (no local "
                                   "runtime reachable)") if verdict is not None else await self._offline_answer(spec, request.prompt)
@@ -343,10 +382,10 @@ class LocalEdgeInferenceEngine:
             telemetry_source=source, output_text=text, prompt_tokens=prompt_tokens, output_tokens=output_tokens,
             latency_ms=round(latency, 1), tokens_per_s=round(tps, 1), vram_mb=round(vram, 0), quantization=spec.quantization,
             lora_adapter=spec.lora_adapter, grounded_prompt=grounded, api_cost_usd=0.0, cloud_equivalent_cost_usd=round(cloud_cost, 6),
-            hardware_profile=profile.description,
+            hardware_profile=hardware,
             offline_resilience=OfflineResilience(
                 internet="SIMULATED_BLACKOUT" if request.simulate_offline_blackout else "AVAILABLE",
-                cloud_dependency="none: weights, knowledge base and MCP caches are on the kiosk",
+                cloud_dependency=cloud,
                 power_draw_w=profile.power_w, ups_runtime_min=round(UPS_BATTERY_WH / profile.power_w * 60 * 0.85, 0),
                 survives_internet_outage=True,
             ),
