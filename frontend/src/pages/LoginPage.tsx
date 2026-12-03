@@ -60,7 +60,9 @@ const COPY = {
     continue: "Go to my workspace",
     logout: "Log out",
     loading: "Loading demo accounts…",
-    down: "The backend is not reachable, so login is unavailable. Start the backend and reload.",
+    waking: "The server is waking up. This can take up to a minute…",
+    down: "The server did not answer. It may still be waking up.",
+    retry: "Try again",
     failed: "Login failed",
     noAccount: "New to KrishiNexus?",
     create: "Create an account",
@@ -94,7 +96,9 @@ const COPY = {
     continue: "আমার কাজের জায়গা",
     logout: "লগআউট",
     loading: "ডেমো অ্যাকাউন্ট লোড হচ্ছে…",
-    down: "ব্যাকএন্ডে পৌঁছানো যাচ্ছে না, তাই লগইন বন্ধ। ব্যাকএন্ড চালু করে আবার লোড করুন।",
+    waking: "সার্ভার জেগে উঠছে। এতে এক মিনিট পর্যন্ত লাগতে পারে…",
+    down: "সার্ভার সাড়া দেয়নি। হয়তো এখনও জেগে উঠছে।",
+    retry: "আবার চেষ্টা করুন",
     failed: "লগইন হয়নি",
     noAccount: "কৃষিনেক্সাসে নতুন?",
     create: "অ্যাকাউন্ট খুলুন",
@@ -110,15 +114,36 @@ export function LoginPage() {
   const user = useAppState((s) => s.user);
   const [accounts, setAccounts] = useState<AuthUser[] | null>(null);
   const [down, setDown] = useState(false);
+  const [waking, setWaking] = useState(false); // a first try failed: say why the wait is long
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [accountId, setAccountId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The free host sleeps and takes about a minute to wake: retry every 4 s for 90 s before giving up.
   useEffect(() => {
-    api.demoUsers().then(setAccounts).catch(() => setDown(true));
-  }, []);
+    let live = true;
+    let timer: number | undefined;
+    const deadline = Date.now() + 90_000;
+    setDown(false);
+    const load = () => {
+      api.demoUsers().then((list) => {
+        if (live) setAccounts(list);
+      }).catch(() => {
+        if (!live) return;
+        setWaking(true);
+        if (Date.now() >= deadline) setDown(true);
+        else timer = window.setTimeout(load, 4_000);
+      });
+    };
+    load();
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [attempt]);
 
   const enter = async (key: string, userId: string, pw?: string) => {
     setBusy(key);
@@ -179,7 +204,7 @@ export function LoginPage() {
                   </span>
                 </label>
                 {error && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-[13.5px] text-rose-700 ring-1 ring-inset ring-rose-600/20">{error}</p>}
-                <Button variant="primary" type="submit" className="min-h-11 text-[15px]" disabled={busy !== null || down}>
+                <Button variant="primary" type="submit" className="min-h-11 text-[15px]" disabled={busy !== null}>
                   {busy === "form" ? <Spinner /> : <LogIn className="size-4" aria-hidden />} {c.submit}
                 </Button>
                 <p className="m-0 flex gap-2 text-[12.5px] text-slate-500">
@@ -206,8 +231,13 @@ export function LoginPage() {
         <h2 id="quick-heading" className="m-0 text-[18px] font-semibold text-slate-900">{c.quick}</h2>
         <p className="m-0 mt-1 text-[14px] text-slate-600">{c.quickLede}</p>
 
-        {down && <p role="alert" className="mt-5 rounded-xl bg-amber-100 p-3 text-[14px] text-amber-900 ring-1 ring-inset ring-amber-600/25">{c.down}</p>}
-        {!accounts && !down && <p className="mt-5 flex items-center gap-2 text-[14px] text-slate-600" role="status"><Spinner /> {c.loading}</p>}
+        {down && (
+          <div role="alert" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-amber-100 p-3 text-[14px] text-amber-900 ring-1 ring-inset ring-amber-600/25">
+            <span>{c.down}</span>
+            <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{c.retry}</Button>
+          </div>
+        )}
+        {!accounts && !down && <p className="mt-5 flex items-center gap-2 text-[14px] text-slate-600" role="status"><Spinner /> {waking ? c.waking : c.loading}</p>}
 
         {accounts && (
           <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

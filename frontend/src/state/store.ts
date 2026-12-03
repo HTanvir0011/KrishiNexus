@@ -7,7 +7,10 @@ import { useSyncExternalStore } from "react";
 
 import {
   api,
+  ApiError,
+  getSessionToken,
   hasSessionToken,
+  setOnSessionExpired,
   setSessionToken,
   type AuthSession,
   type AuthUser,
@@ -20,6 +23,7 @@ import {
   type TraceEvent,
   type VoiceInteractResponse,
 } from "../api/client";
+import { navigate } from "../lib/router";
 
 export type AlertTone = "info" | "success" | "warn" | "danger";
 
@@ -154,13 +158,37 @@ export function logout(): void {
   setState({ user: null, authChecked: true });
 }
 
-/** Confirm a stored session with the backend; an expired, disabled or unreachable one logs out. */
+/** A request got a 401 on a live session (12 h expiry, or the demo reset while idle): back to the login page, once. */
+setOnSessionExpired(() => {
+  const bn = state.lang === "bn";
+  logout();
+  pushAlert(
+    "warn",
+    bn ? "সেশন শেষ হয়েছে" : "Your session ended",
+    bn ? "ডেমো অলস থাকলে রিসেট হয়। আবার লগইন করুন।" : "The demo resets when it has been idle. Please log in again.",
+  );
+  navigate("/login");
+});
+
+/**
+ * Confirm a stored session with the backend. Only a 401 or 403 logs out; while the server wakes (timeout, network, 5xx)
+ * the token is kept and api.me() is retried for about 90 s. If it never answers the token stays for a later reload.
+ */
 export async function restoreSession(): Promise<void> {
-  if (!hasSessionToken()) return setState({ authChecked: true });
-  try {
-    setState({ user: await api.me(), authChecked: true });
-  } catch {
-    logout();
+  const token = getSessionToken();
+  if (!token) return setState({ authChecked: true });
+  const deadline = Date.now() + 90_000;
+  for (;;) {
+    try {
+      const user = await api.me();
+      if (getSessionToken() === token) setState({ user, authChecked: true });
+      return;
+    } catch (failure) {
+      if (getSessionToken() !== token) return;
+      if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) return logout();
+      if (Date.now() >= deadline) return setState({ authChecked: true });
+      await new Promise((resolve) => window.setTimeout(resolve, 3_000));
+    }
   }
 }
 

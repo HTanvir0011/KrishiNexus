@@ -2,6 +2,8 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+- **Cold-start resilience** (`frontend/src`). Login now waits for the server to wake, sessions survive a wake-up, expired sessions return to the login page, and a failed page load shows a reload prompt instead of a blank page.
+
 ## Answer engine, advisor language model, wider knowledge library and hardening (3 December 2026)
 
 - **Answer engine** (`backend/agents/answer_engine.py`). The agents still decide; a language model now words the

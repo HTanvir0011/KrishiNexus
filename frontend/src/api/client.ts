@@ -633,18 +633,32 @@ export function setSessionToken(token: string | null): void {
 }
 
 export const hasSessionToken = () => sessionToken !== null;
+export const getSessionToken = () => sessionToken;
+
+// store.ts registers this once (it imports this module, so a callback avoids an import cycle).
+let onSessionExpired: (() => void) | null = null;
+export const setOnSessionExpired = (handler: () => void) => {
+  onSessionExpired = handler;
+};
 
 async function request<T>(path: string, init?: RequestInit, timeoutMs = 120_000): Promise<T> {
+  const sent = sessionToken;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+      ...(sent ? { Authorization: `Bearer ${sent}` } : {}),
       ...(init?.headers ?? {}),
     },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
+    // A 401 on a token that is still the current one: the session expired or the demo was wiped. Fires once, as later calls carry no token.
+    // /auth/me is left to restoreSession, which retries through a wake-up and logs out itself.
+    if (response.status === 401 && sent && sent === sessionToken && path !== "/auth/login" && path !== "/auth/me") {
+      setSessionToken(null);
+      onSessionExpired?.();
+    }
     let detail = response.statusText;
     let raw: unknown;
     try {
