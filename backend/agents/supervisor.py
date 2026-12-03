@@ -6,9 +6,9 @@
 
 ``supervisor_review`` loops back to the cold-chain agent (at most twice) when a storing plan points
 at a chamber that is out of the 48-50 F / 92-95% RH band or without power. Every node streams its
-trace events to ``/ws/agent-trace`` as they happen. All agents are deterministic, so the workflow
-runs identically with or without LLM API keys; the model router records which model each language
-step would use.
+trace events to ``/ws/agent-trace`` as they happen. All agents are deterministic, so every decision
+is the same with or without a language model; the advisor model (agents/answer_engine.py) only words
+the Bangla reply, and its text is used only when its numbers and decision match the agents'.
 """
 
 from __future__ import annotations
@@ -25,7 +25,8 @@ from typing import Any, Literal
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
-from agents import climate_credit_agent, coldchain_arbitrage_agent, syndicate_bypass_agent, vision_grading_agent
+import market_evidence
+from agents import answer_engine, climate_credit_agent, coldchain_arbitrage_agent, syndicate_bypass_agent, vision_grading_agent
 from agents.state import HarvestMetrics, KrishiAgentState, RagSummary, StepType
 from agents.tracing import RECORDERS, TraceRecorder, recorder_for
 from config import MODEL_ROUTER, RoutingDecision, TaskType
@@ -36,7 +37,7 @@ from edge_node.optical_grader import (OPTICAL_GRADER, GradeableCrop, GradeCropRe
                                       SamplePreset)
 from mcp_servers.agri_weather_sar_mcp import NETWORK_BLACKOUT, to_bangla_digits
 from mcp_servers.base import ToolExecutionError
-from mcp_servers.dam_market_mcp import get_daily_commodity_spread
+from mcp_servers.dam_market_mcp import SEASONAL_CURVES, get_daily_commodity_spread
 from optimization.token_compressor import TOKEN_OPTIMIZER
 from prompts.prompt_registry import PROMPT_REGISTRY
 from rag.crag_pipeline import CRAG_PIPELINE
@@ -54,6 +55,19 @@ _DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 CROP_BN = {Crop.CARDINAL_POTATO: "কার্ডিনাল আলু", Crop.DIAMANT_POTATO: "ডায়মন্ড আলু", Crop.GREEN_CHILI: "কাঁচা মরিচ",
            Crop.BRINJAL: "বেগুন", Crop.BORO_RICE: "বোরো ধান"}
 GRADE_BN = {"A": "গ্রেড-এ (সুপারশপ/রপ্তানি মান)", "B": "গ্রেড-বি (পাইকারি মান)", "C": "গ্রেড-সি (প্রক্রিয়াজাত মান)"}
+DECISION_BN = {"SELL_POOLED_B2B": "এখন যৌথ ট্রাকে সরাসরি বিক্রি করুন।", "SELL_SPOT": "এখনই বিক্রি করুন।",
+               "STORE": "এখন বিক্রি না করে হিমাগারে রাখুন।",
+               "STORE_AND_FINANCE": "এখন বিক্রি না করে হিমাগারে রাখুন এবং রসিদের বিপরীতে ঋণ নিন।"}
+FLOOD_ADVICE_BN = {"RED": "এখনই ৮০% পাকা ধান কেটে উঁচু জায়গায় সরান।", "ORANGE": "২৪ ঘণ্টার মধ্যে ধান কাটার প্রস্তুতি নিন।",
+                   "YELLOW": "যন্ত্র ও শ্রমিক প্রস্তুত রাখুন।", "GREEN": "স্বাভাবিক সময়সূচিতে ধান কাটুন।"}
+APPROVAL_BN = "রাজি থাকলে 'হ্যাঁ' বলুন, আমরা ট্রাক ও ঋণের কাজ শুরু করব।"
+Focus = Literal["decision", "price", "flood"]
+# The reply leads with what the farmer asked about; the rest follows in a fixed order.
+REPLY_ORDER: dict[str, tuple[str, ...]] = {
+    "decision": ("decision", "storage", "pool", "market", "grade", "flood", "weather", "loan"),
+    "price": ("market", "decision", "pool", "storage", "grade", "flood", "weather", "loan"),
+    "flood": ("flood", "weather", "decision", "storage", "pool", "market", "grade", "loan"),
+}
 
 
 class OrchestrateRequest(BaseModel):
@@ -186,62 +200,158 @@ def route_after_review(state: KrishiAgentState) -> str:
     return "coldchain_arbitrage" if state.replan_reason else "voice_synthesizer"
 
 
-def compose_voice_reply(state: KrishiAgentState) -> tuple[str, bool]:
-    parts: list[str] = []
+def reply_focus(state: KrishiAgentState) -> Focus:
+    """What the farmer asked about first: the flood, the price, or (by default) what to do with the crop."""
+    intents = set(state.rag_crag_result.intents) if state.rag_crag_result else set()
+    climate = state.climate_credit_report
+    if "FLOOD" in intents and climate and climate.flood_applicable:
+        return "flood"
+    if "PRICE" in intents and not intents & {"SELLING_CHANNEL", "STORAGE_CONDITIONS", "STORAGE_ACCESS", "TRANSPORT", "CREDIT"}:
+        return "price"
+    return "decision"
+
+
+def _flood_level(state: KrishiAgentState) -> str | None:
+    climate = state.climate_credit_report
+    if climate and climate.flood_applicable and climate.flood_breach_probability_pct is not None:
+        return climate.flood_alert_level.value if climate.flood_alert_level else "GREEN"
+    return None
+
+
+def compose_voice_reply(state: KrishiAgentState, focus: Focus = "decision") -> tuple[str, bool]:
+    """The rules reply: fixed Bangla sentences from the agents' results, leading with what the farmer asked."""
+    groups: dict[str, list[str]] = {name: [] for name in REPLY_ORDER["decision"]}
     cert, syn, cold, climate = (state.optical_grade_cert, state.syndicate_bypass_plan,
                                 state.cold_storage_arbitrage_plan, state.climate_credit_report)
     crop_bn = CROP_BN[state.crop]
-    if climate and climate.flood_applicable and climate.flood_breach_probability_pct is not None:
-        level = climate.flood_alert_level.value if climate.flood_alert_level else "GREEN"
-        advice = {"RED": "এখনই ৮০% পাকা ধান কেটে উঁচু জায়গায় সরান।", "ORANGE": "২৪ ঘণ্টার মধ্যে ধান কাটার প্রস্তুতি নিন।",
-                  "YELLOW": "যন্ত্র ও শ্রমিক প্রস্তুত রাখুন।", "GREEN": "স্বাভাবিক সময়সূচিতে ধান কাটুন।"}[level]
-        parts.append(f"হাওরে বাঁধ ভাঙার সম্ভাবনা এখন {_bn(climate.flood_breach_probability_pct)}%; {advice}")
+    level = _flood_level(state)
+    if climate and level:
+        groups["flood"].append(f"হাওরে বাঁধ ভাঙার সম্ভাবনা এখন {_bn(climate.flood_breach_probability_pct or 0)}%; {FLOOD_ADVICE_BN[level]}")
     if cert:
-        parts.append(f"আপনার {_bn(state.quantity_kg)} কেজি {crop_bn} {GRADE_BN[cert.market_grade.value]} সনদ পেয়েছে।")
+        groups["grade"].append(f"আপনার {_bn(state.quantity_kg)} কেজি {crop_bn} {GRADE_BN[cert.market_grade.value]} সনদ পেয়েছে।")
+    if cold and cold.decision in DECISION_BN:
+        groups["decision"].append(DECISION_BN[cold.decision])
     if cold and cold.distress_sale_blocked and state.farmer_offer_tk_per_kg is not None:
-        parts.append(f"ফড়িয়ার {_bn(state.farmer_offer_tk_per_kg)} টাকা দাম উৎপাদন খরচের (কেজি ১৫ টাকা) নিচে, তাই এই বিক্রি আটকে দেওয়া হয়েছে।")
+        floor = SEASONAL_CURVES[state.crop].production_cost_floor
+        groups["decision"].append(f"ফড়িয়ার {_bn(state.farmer_offer_tk_per_kg)} টাকা দাম উৎপাদন খরচের (কেজি {_bn(floor)} টাকা) "
+                                  "নিচে, তাই এই বিক্রি আটকে দেওয়া হয়েছে।")
     if syn:
-        parts.append(f"বাজারে খুচরা দাম কৃষকের দামের চেয়ে {_bn(syn.markup_pct)}% বেশি — এটা সিন্ডিকেটের মুনাফা।")
-        parts.append(f"৫ টনের যৌথ ট্রাকে সরাসরি {syn.best_hub_name}-এ বিক্রি করলে কেজিতে {_bn(syn.b2b_net_tk_per_kg, 2)} টাকা পাবেন।")
+        if focus == "price":
+            groups["market"].append(f"মডেলের হিসাবে আজ {crop_bn}-এর দাম কৃষক পর্যায়ে কেজি {_bn(syn.dam_grower_tk_per_kg, 2)} টাকা, "
+                                    f"পাইকারি {_bn(syn.dam_wholesale_tk_per_kg, 2)} টাকা, খুচরা {_bn(syn.dam_retail_tk_per_kg, 2)} টাকা।")
+        groups["market"].append(f"বাজারে খুচরা দাম কৃষকের দামের চেয়ে {_bn(syn.markup_pct)}% বেশি — এটা সিন্ডিকেটের মুনাফা।")
+        groups["pool"].append(f"৫ টনের যৌথ ট্রাকে সরাসরি {syn.best_hub_name}-এ বিক্রি করলে কেজিতে {_bn(syn.b2b_net_tk_per_kg, 2)} টাকা পাবেন।")
         if syn.pool:
-            parts.append(f"আপনার ইউনিয়নের ট্রাকে এখন {_bn(syn.pool.current_kg)} কেজি আছে; আপনার মাল যোগ হলে "
-                         f"{_bn(syn.pool.after_join_kg)} কেজি হবে" + (" এবং ট্রাক সঙ্গে সঙ্গে রওনা দেবে।" if syn.pool.will_trigger_dispatch else "।"))
+            groups["pool"].append(f"আপনার ইউনিয়নের ট্রাকে এখন {_bn(syn.pool.current_kg)} কেজি আছে; আপনার মাল যোগ হলে "
+                                  f"{_bn(syn.pool.after_join_kg)} কেজি হবে"
+                                  + (" এবং ট্রাক সঙ্গে সঙ্গে রওনা দেবে।" if syn.pool.will_trigger_dispatch else "।"))
     if cold:
         if cold.decision == "SELL_POOLED_B2B" and cold.expected_future_price_tk_per_kg is not None:
-            parts.append(f"হিমাগারে {_bn(cold.horizon_days)} দিন রাখলে খামারে দাম প্রায় {_bn(cold.expected_future_price_tk_per_kg, 2)} "
-                         f"টাকায় নামতে পারে, তাই এখন যৌথ ট্রাকে বিক্রি করাই লাভজনক।")
+            groups["storage"].append(f"হিমাগারে {_bn(cold.horizon_days)} দিন রাখলে খামারে দাম প্রায় "
+                                     f"{_bn(cold.expected_future_price_tk_per_kg, 2)} টাকায় নামতে পারে, তাই এখন যৌথ ট্রাকে বিক্রি করাই লাভজনক।")
         elif cold.decision.startswith("STORE") and cold.facility:
             receipt = cold.reservation.receipt_id if cold.reservation and cold.reservation.receipt_id else None
-            parts.append(f"{cold.facility.name} হিমাগারে জায়গা " + ("সংরক্ষণ করা হয়েছে" if receipt else "পাওয়া গেছে")
-                         + f"; {_bn(cold.horizon_days)} দিন পর কেজিতে প্রায় {_bn(cold.projected_net_tk_per_kg, 2)} টাকা থাকবে।")
+            groups["storage"].append(f"{cold.facility.name} হিমাগারে জায়গা " + ("সংরক্ষণ করা হয়েছে" if receipt else "পাওয়া গেছে")
+                                     + f"; {_bn(cold.horizon_days)} দিন পর কেজিতে প্রায় {_bn(cold.projected_net_tk_per_kg, 2)} টাকা থাকবে।")
     if climate:
         if climate.seventy_two_hour_clearance:
-            parts.append("আগামী ৭২ ঘণ্টায় ঝড় বা বন্যার বড় ঝুঁকি নেই।")
+            groups["weather"].append("আগামী ৭২ ঘণ্টায় ঝড় বা বন্যার বড় ঝুঁকি নেই।")
         elif climate.flood_alert_level is None:
-            parts.append("আগামী ৭২ ঘণ্টায় ঝড়-বৃষ্টির সতর্কতা আছে; মাল ঢেকে রাখুন।")
+            groups["weather"].append("আগামী ৭২ ঘণ্টায় ঝড়-বৃষ্টির সতর্কতা আছে; মাল ঢেকে রাখুন।")
         if climate.loan_eligible:
-            parts.append(f"আপনার কৃষি-ঋণ স্কোর {_bn(climate.credit_score)}; {_bn(climate.loan_amount_tk)} টাকা পর্যন্ত "
-                         f"{_bn(climate.annual_rate_pct)}% সুদে চলতি মূলধন ঋণ প্রস্তুত।")
+            groups["loan"].append(f"আপনার কৃষি-ঋণ স্কোর {_bn(climate.credit_score)}; {_bn(climate.loan_amount_tk)} টাকা পর্যন্ত "
+                                  f"{_bn(climate.annual_rate_pct)}% সুদে চলতি মূলধন ঋণ প্রস্তুত।")
         else:
-            parts.append(f"আপনার কৃষি-ঋণ স্কোর {_bn(climate.credit_score)}; এখনই তাৎক্ষণিক ঋণের যোগ্যতা হয়নি।")
+            groups["loan"].append(f"আপনার কৃষি-ঋণ স্কোর {_bn(climate.credit_score)}; এখনই তাৎক্ষণিক ঋণের যোগ্যতা হয়নি।")
     needs_approval = bool((syn and syn.pool) or (cold and cold.decision.startswith("STORE")) or (climate and climate.loan_eligible))
-    if needs_approval:
-        parts.append("রাজি থাকলে 'হ্যাঁ' বলুন, আমরা ট্রাক ও ঋণের কাজ শুরু করব।")
+    parts = [sentence for name in REPLY_ORDER[focus] for sentence in groups[name]] + ([APPROVAL_BN] if needs_approval else [])
     return " ".join(parts), needs_approval
 
 
+def decision_facts(state: KrishiAgentState, focus: Focus) -> dict[str, Any]:
+    """Everything the agents decided and measured, as the advisor model may word it (and the guard checks it against)."""
+    cert, syn, cold, climate = (state.optical_grade_cert, state.syndicate_bypass_plan,
+                                state.cold_storage_arbitrage_plan, state.climate_credit_report)
+    offer = state.farmer_offer_tk_per_kg
+    facts: dict[str, Any] = {
+        "answer_first": focus, "decision": cold.decision if cold else None,
+        "decision_bn": DECISION_BN.get(cold.decision) if cold else None, "crop": CROP_BN[state.crop],
+        "quantity_kg": state.quantity_kg, "quantity_maund": round(state.quantity_kg / 40, 1),
+        "place": f"{state.upazila}, {state.district}", "farmer_offer_tk_per_kg": offer,
+        "production_cost_tk_per_kg": SEASONAL_CURVES[state.crop].production_cost_floor,
+        "grade": GRADE_BN[cert.market_grade.value] if cert else None,
+    }
+    if cold:
+        facts["sale_to_middleman_blocked"] = True if cold.distress_sale_blocked and offer is not None else None
+        if cold.circuit_breaker:
+            facts["circuit_breaker"] = {"verdict": cold.circuit_breaker.verdict.value,
+                                        "storage_minus_sale_now_tk_per_kg": cold.circuit_breaker.delta_pi_per_kg_bdt}
+        if cold.decision.startswith("STORE") and cold.facility:
+            facts["storage"] = {"cold_store": cold.facility.name, "keep_days": cold.horizon_days,
+                                "net_after_storage_tk_per_kg": cold.projected_net_tk_per_kg,
+                                "space_reserved": bool(cold.reservation and cold.reservation.receipt_id),
+                                "loan_against_receipt": cold.decision == "STORE_AND_FINANCE"}
+        elif cold.expected_future_price_tk_per_kg is not None:
+            facts["if_stored"] = {"keep_days": cold.horizon_days, "farm_price_then_tk_per_kg": cold.expected_future_price_tk_per_kg}
+    if syn:
+        facts["market"] = {"farm_gate_tk_per_kg": syn.dam_grower_tk_per_kg, "wholesale_tk_per_kg": syn.dam_wholesale_tk_per_kg,
+                           "retail_tk_per_kg": syn.dam_retail_tk_per_kg, "retail_markup_pct": syn.markup_pct,
+                           "source": "DAM-modelled estimate, not a live market price"}
+        gain = syn.b2b_net_tk_per_kg - offer if offer is not None else None
+        facts["pooled_sale"] = {"truck_size_tonne": 5, "buyer": syn.best_hub_name, "net_tk_per_kg": syn.b2b_net_tk_per_kg,
+                                "lot_value_tk": syn.lot_value_b2b_tk,
+                                "more_than_offer_tk_per_kg": gain if gain is not None and gain > 0 else None}
+        if syn.pool:
+            facts["truck_pool"] = {"loaded_now_kg": syn.pool.current_kg, "after_you_join_kg": syn.pool.after_join_kg,
+                                   "leaves_at_once": syn.pool.will_trigger_dispatch}
+    if climate:
+        facts["weather"] = {"window_hours": 72, "rain_mm": climate.rain_next_72h_mm, "storm_warnings": climate.storm_warnings,
+                            "clear": climate.seventy_two_hour_clearance}
+        level = _flood_level(state)
+        if level:
+            facts["flood"] = {"alert": level, "breach_probability_pct": climate.flood_breach_probability_pct,
+                              "advice": FLOOD_ADVICE_BN[level]}
+        facts["loan"] = {"credit_score": climate.credit_score, "eligible": climate.loan_eligible,
+                         "amount_tk": climate.loan_amount_tk if climate.loan_eligible else None,
+                         "interest_pct": climate.annual_rate_pct if climate.loan_eligible else None}
+        river = getattr(climate, "river", None)
+        if river is not None:
+            facts["river"] = river.model_dump(mode="json", exclude_none=True)
+    try:
+        evidence = market_evidence.price_evidence(state.crop, state.district)
+    except Exception:  # evidence only: a broken forecast file must not cost the farmer the reply
+        logger.exception("price_evidence failed")
+        evidence = None
+    if evidence is not None:
+        facts["price_evidence"] = evidence.model_dump(mode="json")
+    return facts
+
+
+def decision_expectation(state: KrishiAgentState, focus: Focus) -> answer_engine.Expect:
+    cold = state.cold_storage_arbitrage_plan
+    return answer_engine.Expect(
+        action=None if cold is None else "store" if cold.decision.startswith("STORE") else "sell",
+        middleman_blocked=bool(cold and cold.distress_sale_blocked and state.farmer_offer_tk_per_kg is not None),
+        flood_alert=_flood_level(state), focus=focus)
+
+
 async def voice_synthesizer(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
-    routing = MODEL_ROUTER.route_query(TaskType.VOICE_STATUS, 0.3, offline_mode=state.offline_mode)
-    text, needs_approval = compose_voice_reply(state)
+    focus = reply_focus(state)
+    rules_text, needs_approval = compose_voice_reply(state, focus)
+    question = state.scrubbed_query or PII_SCRUBBER.scrub(state.raw_query_bangla).anonymized_text
+    text, meta = await answer_engine.word_decision(question, decision_facts(state, focus), rules_text,
+                                                   decision_expectation(state, focus), APPROVAL_BN if needs_approval else None,
+                                                   state.offline_mode)
     script = VOICE_PIPELINE.build_ssml(text)
+    who = (f"worded by {meta.model} ({meta.runtime}); guard passed: its numbers and decision match the agents'"
+           if meta.engine == "llm" else f"composed from fixed Bangla sentences (rules): {meta.reason}")
     await trace.emit("voice_synthesizer", StepType.DECISION,
                      f"Bangla voice reply ready ({len(text)} chars, ~{script.estimated_duration_s:g} s SSML with "
-                     f"{len(script.pronunciation_guide)} phoneme hints); approval required: {needs_approval}. "
-                     f"Language model route: {routing.display_name} (deterministic template rendered"
-                     + (" on-device during blackout)." if state.offline_mode else ")."),
-                     data={"model": routing.model_id})
+                     f"{len(script.pronunciation_guide)} phoneme hints, {focus} first); approval required: {needs_approval}. "
+                     f"Reply {who}.", latency_ms=meta.latency_ms or 0.0,
+                     data={"engine": meta.engine, "model": meta.model, "guard": meta.guard})
     return {"final_bangla_voice_response": text, "final_bangla_ssml": script.ssml, "requires_farmer_voice_approval": needs_approval,
-            "prompt_versions": {**state.prompt_versions, SUPERVISOR: PROMPT_REGISTRY.active(SUPERVISOR).version},
+            "answer_meta": meta, "prompt_versions": {**state.prompt_versions, SUPERVISOR: PROMPT_REGISTRY.active(SUPERVISOR).version},
             "trace_events": trace.drain()}
 
 
@@ -371,11 +481,17 @@ async def voice_interact(request: VoiceInteractRequest) -> VoiceInteractResponse
         local = await EDGE_ENGINE.run_local_inference(LocalInferenceRequest(
             prompt=digitize_numbers(transcription.raw_transcript), model_name="krishi-bangla-1.5b", simulate_offline_blackout=True))
 
+    # A knowledge question ("how do I stop late blight?") is answered from the library; only a sale request is asked for
+    # the crop, quantity and place it lacks. Presets and complete requests always run the agents.
+    if missing and request.preset_id is None and answer_engine.is_advisory(transcription.raw_transcript,
+                                                                           transcription.normalized_text, entities):
+        return await advisory(request, transcription, district, local)
     if missing:
         question = "আপনার কথা বুঝতে আরও তথ্য দরকার: " + ", ".join(missing) + " বলবেন?"
         return VoiceInteractResponse(status="NEEDS_CLARIFICATION", transcription=transcription, grading=None, local_inference=local,
                                      orchestration=None, spoken_response_bn=question, voice=VOICE_PIPELINE.build_ssml(question),
-                                     follow_up_question_bn=question)
+                                     follow_up_question_bn=question,
+                                     answer=answer_engine.clarification(f"a sale request without {', '.join(missing)}"))
     assert entities.crop is not None and entities.quantity_kg is not None and district is not None and upazila is not None
 
     grading = None
@@ -404,8 +520,26 @@ async def voice_interact(request: VoiceInteractRequest) -> VoiceInteractResponse
         question = f"দুঃখিত, এই এলাকার তথ্য পাওয়া যায়নি ({exc}). আপনার উপজেলার নাম আবার বলবেন?"
         return VoiceInteractResponse(status="NEEDS_CLARIFICATION", transcription=transcription, grading=grading, local_inference=local,
                                      orchestration=None, spoken_response_bn=question, voice=VOICE_PIPELINE.build_ssml(question),
-                                     follow_up_question_bn=question)
+                                     follow_up_question_bn=question,
+                                     answer=answer_engine.clarification("the place was not found in the agents' data"))
     spoken = orchestration.state.final_bangla_voice_response
+    answer = orchestration.state.answer_meta or AnswerMeta(mode="decision", engine="rules",
+                                                           reason="the reply step failed; see the recorded errors")
     return VoiceInteractResponse(status=orchestration.status, transcription=transcription, grading=grading, local_inference=local,
                                  orchestration=orchestration, spoken_response_bn=spoken, voice=VOICE_PIPELINE.build_ssml(spoken),
-                                 follow_up_question_bn=None)
+                                 follow_up_question_bn=None, answer=answer)
+
+
+async def advisory(request: VoiceInteractRequest, transcription: TranscriptionResult, district: str | None,
+                   local: LocalInferenceResult | None) -> VoiceInteractResponse:
+    """A farming question answered from the knowledge library (CRAG), without the sale agents."""
+    blackout = NETWORK_BLACKOUT.set(request.offline_mode)
+    try:
+        rag = await CRAG_PIPELINE.run(transcription.scrubbed_transcript, district, transcription.entities.crop, top_k=5)
+        text, meta = await answer_engine.advisory_reply(transcription.scrubbed_transcript, rag, request.offline_mode)
+    finally:
+        NETWORK_BLACKOUT.reset(blackout)
+    return VoiceInteractResponse(status="COMPLETED", transcription=transcription, grading=None, local_inference=local,
+                                 orchestration=None, spoken_response_bn=text,
+                                 voice=VOICE_PIPELINE.build_ssml(answer_engine.uncited(text)), follow_up_question_bn=None,
+                                 answer=meta)
