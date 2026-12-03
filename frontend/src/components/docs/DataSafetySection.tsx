@@ -46,7 +46,18 @@ export function DataSafetySection() {
     <div className="space-y-5">
       <div className="surface min-w-0 p-4 sm:p-5">
         <h3 className="text-[15px] font-semibold text-slate-900">What the node keeps about a farmer</h3>
-        <div className="scroll-thin mt-3 -mx-1 overflow-x-auto">
+        {/* Phones get the rows as a list: a four-column table of sentences would be read through a sideways scroll. */}
+        <dl className="m-0 mt-2 divide-y divide-slate-100 sm:hidden">
+          {DATA.map((row) => (
+            <div key={row.item} className="py-3">
+              <dt className="text-[13.5px] font-semibold text-slate-900">{row.item}</dt>
+              <dd className="m-0 mt-1 text-[13px] leading-relaxed text-slate-700">{row.handling}</dd>
+              <dd className="m-0 mt-1.5 text-[12.5px] text-slate-700"><span className="text-slate-500">How long: </span>{row.kept}</dd>
+              <dd className="m-0 mt-0.5 font-mono text-[12px] wrap-anywhere text-slate-600"><span className="font-sans text-slate-500">Where: </span>{row.where}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="scroll-thin mt-3 -mx-1 overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-slate-200 text-[12px] text-slate-500">

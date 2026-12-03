@@ -103,9 +103,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-emerald-700);
-  outline-offset: 2px;
+/* In the base layer so a field's own focus ring (focus:ring-2 focus:outline-none) replaces the outline instead of doubling it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-700);
+    outline-offset: 2px;
+  }
+  /* The default placeholder is half the text colour (about 3.5:1 on white); slate-500 keeps hints at AA. */
+  ::placeholder {
+    color: var(--color-slate-500);
+    opacity: 1;
+  }
 }
 
 /* The browser's own surfaces carry the palette too. */

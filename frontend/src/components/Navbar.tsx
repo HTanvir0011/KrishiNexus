@@ -88,7 +88,8 @@ export function Navbar() {
       )}
       {links.map((link) => (
         <Link key={link.label} to={link.to} aria-current={link.current ? "page" : undefined}
-          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-3.5 text-[14px] font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10",
+          // On a phone a long Bangla label ("আমার কাজের জায়গা") wraps inside its third of the bar instead of spilling into the next.
+          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-3.5 text-[14px] font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10 max-sm:px-1.5 max-sm:text-center max-sm:leading-tight max-sm:whitespace-normal",
             link.current ? "text-slate-900" : "text-slate-600 hover:text-slate-900")}>
           {link.label}
         </Link>
@@ -109,8 +110,9 @@ export function Navbar() {
           <Segmented label={c.network} value={offline ? "offline" : "online"} onChange={(value) => setState({ offlineMode: value === "offline" })}
             className={cn(offline && "bg-amber-100 ring-amber-600/25")}
             options={[
-              { value: "online", label: <><Wifi className="size-3.5" aria-hidden /><span className="hidden md:inline">{c.online}</span></> },
-              { value: "offline", label: <><WifiOff className="size-3.5" aria-hidden /><span className="hidden md:inline">{c.offline}</span></> },
+              // Icons only below lg (the labels would squeeze the page switcher), with the label kept for screen readers.
+              { value: "online", label: <><Wifi className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.online}</span></> },
+              { value: "offline", label: <><WifiOff className="size-3.5" aria-hidden /><span className="sr-only lg:not-sr-only">{c.offline}</span></> },
             ]} />
           {user ? (
             <button type="button" onClick={() => { logout(); navigate("/"); }} title={user.name}

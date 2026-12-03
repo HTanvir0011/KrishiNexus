@@ -2,12 +2,24 @@ import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 type Mark = "full" | "part" | "none" | "unknown";
 
-const MARKS: Record<Mark, { glyph: string; label: string; className: string }> = {
-  full: { glyph: "●", label: "Core feature", className: "text-emerald-700" },
-  part: { glyph: "◐", label: "Partly, or limited", className: "text-amber-600" },
-  none: { glyph: "—", label: "Not in its public description, as far as we know", className: "text-slate-500" },
-  unknown: { glyph: "?", label: "Unclear from its public material", className: "text-slate-500" },
+const MARKS: Record<Mark, { label: string; className: string }> = {
+  full: { label: "Core feature", className: "text-emerald-700" },
+  part: { label: "Partly, or limited", className: "text-amber-700" },
+  none: { label: "Not in its public description, as far as we know", className: "text-slate-500" },
+  unknown: { label: "Unclear from its public material", className: "text-slate-500" },
 };
+
+/** Drawn marks in one stroke weight (text glyphs such as ◐ render at different sizes, or as emoji, from font to font). */
+function MarkIcon({ mark }: { mark: Mark }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${MARKS[mark].className}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+      {mark === "full" && <circle cx="8" cy="8" r="5.25" fill="currentColor" />}
+      {mark === "part" && <><circle cx="8" cy="8" r="5.25" /><path d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" fill="currentColor" stroke="none" /></>}
+      {mark === "none" && <path d="M4.5 8h7" />}
+      {mark === "unknown" && <><path d="M6.1 6.2a2 2 0 1 1 2.7 1.9c-.5.2-.8.6-.8 1.1v.5" /><circle cx="8" cy="11.9" r=".4" fill="currentColor" /></>}
+    </svg>
+  );
+}
 
 const PRODUCTS = ["KrishiNexus", "Farmer.Chat (Digital Green)", "Plantix", "KissanAI", "DeHaat"];
 
@@ -45,7 +57,8 @@ const DIFFERENT = [
 
 export function CompareSection() {
   return (
-    <div className="space-y-5">
+    // A grid gap, not space-y: the paragraph's m-0 would cancel space-y's margin and butt it against the table.
+    <div className="grid min-w-0 grid-cols-1 gap-5">
       <p className="m-0 max-w-[44rem] text-[14.5px] leading-relaxed text-slate-600">
         Capabilities only, as each product describes itself in public. We have not tested the other four, and we quote no figures about them.
         A mark says a capability is described, not how well it works; their products change, so check their own material before relying on a cell.
@@ -72,7 +85,7 @@ export function CompareSection() {
                     <td key={PRODUCTS[i]} className={i === 0 ? "bg-emerald-50/60 px-2 py-2" : "px-2 py-2"}>
                       {cell in MARKS ? (
                         <>
-                          <span aria-hidden className={`text-[15px] leading-none ${MARKS[cell as Mark].className}`}>{MARKS[cell as Mark].glyph}</span>
+                          <MarkIcon mark={cell as Mark} />
                           <span className="sr-only">{MARKS[cell as Mark].label}</span>
                         </>
                       ) : <span className="text-slate-700">{cell}</span>}
@@ -84,8 +97,8 @@ export function CompareSection() {
           </table>
         </div>
         <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[12px] text-slate-500">
-          {Object.values(MARKS).map((m) => (
-            <li key={m.glyph}><span aria-hidden className={m.className}>{m.glyph}</span> {m.label}</li>
+          {(Object.keys(MARKS) as Mark[]).map((mark) => (
+            <li key={mark} className="flex items-center gap-1.5"><MarkIcon mark={mark} /> {MARKS[mark].label}</li>
           ))}
         </ul>
       </div>
