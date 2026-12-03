@@ -90,8 +90,15 @@ Team Heat Wave.
 | **Accounts and admin console** | Seeded accounts for all eight roles (farmer, co-op, cold storage, buyer, driver, bank, judge, admin), password or quick login, HMAC-signed session tokens; sign-up at `/signup`; `/admin` reviews new accounts and manages demo state |
 | **Docker Compose** | Backend and nginx-served frontend; optional `local-llm` profile adds Ollama and pulls the quantised models; optional `data` profile adds PostgreSQL + pgvector, Neo4j, Redis and n8n, loaded with the app's own data |
 
-The system runs end to end with **no paid API keys and no GPU**: every agent has deterministic logic seeded with
-Bangladeshi agricultural data (DAM prices, BCSA storage quotas, BARI storage protocols, haor flood history).
+The system runs end to end with **no paid API keys and no GPU**: every agent decides with deterministic logic seeded
+with Bangladeshi agricultural data (DAM prices, BCSA storage quotas, BARI storage protocols, haor flood history).
+
+**Who words the reply.** The agents decide; a language model only writes the farmer's Bangla sentences
+(`backend/agents/answer_engine.py`). It is `gemma4:26b-a4b-it-qat` (Gemma 4 26B-A4B, open weights) on our own model
+server, running on CPUs; no third-party LLM API is called. A guard shows the model's text only when every number in it
+is one of the tools' facts, its decision is the agents' and it is plain Bangla. When the model is asleep, slow or
+fails the guard, the farmer gets the fixed rules reply and the response says so (`answer.engine`, `answer.guard`,
+`answer.reason`). Setup, limits and measured speeds: [`docs/deployment.md`](docs/deployment.md).
 
 ---
 
@@ -389,7 +396,9 @@ Simulated or modelled, and labelled as such in the UI and API:
 - potato grading without the trained YOLO weights (they are not in the repo) falls back to classical CV, labelled `classical-cv`;
 - local-LLM telemetry when no runtime is running;
 - the fine-tuned Bangla model needs Ollama and its GGUF; without them the kiosk answers from a labelled deterministic fallback;
-- agent replies are deterministic; no cloud LLM calls are made.
+- agent decisions are deterministic; the reply's wording comes from the advisor language model (open weights on our own
+  model server) only when it passes the guard, otherwise from fixed rules sentences, and the response says which; no
+  third-party LLM API is called.
 
 Figures quoted from the project brief, such as the CPD July 2026 study and partner terms, are attributed as cited.
 

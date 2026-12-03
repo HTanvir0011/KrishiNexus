@@ -105,6 +105,91 @@ potato photo takes about 4 s there, a 15 s recording about 6 s, and a cold start
 Check it with `backend/.venv/Scripts/python -m tests.check_model_server` (from `backend/`), which runs the server
 in-process against a node without weights, and the fallbacks when it stops answering.
 
+### The advisor language model
+
+A language model words the farmer's Bangla reply (`backend/agents/answer_engine.py`). The agents and tools still
+decide. The model only writes the sentences, and a guard shows its text only when every number in it is one of the
+facts, its decision is the agents' and it is plain Bangla. No third-party LLM API is called: the model is open weights
+on our own server, the Modal app `krishinexus-llm` (`deploy/model-server/modal_llm.py`).
+
+The server has two parts, so that junk traffic can never keep the model container alive:
+- The front (`deploy/model-server/llm_front.py`, a quarter of a CPU) is the only part the internet reaches. It serves
+  `GET /api/tags`, `GET /api/ps`, `POST /api/generate` and `GET /health`, and nothing else of Ollama's API (no pull,
+  delete, create, chat or embeddings).
+- The model container runs Ollama 0.40.19 on 16 reserved CPU cores with 32 GiB. It starts only when the front asks,
+  and sleeps after 10 idle minutes.
+
+It serves `gemma4:26b-a4b-it-qat`, which words the replies, and the fine-tuned `krishi-bangla:latest` beside it.
+Gemma 4 26B-A4B is a mixture-of-experts model that uses about 4B of its 26B parameters for each token. The tag is
+Google's quantization-aware 4-bit build (16 GB), which is what makes it usable on CPUs.
+
+Deploy it from the repository root, with a Python that has `modal` installed and `modal token new` done:
+
+```bash
+modal deploy deploy/model-server/modal_llm.py                                     # the endpoint; prints its URL
+modal run deploy/model-server/modal_llm.py::pull --models gemma4:26b-a4b-it-qat   # download the model into the volume
+modal volume put krishinexus-ollama backend/models/lora/krishi-bangla-q8_0.gguf /import/krishi-bangla-q8_0.gguf
+modal volume put krishinexus-ollama backend/models/lora/Modelfile /import/Modelfile
+modal run deploy/model-server/modal_llm.py::create                                # register the fine-tuned krishi-bangla
+```
+
+How a node finds it (`backend/config.py`):
+- `KNX_OLLAMA_HOST` is the server's address. When it is unset and `KNX_MODEL_SERVER_URL` contains
+  `--krishinexus-models.`, the node uses that address with `--krishinexus-llm.` in its place, so the Render service
+  needs no new variable. Otherwise the host is `http://localhost:11434`. If the URL that `modal deploy` printed is not
+  the derived one, set `KNX_OLLAMA_HOST` to it.
+- `KNX_ADVISOR_MODEL` is the model that words replies (default `gemma4:26b-a4b-it-qat`).
+- `KNX_ADVISOR_TIMEOUT_S` is how long the node waits for a reply (default 45).
+
+The front lists a model only while the container is up with it, so a node never waits on a cold start: the front asks
+the container to start for the next question. When the advisor is asleep, slow or over its budget, or its reply fails
+the guard, the farmer gets the rules reply (fixed Bangla sentences) and the response says so in `answer.engine`,
+`answer.guard` and `answer.reason`.
+
+Measured on the 16 CPU cores with six Bangla test cases:
+
+| | `gemma4:26b-a4b-it-qat` |
+|---|---|
+| Reads a prompt | about 125 tokens a second |
+| Writes | about 18 tokens a second |
+| Decision reply | 8–11 s (4–5 s when the prompt prefix is cached) |
+| Cited advice | about 14 s |
+| Cold start | about 90 s |
+| Invented numbers | none in any of the six cases |
+
+| Compared on the same six cases | Result |
+|---|---|
+| `gemma4:e4b` | decisions in 7 s, but it softened limits and dropped product names |
+| `gemma4:12b` | 15–26 s |
+| Gemma 4 26B-A4B, q4_K_M build | same quality, wrote at 10 tokens a second |
+| Qwen 3.6 35B-A3B | good Bangla, 18–28 s, drifted from its sources twice |
+
+Limits, all enforced by the front:
+- Per caller address: 30 generations and 240 reads a minute. The node is one address for all its visitors.
+- A reply holds at most 512 tokens (`num_predict`); prompt and system together at most 24,000 characters.
+- Compute budget: 4 hours a day and 16 hours a month of model-container time. Past either, the front stops waking the
+  model until midnight UTC or the next month. `GET /health` reports the seconds used and whether a budget is spent.
+- The front checks no caller token, so keep its URL unpublished (`modal_llm.py` says what to add for a public URL).
+
+| Status | Meaning |
+|---|---|
+| 503 | the model is asleep and has been asked to start, or a budget is spent |
+| 429 | rate limit |
+| 504 | no answer within 60 s |
+| 404 | a model this server does not serve |
+| 413 | prompt and system too long |
+| 422 | bad request body |
+| 502 | the model runtime returned an error |
+
+Cost: about $1 an hour while the model container is up, so the budgets cap it near $4 a day and $16 a month. Modal's
+Starter plan includes $30 of compute a month; the monthly cap leaves the rest of that credit to the other model server.
+
+It runs without a GPU, because Modal gives GPUs only to workspaces with a payment method. With one, set `GPU = "L4"` in
+`modal_llm.py` and deploy again.
+
+Check the front without Modal: `backend/.venv/Scripts/python deploy/model-server/tests/check_llm_front.py`. It puts a
+fake model container behind the front and tests the routes, the caps, the rate limit and both budgets.
+
 ## Check the hosted demo
 
 ```bash

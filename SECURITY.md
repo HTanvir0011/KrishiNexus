@@ -33,9 +33,8 @@ Include the affected route, page or file, steps to reproduce, and the impact you
   caps on open WebSockets and market streams, sockets that never make the server wait, one heavy evaluation run at a
   time within half the CPU, a pixel cap on photos, bounded stores.
 - Shared demo state (lots, bids, escrows, truck pools) against corruption: every store is written atomically.
-- The answer engine against prompt injection in a farmer's question or a retrieved passage, once it calls
-  `backend/guardrails/prompt_shield.py` (#11); until then, and after, the guard that checks every number and decision
-  against the tools.
+- The answer engine against prompt injection in a farmer's question or a retrieved passage: it passes both through
+  `backend/guardrails/prompt_shield.py` (#11), and the guard still checks every number and decision against the tools.
 - Visitors' browsers: a content security policy that allows only this origin, no framing, no MIME sniffing.
 
 **Who we defend against.** An anonymous visitor or script with no account; a signed-up farmer, buyer or driver
@@ -90,7 +89,7 @@ Review of `b1687ae` (security and robustness workstream). Lines refer to that co
 | 8 | `deploy/cloudrun/serve.py:59` | Sign-ups shared the 20-a-minute account bucket: one address could use up the node's 500 sign-ups in 25 minutes. | medium | fixed: own bucket, 10 per 10 minutes |
 | 9 | `deploy/cloudrun/serve.py:182`, `backend/marketplace.py:59` | No per-visitor cap on open connections: one address could hold all 200 market streams and any number of trace sockets. | medium | fixed: 50 per visitor, 400 per node (503 / close 1013) |
 | 10 | `backend/agents/tracing.py:54` | The trace broadcaster awaits each socket in turn: a client that stops reading stalls every agent run. | medium | fixed on the hosted server: `serve.py` queues each socket's frames (32 at most) for a writer task, so a publish never waits on a client, and closes a socket that falls behind or stops reading (1008). Open in the compose stack, which runs `main:app` without `serve.py`: concurrent sends in `tracing.py` would close it there |
-| 11 | none (no module) | Nothing filtered prompt injection (chat-template tokens, forged tool blocks, "ignore previous instructions", Bangla and Banglish forms) from text that reaches a model. | medium | added `guardrails/prompt_shield.py` (only imperatives aimed at the model's instructions are blanked; farmer questions about rules pass unchanged); the answer engine does not call it yet |
+| 11 | none (no module) | Nothing filtered prompt injection (chat-template tokens, forged tool blocks, "ignore previous instructions", Bangla and Banglish forms) from text that reaches a model. | medium | added `guardrails/prompt_shield.py` (only imperatives aimed at the model's instructions are blanked; farmer questions about rules pass unchanged); the answer engine passes farmer text and passages through it |
 | 12 | `backend/auth.py:344` | `hmac.compare_digest` on `str` raises `TypeError` for a forged token with non-ASCII characters: a 500 instead of a 401. | low | fixed: compares bytes |
 | 13 | `backend/auth.py:123`, `:132`, `:118`-`:135` | Admin-set passwords could be 6 characters; the published demo password and common ones were accepted at sign-up; auth bodies took unknown fields. | low | fixed: 8 characters, common and identity-number passwords refused (the 422 names the password field), `extra="forbid"` |
 | 14 | `backend/marketplace.py:796` | `Last-Event-ID` passed `str.isdigit()` for digits like "²" or 5,000-digit strings, and `int()` then raised: a 500. | low | fixed: `[0-9]{1,19}` |

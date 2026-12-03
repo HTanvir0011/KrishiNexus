@@ -2,6 +2,64 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+## Answer engine, advisor language model, wider knowledge library and hardening (3 December 2026)
+
+- **Answer engine** (`backend/agents/answer_engine.py`). The agents still decide; a language model now words the
+  farmer's Bangla reply, behind a guard. Its text is shown only when every number in it is one of the tools' facts, its
+  decision is the agents', it is plain Bangla and it was not cut off. Farming questions are answered from the knowledge
+  library and cite the documents used (`[DOC-ID]`); when the library has nothing, the reply is general guidance that
+  gives no doses, prices or other numbers, followed by the Krishi Call Centre helpline. When the model is asleep, slow
+  or fails the guard, the farmer gets the rules reply (fixed Bangla sentences) and the response says so
+  (`answer.engine`, `answer.guard`, `answer.reason`). No third-party LLM API is called. `GET /edge/model-status`
+  reports which of the five trained models can answer. Check: `backend/tests/check_answer.py`.
+- **Advisor model server** (`deploy/model-server/modal_llm.py`, Modal app `krishinexus-llm`). Ollama 0.40.19 on 16
+  reserved CPU cores (32 GiB, no GPU), started on demand and asleep after 10 idle minutes, behind a front
+  (`llm_front.py`) that exposes only `/api/tags`, `/api/ps`, `/api/generate` and `/health`. The front rate-limits per
+  caller (30 generations and 240 reads a minute), caps a reply at 512 tokens and a prompt at 24,000 characters, and
+  stops waking the model past 4 compute hours a day or 16 a month. Check: `deploy/model-server/tests/check_llm_front.py`.
+- **The model** is `gemma4:26b-a4b-it-qat` (Gemma 4 26B-A4B, Google's quantization-aware 4-bit build); the fine-tuned
+  `krishi-bangla` is served beside it. Measured on the 16 cores with six Bangla cases: it reads a prompt at about 125
+  tokens a second and writes at about 18; a decision reply takes 8–11 s, cited advice about 14 s, a cold start about
+  90 s; it invented no numbers in those cases (on the live site the guard has since replaced one reply
+  that worked out a total the agents had not given). On the same cases `gemma4:e4b` answered decisions in 7 s but softened limits and
+  dropped product names, `gemma4:12b` took 15–26 s, the q4_K_M build of the same model wrote at 10 tokens a second,
+  and Qwen 3.6 35B-A3B took 18–28 s and drifted from its sources twice. Settings: `KNX_OLLAMA_HOST` (derived from
+  `KNX_MODEL_SERVER_URL` when unset), `KNX_ADVISOR_MODEL`, `KNX_ADVISOR_TIMEOUT_S` (45 s). See `docs/deployment.md`.
+- **Knowledge library: 18 to 64 documents** (`docs/knowledge-library.md`). 46 field guides were added (rice, potato,
+  brinjal, chili, tomato, onion, maize, wheat, mustard, jute, lentil, and safety, weather, market, credit and helpline
+  guidance), each naming its source body, and every document now has a Bangla title and summary that the retriever
+  indexes. They are project summaries, not checked or endorsed by the named bodies. On 108 library questions recall@3
+  is 1.000 and recall@1 is 0.898 with the dialect retriever (0.843 without); 10 of 10 off-topic questions get no
+  context. With 46 more documents competing, the frozen 66-question holdout fell from 0.833 / 0.970 to 0.818 / 0.924
+  (top-1 / top-3, dialect retriever installed). Check: `backend/tests/check_knowledge.py`.
+- **A 14th MCP tool, `get_river_discharge_forecast`.** It reads modelled daily river discharge (GloFAS, through the
+  Open-Meteo Flood API): today's value, its 7-day change, its ratio to the 30-day median and the 7-day forecast peak.
+  The climate agent attaches it as flood evidence for haor districts; the breach probability, alerts, credit score and
+  loan do not use it, and offline it gives no numbers. It is a model reading, not a gauge, and the UI says so.
+- **FAO-56 reference evapotranspiration (ET0)** comes with the weather range tool as an irrigation hint, per day and
+  as a total. The climatology fallback leaves it empty, and no decision reads it. Boro Rice also gets a price-evidence
+  sentence from the `krishi-price-v1` forecast, marked indicative. Check: `backend/tests/check_live_data.py`.
+- **Security hardening** (`SECURITY.md` now has a threat model and a review of 28 findings: 18 fixed, 1 answered by a
+  new module, 3 mitigated, 3 accepted for the demo, 3 still open). Heavy evaluation and sync jobs run one at a time
+  within half the CPU; on Render the visitor is read from `CF-Connecting-IP`; five wrong passwords pause that
+  visitor's logins to the account for 15 minutes; sign-ups have their own bucket; open connections are capped per
+  visitor and per node; on the hosted server the trace socket checks its origin, message size and rate, and a slow
+  client no longer stalls an agent run; photos over 16 MP are refused; escrows are written atomically and capped; the
+  truck-pool reset is admin only; the site sends a content security policy. A prompt shield
+  (`backend/guardrails/prompt_shield.py`) blanks instructions aimed at the model in the farmer's question and the
+  retrieved passages. A weekly dependency audit workflow was added. Checks: `backend/tests/check_security.py`,
+  `deploy/cloudrun/tests/check_serve.py`.
+- **Web app.** The landing page has an "Ask anything" box and a live strip of the five trained models, and wakes the
+  model servers when it opens. The farmer seat answers any farming question and shows who worded the reply, the
+  guard's result, the cited documents and a caution on general guidance; a refused question clears the old answer,
+  says why in Bangla and English and honours `Retry-After`. The haor card shows the river line, labelled as modelled.
+  The whitepaper gains advisor-model rows under data and safety, an answer-writing row and a comparison with
+  Farmer.Chat, Plantix, KissanAI and DeHaat, and drops the pilot and physical-network claims. Fields have a single
+  focus ring and AA-contrast placeholders, the navbar fits tablets, the data table reads on a phone, and the Ask box
+  is in the first screen on a 360 px phone.
+- The README no longer says that no cloud LLM is called. It says what is true: no third-party LLM API is called, the
+  wording model is open weights on our own server, its replies are checked, and the rules reply is the fallback.
+
 ## Trained models on the hosted demo (30 November 2026)
 
 - The hosted demo (512 MB) now calls a model server for the three trained models it cannot hold: the two-stage potato
