@@ -38,7 +38,7 @@ const DIFFERENT = [
   "Numbers are checked: every price, weight and score in a reply must match a tool's output and the decision must match the agents'. Otherwise the farmer gets the rules reply, with the reason.",
   "It decides, not only advises: sell now, store or join a pooled truck, worked out from the market spread and storage cost of the farmer's own lot, with a hard block on a below-cost distress sale. Market prices are modelled in this demo.",
   "Cold storage: it checks chamber space and temperature and can reserve a collective slot (chamber telemetry is modelled).",
-  "Offline kiosk: the fine-tuned krishi-bangla model and the Bangla Whisper run on the kiosk through Ollama, so a village with no connection still gets an answer.",
+  "Offline kiosk: the fine-tuned krishi-bangla model (through Ollama) and the Bangla Whisper run on the kiosk itself, so a village with no connection still gets an answer.",
   "Signed grades: every quality certificate is HMAC-signed, so an altered grade reads as altered.",
   "Haor flash-flood alert: a harvest-within-hours warning from radar and upstream rain. The radar pass is simulated in this build; the river discharge beside it is measured (GloFAS through Open-Meteo).",
 ];
@@ -52,7 +52,8 @@ export function CompareSection() {
       </p>
 
       <div className="surface min-w-0 p-4 sm:p-5">
-        <div className="scroll-thin -mx-1 overflow-x-auto">
+        {/* relative: the sr-only cell labels are absolutely positioned and would otherwise widen the page. */}
+        <div className="scroll-thin relative -mx-1 overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
             <caption className="sr-only">Feature comparison of KrishiNexus with Farmer.Chat, Plantix, KissanAI and DeHaat</caption>
             <thead>

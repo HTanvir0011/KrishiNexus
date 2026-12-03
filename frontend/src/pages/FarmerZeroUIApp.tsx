@@ -373,7 +373,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               {result && busy !== "voice" && (
                 <div className="mt-2 flex flex-wrap gap-1">
                   <Badge tone="violet">{result.transcription.dialect}</Badge>
-                  <Badge tone="sky">{result.transcription.entities.intent}</Badge>
+                  {result.transcription.entities.intent && <Badge tone="sky">{result.transcription.entities.intent}</Badge>}
                   {result.transcription.pii_entities.length > 0 && <Badge tone="amber">{result.transcription.pii_entities.length} personal detail hidden</Badge>}
                   {result.transcription.entities.quantity_kg && <Badge tone="slate">{kg(result.transcription.entities.quantity_kg)}</Badge>}
                 </div>
