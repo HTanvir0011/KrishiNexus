@@ -129,13 +129,14 @@ export function fallbackQuota(district: string): QuotaResult {
 
 /**
  * A question in the farmer's own words has no cached answer: saying so is better than showing another farmer's decision.
- * 16123 is the Krishi Call Centre.
+ * COMPLETED_WITH_ERRORS without an orchestration never comes from a node, so pages read it as "not answered" and show
+ * the message as a notice, not as advice. 16123 is the Krishi Call Centre.
  */
 function unansweredVoice(body: VoiceInteractBody): VoiceInteractResponse {
   const spoken =
     "সার্ভারের সাথে সংযোগ নেই, তাই এই প্রশ্নের উত্তর এখন দেওয়া গেল না। একটু পরে আবার চেষ্টা করুন; জরুরি হলে কৃষি কল সেন্টার ১৬১২৩ নম্বরে ফোন করুন। (অফলাইন প্রিভিউ)";
   return {
-    status: "COMPLETED",
+    status: "COMPLETED_WITH_ERRORS",
     transcription: {
       // Nothing analysed the words: the badges on screen say so instead of naming a dialect or an intent.
       dialect: "Not analysed (offline)", raw_transcript: body.text ?? "", scrubbed_transcript: body.text ?? "", normalized_text: body.text ?? "",
@@ -149,7 +150,7 @@ function unansweredVoice(body: VoiceInteractBody): VoiceInteractResponse {
     voice: { ssml: "", pronunciation_guide: [], estimated_duration_s: 9 },
     follow_up_question_bn: null,
     answer: { mode: "advisory", engine: "rules", guard: "not_needed", sources: [], verified_from_library: false,
-              reason: "Offline preview: the server could not be reached, so no model and no library answered this question." },
+              reason: "The server could not be reached, so this question was not answered. Try again in a moment; if it is urgent, call the Krishi Call Centre on 16123." },
   };
 }
 

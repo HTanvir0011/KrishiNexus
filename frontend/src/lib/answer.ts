@@ -3,7 +3,20 @@
  * model is in. Pure functions with type-only imports, so `npm run check` runs them in Node without a bundler.
  */
 
-import type { AnswerMeta, AnswerSource, ModelReadiness } from "../api/client";
+import type { AnswerMeta, AnswerSource, ModelReadiness, VoiceInteractResponse } from "../api/client";
+
+/** The client's offline stand-in for a question it could not send (fallback.ts): nothing answered, so nothing is advice. */
+export const isUnanswered = (response: VoiceInteractResponse) => response.status === "COMPLETED_WITH_ERRORS" && response.orchestration === null;
+
+/** The node's reasons for a rules reply are English sentences; the farmer's phone also says the common ones in Bangla. */
+export function reasonBn(reason: string): string | null {
+  const why = /waking|asleep|starting/i.test(reason) ? "পরামর্শ-মডেলটি জেগে উঠছে"
+    : /busy|rate limit/i.test(reason) ? "পরামর্শ-মডেলটি এখন ব্যস্ত"
+    : /too long|timed? ?out/i.test(reason) ? "পরামর্শ-মডেলটি সময়মতো উত্তর দেয়নি"
+    : /offline/i.test(reason) ? "অফলাইন মোডে চলছে"
+    : null;
+  return why && `${why}, তাই নিয়মে লেখা উত্তরটি দেখানো হলো।`;
+}
 
 export interface AnswerView {
   /** Who worded the text on screen. A model reply the guard rejected was replaced, so what is shown is the rules reply. */

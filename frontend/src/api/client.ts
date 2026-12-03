@@ -693,6 +693,8 @@ export async function mcpCall<T>(name: string, args: Record<string, unknown>): P
 // Endpoints
 // ---------------------------------------------------------------------------
 
+let warmSent = false;
+
 export interface VoiceInteractBody {
   preset_id?: string;
   text?: string;
@@ -782,8 +784,12 @@ export const api = {
       (data) => ({ data, live: true }),
       (error: unknown) => ({ data: fallbackModelStatus(), live: false, error: error instanceof Error ? error.message : String(error) }),
     ),
-  /** Asks sleeping model servers to start (202 at once); the body carries nothing a page needs. */
-  warm: () => request<unknown>("/edge/warm", { method: "POST" }, 8_000),
+  /** Asks sleeping model servers to start (202 at once), at most once per page load; an older node's 404 is ignored. */
+  warm: (): void => {
+    if (warmSent) return;
+    warmSent = true;
+    request<unknown>("/edge/warm", { method: "POST" }, 8_000).catch(() => undefined);
+  },
   localInference: (prompt: string, model_name: string) => post<LocalInferenceResult>("/edge/local-inference", { prompt, model_name }),
   priceMonitor: (division: string) => request<PriceMonitorReport>(`/market/price-monitor?division=${encodeURIComponent(division)}`),
   marketBids: (crop: Crop, district: string, weightKg: number, grade: LotGrade) =>
