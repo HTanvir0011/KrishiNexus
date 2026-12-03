@@ -40,8 +40,9 @@ ollama_image = (
     .entrypoint([])
     .pip_install("httpx==0.28.1")
     # Bound to loopback: only this container reaches Ollama's full API. Models stay loaded while the container lives.
-    # One reply at a time: on CPUs two parallel replies each take twice as long.
-    .env({"OLLAMA_HOST": "127.0.0.1:11434", "OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_MAX_LOADED_MODELS": "2",
+    # One reply at a time: on CPUs two parallel replies each take twice as long. Four model slots, because with two
+    # each call to one model unloaded the other (measured: 7 s of loading and a third of the speed on every reply).
+    .env({"OLLAMA_HOST": "127.0.0.1:11434", "OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_MAX_LOADED_MODELS": "4",
           "OLLAMA_NUM_PARALLEL": "1", "OLLAMA_CONTEXT_LENGTH": "8192"})
 )
 front_image = (
@@ -72,7 +73,8 @@ def _serve() -> subprocess.Popen:
     raise RuntimeError("ollama serve did not start")
 
 
-@app.cls(image=ollama_image, gpu=GPU, cpu=CPUS, memory=MEMORY_MIB, volumes={"/root/.ollama": weights},
+# cpu is (request, limit): without the limit the runtime starts 24 threads on 8 cores and the bill follows the burst.
+@app.cls(image=ollama_image, gpu=GPU, cpu=(CPUS, CPUS), memory=MEMORY_MIB, volumes={"/root/.ollama": weights},
          scaledown_window=SCALEDOWN_S, max_containers=1, timeout=180, startup_timeout=900)
 @modal.concurrent(max_inputs=2)
 class Advisor:
