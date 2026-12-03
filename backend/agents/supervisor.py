@@ -40,6 +40,7 @@ from mcp_servers.dam_market_mcp import get_daily_commodity_spread
 from optimization.token_compressor import TOKEN_OPTIMIZER
 from prompts.prompt_registry import PROMPT_REGISTRY
 from rag.crag_pipeline import CRAG_PIPELINE
+from schemas.answer_models import AnswerMeta
 from schemas.mcp_models import Crop, CropField, GetDailyCommoditySpreadInput
 
 logger = logging.getLogger("krishinexus.supervisor")
@@ -341,6 +342,7 @@ class VoiceInteractResponse(BaseModel):
     spoken_response_bn: str
     voice: VoiceScript
     follow_up_question_bn: str | None
+    answer: AnswerMeta | None = None   # who worded spoken_response_bn and what it was checked against
 
 
 def lot_metrics(m: GradingMetrics, cert_id: str) -> HarvestMetrics:

@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from config import now_bdt
 from guardrails.financial_circuit import ArbitrageCheckResult
+from schemas.answer_models import AnswerMeta
 from schemas.mcp_models import (
     AnomalySeverity,
     Crop,
@@ -262,6 +263,7 @@ class KrishiAgentState(BaseModel):
     climate_credit_report: ClimateCreditReport | None = None
     final_bangla_voice_response: str = ""
     final_bangla_ssml: str = ""
+    answer_meta: AnswerMeta | None = None   # who worded the reply and what it was checked against
     offline_mode: bool = False
     requires_farmer_voice_approval: bool = True
     review_iterations: int = 0

@@ -92,6 +92,7 @@ from automation.workflows import (
 )
 from config import MODEL_ROUTER, RoutingDecision, TaskType, now_bdt, settings
 from edge_node.bangla_voice import VOICE_PRESETS, VoicePreset, speech_to_text_available
+from edge_node.model_status import model_status, warm
 from edge_node.online_tts import SpeechUnavailable, bangla_speech
 from evals.holdout_probe import HoldoutReport, get_holdout_report
 from evals.regression_suite import CATEGORY_RUNNERS, EVALUATION_ENGINE, RagasReport, RegressionReport, RegressionRequest
@@ -123,6 +124,7 @@ from price_monitor import PriceMonitorReport, price_monitor
 from rag.crag_pipeline import CRAG_PIPELINE, RagQueryResult
 from rag.graph_rag import GraphTraversalResult, get_graph
 from rag.hybrid_retriever import PGVECTOR_SCHEMA, get_retriever
+from schemas.answer_models import ModelStatusReport
 from schemas.api_models import (
     CompressRequest,
     CompressResponse,
@@ -657,6 +659,18 @@ async def edge_local_inference(
         return await EDGE_ENGINE.run_local_inference(body)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/edge/model-status", response_model=ModelStatusReport, tags=["edge"])
+async def edge_model_status() -> ModelStatusReport:
+    """The trained models behind this node and whether each can answer right now."""
+    return await model_status()
+
+
+@app.post("/edge/warm", status_code=202, tags=["edge"])
+async def edge_warm() -> dict[str, str]:
+    """Ask sleeping model servers to start (they scale to zero); returns at once. A page a person opens calls this."""
+    return await warm()
 
 
 @app.get("/edge/lora-dataset", tags=["edge"], response_model=None)
