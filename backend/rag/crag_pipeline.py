@@ -27,7 +27,16 @@ from optimization.token_compressor import TOKEN_OPTIMIZER, estimate_tokens
 from rag.graph_rag import GraphTraversalResult, get_graph
 from rag.hybrid_retriever import RetrievedChunk, get_retriever
 from rag.knowledge_seed import LIBRARY_DOCS
-from rag.lexicon import concepts_in, detect_crop, detect_crop_name, detect_dialect, detect_district, normalize_dialect
+from rag.lexicon import (
+    concepts_in,
+    detect_crop,
+    detect_crop_name,
+    detect_dialect,
+    detect_district,
+    farming_anchors,
+    health_terms_in,
+    normalize_dialect,
+)
 from schemas.mcp_models import (
     ComputeCropVpdStressInput,
     Crop,
@@ -41,9 +50,11 @@ from schemas.mcp_models import (
 
 CRAG_THRESHOLD = 0.70
 AMBIGUOUS_FLOOR = 0.45
-# A question is about the library when it names a crop, or uses a farming word from the lexicon and some passage holds at
-# least this IDF-weighted share of its words. Otherwise the verdict is INCORRECT: "nothing relevant", no context added.
+# A question that names no crop is about the library when it has a farming anchor and some passage holds at least this
+# IDF-weighted share of its terms (is_nothing_relevant). Otherwise the verdict is INCORRECT: "nothing relevant", no context.
 RELEVANCE_FLOOR = 0.2
+# Anchors under which an illness word ("dizzy", "hospital") is about pesticide poisoning, which the library covers.
+PESTICIDE_EXPOSURE = frozenset({"pesticide", "spray", "fungicide", "insecticide", "poisoning"})
 # Crops each library document applies to; a document with no crops applies to all.
 DOC_CROPS: dict[str, tuple[str, ...]] = {
     doc.doc_id: doc.crops or tuple(c.value for c in Crop) for doc in LIBRARY_DOCS
@@ -70,10 +81,11 @@ INTENT_TRIGGERS: dict[Intent, frozenset[str]] = {
     Intent.STORAGE_CONDITIONS: frozenset({"temperature", "humidity", "store", "rot", "spoilage", "cooling", "ventilation",
                                           "chilling", "curing"}),
     Intent.STORAGE_ACCESS: frozenset({"quota", "tariff", "fee", "rent", "hike", "cost", "space", "capacity", "booking", "bcsa"}),
-    Intent.SELLING_CHANNEL: frozenset({"sell", "market", "syndicate", "intermediary", "faria", "aratdar", "arat", "paiker", "bepari", "middleman", "haat"}),
+    Intent.SELLING_CHANNEL: frozenset({"sell", "market", "syndicate", "intermediary", "faria", "aratdar", "aratdars", "arat",
+                                       "paiker", "bepari", "middleman", "haat", "commission"}),
     Intent.PRICE: frozenset({"price"}),
     Intent.DISEASE: frozenset({"blight", "disease", "fungicide", "late"}),
-    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "formalin", "calcium", "carbide", "interval"}),
+    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "formalin", "calcium", "carbide", "interval", "spray", "poisoning"}),
     Intent.FLOOD: frozenset({"flood", "embankment", "rain", "storm", "flash"}),
     Intent.HARVEST: frozenset({"harvest"}),
     Intent.CREDIT: frozenset({"credit", "loan", "lend", "collateral"}),
@@ -88,11 +100,13 @@ _HARVEST_COMPOUND = re.compile(r"\b(?:pre|post)[- ]harvest\b|\bafter harvest\b",
 INTENT_EVIDENCE: dict[Intent, frozenset[str]] = {
     Intent.STORAGE_CONDITIONS: frozenset({"cold", "storage", "temperature", "humidity", "rot", "curing", "ventilate", "stored"}),
     Intent.STORAGE_ACCESS: frozenset({"quota", "tariff", "capacity", "traders", "owners", "smallholders", "bcsa", "space"}),
-    Intent.SELLING_CHANNEL: frozenset({"syndicate", "faria", "bepari", "aratdar", "arat", "arats", "wholesale", "retail", "aggregation", "collective", "pooled", "bypass"}),
+    Intent.SELLING_CHANNEL: frozenset({"syndicate", "faria", "bepari", "aratdar", "arat", "arats", "wholesale", "retail",
+                                       "aggregation", "collective", "pooled", "bypass", "commission"}),
     Intent.PRICE: frozenset({"price", "prices", "tk", "markup", "cost", "seasonal"}),
     Intent.DISEASE: frozenset({"blight", "fungicide", "mancozeb", "anthracnose", "phomopsis", "blast", "disease",
                                "wilt", "virus", "scab", "insecticide", "pest", "pests"}),
-    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "pesticides", "formalin", "carbide", "banned", "dose", "interval"}),
+    Intent.PESTICIDE_SAFETY: frozenset({"pesticide", "pesticides", "formalin", "carbide", "banned", "dose", "interval",
+                                        "spray", "sprayed", "spraying", "poisoning", "dizzy", "vomits", "hospital"}),
     Intent.FLOOD: frozenset({"flood", "floods", "embankment", "embankments", "breach", "rainfall", "sentinel", "haor",
                              "cyclone", "storm", "surge", "submergence"}),
     Intent.HARVEST: frozenset({"harvest", "maturity", "ripe", "drying", "dry"}),
@@ -127,6 +141,11 @@ HYDE_PASSAGES: dict[Intent, str] = {
     Intent.GENERAL: "Guidance for {crop} growers in {district}.",
 }
 
+
+# Symptoms after spraying ("মাথা ঘুরছে") ask for poisoning first aid, not for the list of banned chemicals.
+POISONING_QUESTION = "pesticide poisoning symptoms and first aid: dizziness and vomiting after spraying, go to hospital"
+POISONING_PASSAGE = ("Anyone who feels dizzy, vomits or sweats heavily after spraying a pesticide must be taken to the "
+                     "nearest hospital at once with the pesticide label.")
 
 # When the farmer names no place, the dialect is the best location prior.
 DIALECT_HOME_DISTRICT: dict[str, str] = {"Rangpuri": "Rangpur", "Bogura (Varendri)": "Bogura", "Sylheti": "Sunamganj"}
@@ -178,6 +197,8 @@ class CragReport(BaseModel):
     corrective_triggered: bool
     actions: list[str]
     rewritten_query: str | None
+    # The library has nothing on the question (verdict INCORRECT, no context): answer as general guidance, if at all.
+    nothing_relevant: bool = False
 
 
 class RagQueryResult(BaseModel):
@@ -224,8 +245,11 @@ class HyDEDialectRewriter:
 
         crop_label = crop_name or "the crop"
         place = district or "Bangladesh"
-        formal = f"{crop_label} in {place}: " + "; ".join(INTENT_QUESTIONS[i] for i in intents)
-        hyde = " ".join([" ".join(concepts)] + [HYDE_PASSAGES[i].format(crop=crop_label, district=place) for i in intents])
+        poisoning = Intent.PESTICIDE_SAFETY in intents and "poisoning" in concepts
+        formal = f"{crop_label} in {place}: " + "; ".join(
+            [INTENT_QUESTIONS[i] for i in intents] + ([POISONING_QUESTION] if poisoning else []))
+        hyde = " ".join([" ".join(concepts)] + [HYDE_PASSAGES[i].format(crop=crop_label, district=place) for i in intents]
+                        + ([POISONING_PASSAGE] if poisoning else []))
         keywords = " ".join(dict.fromkeys(concepts + ([crop_name] if crop_name else []) + ([district] if district else [])))
         complexity = 0.2 + (0.15 if dialect not in ("Standard Bangla", "English") else 0.0) + 0.05 * len(intents)
         return DialectRewrite(
@@ -283,6 +307,20 @@ class CorrectiveRAGEvaluator:
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
+
+
+def is_nothing_relevant(rewrite: DialectRewrite) -> bool:
+    """True when the library has nothing on the question. A question that names a crop is always about it. Otherwise
+    it needs a farming anchor (a lexicon term other than a weak one such as ওষুধ or dam, or an English farm word), no
+    illness of a person or an animal unless it is about pesticide exposure, and a passage that holds RELEVANCE_FLOOR of
+    its IDF-weighted terms."""
+    if rewrite.crop_name:
+        return False
+    text = rewrite.normalized_bangla
+    anchors = farming_anchors(text)
+    if not anchors or health_terms_in(text) and not anchors & PESTICIDE_EXPOSURE:
+        return True
+    return get_retriever().question_coverage(text) < RELEVANCE_FLOOR
 
 
 def _sentences(text: str) -> list[str]:
@@ -415,8 +453,7 @@ class CragPipeline:
 
         actions: list[str] = []
         rewritten: str | None = None
-        nothing_relevant = crop_name is None and not (
-            rewrite.concepts and retriever.question_coverage(rewrite.normalized_bangla) >= RELEVANCE_FLOOR)
+        nothing_relevant = is_nothing_relevant(rewrite)
         if nothing_relevant:  # pass on no context and no live data
             grades = [g.model_copy(update={"label": "INCORRECT"}) for g in grades]
             verdict, confidence, coverage = "INCORRECT", 0.0, {i: False for i in rewrite.intents}
@@ -466,7 +503,8 @@ class CragPipeline:
             retrieval=chunks,
             graph=graph,
             crag=CragReport(verdict=verdict, confidence=confidence, threshold=CRAG_THRESHOLD, intent_coverage=coverage,
-                            grades=grades, corrective_triggered=corrective, actions=actions, rewritten_query=rewritten),
+                            grades=grades, corrective_triggered=corrective, actions=actions, rewritten_query=rewritten,
+                            nothing_relevant=nothing_relevant),
             mcp_augmentation=mcp,
             verified_context=strips,
             context_tokens={"retrieved": retrieved_tokens, "verified": verified_tokens,
