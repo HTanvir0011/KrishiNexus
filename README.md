@@ -214,7 +214,7 @@ curl http://localhost:8000/mcp/tools
 curl -X POST http://localhost:8000/evals/run-regression -H "Content-Type: application/json" -d '{"sample_size": 20}'
 ```
 
-The first returns `"count": 13`; the second runs 100 cases and should pass all of them.
+The first returns `"count": 14`; the second runs 100 cases and should pass all of them.
 
 ### Mobile app and hosting
 
