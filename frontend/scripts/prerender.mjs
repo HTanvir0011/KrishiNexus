@@ -31,12 +31,19 @@ const bnDigits = (value) => String(value).replace(/[0-9]/g, (d) => "০১২৩
 const builtCss = readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("");
 const fontFaces = (builtCss.match(/@font-face\{[^}]*\}/g) ?? []).filter((rule) => rule.includes("Anek Bangla")).join("");
 
-const WORDMARK = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#047857"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#ecfdf5"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#fbbf24"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#7dd3fc"/></svg>`;
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%23047857'/%3E%3Crect x='6' y='6' width='5' height='12' rx='1.2' fill='%23ecfdf5'/%3E%3Crect x='13' y='6' width='5' height='5' rx='1.2' fill='%23fbbf24'/%3E%3Crect x='13' y='13' width='5' height='5' rx='1.2' fill='%237dd3fc'/%3E%3C/svg%3E";
+const WORDMARK = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#006A4E"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#EDB723"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#6FA8B5"/></svg>`;
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%23006A4E'/%3E%3Crect x='6' y='6' width='5' height='12' rx='1.2' fill='%23ffffff'/%3E%3Crect x='13' y='6' width='5' height='5' rx='1.2' fill='%23EDB723'/%3E%3Crect x='13' y='13' width='5' height='5' rx='1.2' fill='%236FA8B5'/%3E%3C/svg%3E";
 
-// Design tokens from src/index.css: canvas, white surfaces, emerald brand, slate text.
+// Design tokens: every --color-* declaration in index.css's @theme block, so the ramps never drift from the SPA.
+const indexCss = readFileSync(join(root, "src/index.css"), "utf8");
+// The block ends at the first unindented "}" (the keyframes inside it are indented).
+const themeBlock = indexCss.slice(indexCss.indexOf("@theme"), indexCss.indexOf("\n}", indexCss.indexOf("@theme")));
+const tokens = [...themeBlock.matchAll(/^\s*(--color-[\w-]+):\s*([^;]+);/gm)];
+const TOKENS = tokens.map(([, name, value]) => `${name}:${value.trim()}`).join(";");
+
+// The page's own short names, defined from those tokens.
 const CSS = `
-:root{--canvas:#f6f8f5;--em7:#047857;--em8:#065f46;--em50:#ecfdf5;--s9:#0f172a;--s7:#334155;--s6:#475569;--s5:#64748b;--s3:#cbd5e1;--s2:#e2e8f0;--s1:#f1f5f9;--card:0 1px 3px rgba(15,23,42,.04),0 8px 24px -4px rgba(15,23,42,.06)}
+:root{${TOKENS};--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
 *{box-sizing:border-box}
 html{background:var(--canvas);scrollbar-color:var(--s3) transparent}
 body{margin:0;background:var(--canvas);color:var(--s9);font:15px/1.55 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -44,13 +51,13 @@ body{margin:0;background:var(--canvas);color:var(--s9);font:15px/1.55 "Anek Bang
 a{color:var(--em7);text-underline-offset:3px}
 a:hover{color:var(--em8)}
 :focus-visible{outline:2px solid var(--em7);outline-offset:2px}
-::selection{background:#d1fae5;color:#064e3b}
+::selection{background:var(--color-emerald-100);color:var(--color-emerald-900)}
 svg{flex-shrink:0}
 .wrap{max-width:1280px;margin:0 auto;padding:0 16px}
 @media (min-width:640px){.wrap{padding:0 24px}}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
-.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid rgba(226,232,240,.8)}
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-slate-200) 80%,transparent)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding-top:6px;padding-bottom:6px}
 .brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--s9);text-decoration:none;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .brand b{color:var(--em7);font-weight:600}
@@ -80,7 +87,7 @@ h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:60
 .panel{margin-top:48px;padding:20px;background:#fff;border:1px solid var(--s2);border-radius:12px;box-shadow:var(--card)}
 .panel p{margin:8px 0 0;max-width:48rem;color:var(--s6)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:16px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:var(--em7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:var(--em7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;box-shadow:0 1px 2px color-mix(in srgb,var(--color-slate-900) 8%,transparent)}
 .btn:hover{background:var(--em8);color:#fff}
 .btn.quiet{background:#fff;color:var(--s9);box-shadow:inset 0 0 0 1px var(--s3)}
 .btn.quiet:hover{background:var(--s1)}
@@ -336,6 +343,9 @@ for (const lang of ["en", "bn"]) {
   assert.equal(ld.member.length, team.members.length);
   assert.equal((html.match(/<article class="card">/g) ?? []).length, team.members.length);
 }
+assert.ok(tokens.length > 0, "no --color-* tokens found in src/index.css @theme");
+const known = new Set(tokens.map(([, name]) => name));
+for (const [, name] of (CSS + GUIDE_CSS).matchAll(/var\((--color-[\w-]+)\)/g)) assert.ok(known.has(name), `inline CSS uses ${name}, which is not defined in src/index.css @theme`);
 assert.ok(fontFaces.includes("Anek Bangla"), "no Anek Bangla @font-face found in dist/assets");
 assert.deepEqual(JSON.parse(readFileSync(join(dist, "team/team.json"), "utf8")), team);
 console.log(`prerender: ${Object.keys(written).length} files and team/team.json written to dist/`);
