@@ -72,7 +72,7 @@ Docker layout:
   - The DAM sync the cron calls uses DAM-modelled prices, not a live scrape.
   - Verified here: the seed files generate (`python -m data_seed <dir>`); the compose file validates against the official compose-spec schema (draft 2020-12, 0 errors, and a deliberately broken copy fails), with every reference resolved.
 - CI: `.github/workflows/docker-smoke.yml` builds and starts the stack on a GitHub-hosted Linux Docker host on pushes that touch `docker-compose.yml`, `backend/`, `frontend/` or the workflow, or by hand.
-  - It checks health, the 13 MCP tools, the 100-case regression suite, the nginx proxy and SPA fallback, and that an escrow lock survives `docker compose restart backend`.
+  - It checks health, the 14 MCP tools, the 100-case regression suite, the nginx proxy and SPA fallback, and that an escrow lock survives `docker compose restart backend`.
   - Then it starts profile `data` and checks that pgvector and Neo4j hold exactly the backend's chunks and graph (`/rag/stats`), that a chunk's nearest neighbour is itself, and that n8n has both workflows switched on. It also reports, without requiring, n8n's import and startup log lines and whether the n8n container reaches the DAM-sync endpoint its workflow calls.
   - Run 43188379771 (2026-11-12): the default stack passed every check. Profile `data` failed: `data-seed` got `PermissionError` writing its volume, fixed by the `nocopy` mount above. Run 43190290880 stopped earlier: regression case COLD-005 (a 122-min outage) stayed in band at that hour, so the suite read 99/100; fixed by the power-cut outage range in §7.2.
   - Run 43192104384 (2026-11-12, commit `af327a3`, Docker 28.0.4, Compose 2.38.2) passed every required check: the default stack, the escrow across a restart, all three seeders exiting 0, pgvector and Neo4j matching the backend's 19 chunks, 194 nodes and 776 edges, and n8n 2.47.5 holding both workflows.
@@ -141,15 +141,15 @@ KrishiNexus/
 │   ├── main.py                         # FastAPI app: /mcp /rag /optimization /guardrails /agents /prompts /automation /edge /evals /ws
 │   ├── config.py                       # Settings, BDT clock, MODEL_CATALOG, ModelRouter (route_query)
 │   ├── schemas/
-│   │   ├── mcp_models.py               # 13 tool Input/Output models, JSON-RPC envelopes, anomaly requests
+│   │   ├── mcp_models.py               # 14 tool Input/Output models, JSON-RPC envelopes, anomaly requests
 │   │   └── api_models.py               # Step 2 REST request/response models
 │   ├── mcp_servers/
 │   │   ├── base.py                     # McpServer, ToolSpec, JsonRpcDispatcher, run_stdio, stable_unit, ToolExecutionError
 │   │   ├── bd_geo.py                   # districts/upazilas, name resolution, road distance x1.32, bridge tolls
 │   │   ├── anomaly_state.py            # ANOMALIES store for judge-injected power cuts / flash floods
-│   │   ├── registry.py                 # GATEWAY (13 tools), SERVER_DISPATCHERS, simulate_anomaly
+│   │   ├── registry.py                 # GATEWAY (14 tools), SERVER_DISPATCHERS, simulate_anomaly
 │   │   ├── dam_market_mcp.py           # Server 1 dam-market-mcp (4 tools)
-│   │   ├── agri_weather_sar_mcp.py     # Server 2 agri-weather-sar-mcp (5 tools), NETWORK_BLACKOUT ContextVar
+│   │   ├── agri_weather_sar_mcp.py     # Server 2 agri-weather-sar-mcp (6 tools), NETWORK_BLACKOUT ContextVar
 │   │   └── coldchain_iot_mcp.py        # Server 3 coldchain-iot-mcp (4 tools), 18 BCSA facilities
 │   ├── guardrails/
 │   │   ├── pii_scrubber.py             # BanglaPIIScrubber + PIIVault (PII_SCRUBBER); vault entries expire after 24 h (VAULT_TTL_SECONDS)
@@ -252,10 +252,25 @@ Successful calls return `content[0].text` (JSON) **and** `structuredContent` val
 | 11 | | `get_chamber_telemetry(facility_id, chamber_id)` | `GetChamberTelemetryInput` → `...Output` |
 | 12 | | `calculate_dynamic_shelf_life(crop, grade, transit_temp_c, rh_pct)` | `CalculateDynamicShelfLifeInput` → `...Output` |
 | 13 | | `reserve_collective_storage_slot(cluster_id, facility_id, tons, farmer_count)` | `ReserveCollectiveStorageSlotInput` → `...Output` |
+| 14 | `agri-weather-sar-mcp` | `get_river_discharge_forecast(latitude, longitude)` (GloFAS via the Open-Meteo Flood API; evidence only) | `GetRiverDischargeForecastInput` → `...Output` |
+
+Tool 14 reports modelled daily river discharge for the GloFAS cell (about 5 km) at a point: today's value, its 7-day
+change, its ratio to the last 30 days' median and the 7-day forecast peak (the trend or ratio is empty when its base is
+0, as for a stream rising from a dry bed). It is a hydrological model's estimate, not a gauge reading, and it is
+compared only with its own recent past, never with a danger level. It waits at most 4 s, keeps an answer for an hour,
+and offline, or on an answer it cannot read, it reports no numbers (`data_source: UNAVAILABLE`). `KNX_OPEN_METEO_FLOOD_URL`
+redirects it, as `KNX_OPEN_METEO_URL` does the forecast API. The climate agent reads it for the three haor districts at
+one reference cell each, surveyed on 3 Dec 2026 by the cell's 30-day median discharge: for Sunamganj and Kishoreganj the
+upazila point whose cell carried the most water (Jamalganj, Austagram); for Netrokona, where no upazila point sits on the
+haor's main channel, the main-channel cell nearest Khaliajuri (24.675N 91.075E, about 5 km away), from a survey of
+the 8 x 8 cell centres at 0.05 degrees around the Netrokona haor. The call starts with the flood tools so it overlaps them, and a failed call leaves only a trace line. The
+breach probability, alert, score and loan do not use it. The agent keeps the reading on its report as `river`, but the
+API's JSON leaves it out until `ClimateCreditReport` in `agents/state.py` declares that field; until then it shows only
+as the trace line.
 
 Shared enums (`schemas/mcp_models.py`): `Crop` (Cardinal Potato, Diamant Potato, Green Chili, Brinjal, Boro Rice),
 `Grade` (A/B/C), `HubType`, `AnomalySeverity`, `FloodAlertLevel`, `CropStage`, `UrgencyLevel`, `PowerSource`,
-`ReservationStatus`, `WeatherDataSource`. Facility ids `BCSA-[A-Z]{3}-\d{2}`, chambers `CH-\d{2}`.
+`ReservationStatus`, `WeatherDataSource`, `RiverDataSource`. Facility ids `BCSA-[A-Z]{3}-\d{2}`, chambers `CH-\d{2}`.
 
 ---
 

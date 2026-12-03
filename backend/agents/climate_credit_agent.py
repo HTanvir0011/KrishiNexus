@@ -4,7 +4,8 @@ Uses ``agri-weather-sar-mcp`` (live weather, 72-hour hourly forecast, haor flash
 Sentinel-1 backscatter + upstream rain, crop VPD/fungal stress, early-harvest dispatch) to clear the
 next 72 hours, then computes a verifiable Alternative Agri-Credit Score (300-850) from evidence the
 other agents produced: the signed quality certificate, the pooled B2B contract, the cold-storage
-warehouse receipt, climate risk and agronomic risk.
+warehouse receipt, climate risk and agronomic risk. In the haor it also reads the modelled river
+discharge (GloFAS via Open-Meteo) and attaches it to the report as evidence: no alert, score or loan uses it.
 
 Score = 300 + grade (<=120) + market linkage (<=110) + collateral (<=100) + climate (<=120)
             + agronomic (<=60) + verified identity (<=40)
@@ -12,8 +13,12 @@ Score = 300 + grade (<=120) + market linkage (<=110) + collateral (<=100) + clim
 
 from __future__ import annotations
 
+import asyncio
+import logging
+import time
+from collections.abc import Awaitable
 from datetime import timedelta
-from typing import Any
+from typing import Any, TypeVar
 
 from agents.state import ClimateCreditReport, KrishiAgentState, ScoreComponent, StepType
 from agents.tracing import TraceRecorder
@@ -24,7 +29,10 @@ from mcp_servers.agri_weather_sar_mcp import (
     calculate_haor_flash_flood_risk,
     compute_crop_vpd_stress,
     get_current_weather,
+    get_river_discharge_forecast,
     get_weather_by_datetime_range,
+    haor_river_point,
+    river_signal,
     simulated_sar_db,
     trigger_early_harvest_window,
 )
@@ -35,16 +43,47 @@ from schemas.mcp_models import (
     CropStage,
     FloodAlertLevel,
     GetCurrentWeatherInput,
+    GetRiverDischargeForecastInput,
+    GetRiverDischargeForecastOutput,
     GetWeatherByDatetimeRangeInput,
     Grade,
+    RiverSignal,
     TriggerEarlyHarvestWindowInput,
     UrgencyLevel,
 )
 
 AGENT = "climate_credit"
+T = TypeVar("T")
+logger = logging.getLogger("krishinexus.agents.climate_credit")
 LOAN_CAP_TK = 50_000.0
 ANNUAL_RATE_PCT = 6.0
 LENDER_MODEL = "Parametric micro-credit modelled on 6% collateral-free agri-loans (UCB-style) with iFarmer-style underwriting"
+
+
+class ClimateReportWithRiver(ClimateCreditReport):
+    """The climate report plus the river reading shown beside the flood risk (evidence only)."""
+
+    # shortcut: agents/state.py is not this workstream's file; once its ClimateCreditReport has this field, delete this
+    # class (until then the field is read with getattr and is left out of the API's JSON).
+    river: RiverSignal | None = None
+
+
+def _river_line(r: GetRiverDischargeForecastOutput, place: str) -> str:
+    if r.discharge_m3s is None or r.forecast_peak_date is None:
+        return r.note
+    parts = [f"River near {place}: {r.discharge_m3s:,.0f} m3/s modelled by GloFAS"]
+    if r.trend_7d_pct is not None:
+        parts.append(f"{r.trend_7d_pct:+.0f}% in 7 days")
+    if r.ratio_to_30d_median is not None:
+        parts.append(f"{r.ratio_to_30d_median:.2f}x its 30-day median")
+    return (", ".join(parts) + f"; forecast peak {r.forecast_peak_m3s:,.0f} m3/s on {r.forecast_peak_date:%d %b}. "
+            "Evidence only: the breach probability does not use it.")
+
+
+async def _timed(call: Awaitable[T]) -> tuple[T, float]:
+    """The result and the call's own duration in ms, for a call that runs beside others."""
+    started = time.perf_counter()
+    return await call, (time.perf_counter() - started) * 1000
 
 
 def _ltv_for(score: int) -> float:
@@ -81,8 +120,10 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
     forecast = await trace.mcp(AGENT, "get_weather_by_datetime_range", get_weather_by_datetime_range,
                                GetWeatherByDatetimeRangeInput(latitude=upazila.lat, longitude=upazila.lon,
                                                               start_date=today, end_date=today + timedelta(days=2)),
-                               lambda r: f"72 h: {r.total_precipitation_mm} mm rain, {len(r.storm_warnings)} storm warning(s) "
-                                         f"({r.data_source.value}).")
+                               lambda r: f"72 h: {r.total_precipitation_mm} mm rain, {len(r.storm_warnings)} storm warning(s)"
+                                         + (f", reference evapotranspiration (FAO-56 ET0) {r.total_reference_et0_mm} mm"
+                                            if r.total_reference_et0_mm is not None else "")
+                                         + f" ({r.data_source.value}).")
 
     haor = upazila.name in HAOR_UPAZILAS
     alert: FloodAlertLevel | None = None
@@ -91,7 +132,12 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
     sar = None
     sar_source = None
     dispatch_id = None
+    river = None
     if haor:
+        point = haor_river_point(upazila.district)
+        river_params = GetRiverDischargeForecastInput(latitude=point.lat, longitude=point.lon) if point else None
+        # Started first so a slow Flood API overlaps the flood tools; awaited below, where its trace line belongs.
+        river_call = asyncio.create_task(_timed(get_river_discharge_forecast(river_params))) if river_params else None
         if state.sar_backscatter_override_db is not None:
             sar, sar_source = state.sar_backscatter_override_db, "farmer/operator supplied Sentinel-1 scene"
         else:
@@ -111,6 +157,16 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
                                    lambda r: f"Early-harvest {r.dispatch_id}: {r.trucks_required} trucks, "
                                              f"{r.combine_harvesters_required} combines, done by {r.harvest_complete_by:%d %b %H:%M}.")
             dispatch_id = plan.dispatch_id
+        if river_call is not None:
+            try:  # evidence only: whatever happens to the river call, the flood alert and the loan stand without it
+                reading, took_ms = await river_call  # its own duration: it ran beside the flood tools
+                await trace.emit(AGENT, StepType.MCP_CALL, _river_line(reading, point.name), tool="get_river_discharge_forecast",
+                                 latency_ms=took_ms, data={"arguments": river_params.model_dump(mode="json")})
+                river = river_signal(reading, f"{point.name}, {point.district}")
+            except Exception as exc:
+                logger.exception("river reading failed for %s", point.name)
+                await trace.emit(AGENT, StepType.THOUGHT, f"No river reading near {point.name} ({type(exc).__name__}); "
+                                                           "the flood report stands without it.")
     else:
         await trace.emit(AGENT, StepType.THOUGHT, f"{upazila.name} is outside the haor basin: flash-flood model not applicable; "
                                                    "using the 72 h storm and rain forecast.")
@@ -160,7 +216,7 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
 
     ltv = _ltv_for(score)
     loan = min(LOAN_CAP_TK, ltv * collateral_value) // 500 * 500 if ltv else 0.0
-    report = ClimateCreditReport(
+    report = ClimateReportWithRiver(
         temperature_c=weather.temperature_c, relative_humidity_pct=weather.relative_humidity_pct,
         weather_source=weather.data_source.value, rain_next_72h_mm=forecast.total_precipitation_mm,
         storm_warnings=forecast.storm_warnings, flood_applicable=haor, flood_alert_level=alert,
@@ -169,7 +225,7 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
         fungal_risk_level=vpd.fungal_risk_level, pathogen=vpd.pathogen, early_harvest_dispatch_id=dispatch_id,
         credit_score=score, score_band=_band(score), score_components=components, loan_eligible=loan > 0,
         loan_amount_tk=float(loan), annual_rate_pct=ANNUAL_RATE_PCT, tenor_months=6 if receipt else 4,
-        collateral=collateral, lender_model=LENDER_MODEL, prompt_version=prompt.version,
+        collateral=collateral, lender_model=LENDER_MODEL, prompt_version=prompt.version, river=river,
     )
     await trace.emit(AGENT, StepType.DECISION,
                      f"72 h clearance {'OK' if clearance else 'NOT CLEAR'}; credit score {score}/850 ({report.score_band}); "
