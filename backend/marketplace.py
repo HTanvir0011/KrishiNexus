@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -229,6 +230,7 @@ class AcceptBid(BaseModel):
 
 
 class TemperatureReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     temp_c: float = Field(ge=-5, le=55)
     rh_pct: float = Field(default=85, ge=5, le=100)
 
@@ -793,7 +795,8 @@ async def stream(since: Annotated[int | None, Query(ge=0)] = None,
         raise HTTPException(status_code=503, detail="The live feed is full; poll GET /market/events instead.",
                             headers={"Retry-After": "30"})
     resume = last_event_id.strip() if last_event_id else ""
-    after = int(resume) if resume.isdigit() else since if since is not None else EVENTS.seq
+    # ASCII digits only, at most 19: str.isdigit() also passes "²" and int() refuses over 4,300 digits (both were a 500).
+    after = int(resume) if re.fullmatch(r"[0-9]{1,19}", resume) else since if since is not None else EVENTS.seq
     return StreamingResponse(_sse(after), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 

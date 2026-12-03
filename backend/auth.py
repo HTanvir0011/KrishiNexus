@@ -6,7 +6,8 @@ seeded accounts share a published demo password, and the other API routes stay o
 Anyone can sign up (POST /auth/register) as a farmer, buyer or driver, active at once; co-op, cold-storage and bank
 accounts wait for an admin to approve them. A sign-up's national ID, phone and wallet number are kept only as HMAC
 digests (for duplicate and payout checks) and masked forms; such accounts sign in with their own password, never by
-quick login. Accounts persist in .state/users.json (delete it to re-seed).
+quick login. Accounts persist in .state/users.json (delete it to re-seed). Five wrong passwords for one account within
+15 minutes pause that account's password login (429) until the oldest ages out.
 """
 
 from __future__ import annotations
@@ -37,6 +38,10 @@ DEMO_PASSWORD = "krishi2026"  # shown on the login page; every seeded account us
 PBKDF2_ROUNDS = 200_000
 TOKEN_TTL_SECONDS = 12 * 3600
 MAX_SELF_REGISTERED = 500
+LOCKOUT_FAILURES, LOCKOUT_WINDOW_S = 5, 15 * 60  # wrong passwords per account before its password login pauses
+# The published demo password and the commonest 8+ character ones: a sign-up's own password may be none of them.
+WEAK_PASSWORDS = {DEMO_PASSWORD, "12345678", "123456789", "1234567890", "password", "password1", "11111111", "00000000",
+                  "qwertyui", "abcd1234", "iloveyou"}
 BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 
 
@@ -112,27 +117,33 @@ class Registration(BaseModel):
     def organization_for_institutions(self) -> Registration:
         if Role(self.role) in REVIEWED_ROLES and not self.organization:
             raise ValueError("organization is required for co-op, cold-storage and bank accounts")
+        if self.password.lower() in WEAK_PASSWORDS or self.password in (self.phone, self.nid, self.wallet_number):
+            raise ValueError("choose a password that is not the published demo password, a common password or your own "
+                             "phone, national ID or wallet number")
         return self
 
 
 class NewUser(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=2, max_length=60)
     role: Role
     district: str = Field(default="", max_length=40)
     title: str = Field(default="", max_length=80)
-    password: str | None = Field(default=None, min_length=6, max_length=128, description="Defaults to the demo password.")
+    password: str | None = Field(default=None, min_length=8, max_length=128, description="Defaults to the demo password.")
 
 
 class UserPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=2, max_length=60)
     role: Role | None = None
     district: str | None = Field(default=None, max_length=40)
     title: str | None = Field(default=None, max_length=80)
     active: bool | None = None
-    password: str | None = Field(default=None, min_length=6, max_length=128)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
 class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     user_id: str = Field(min_length=3, max_length=40, description="Account id, any case, e.g. farm-ran-001.")
     password: str | None = Field(default=None, max_length=128, description="Omit for the demo quick login.")
 
@@ -196,6 +207,7 @@ class UserBook:
         self.users: dict[str, User] = {}
         self.password_hashes: dict[str, str] = {}
         self.kyc_digests: dict[str, dict[str, str]] = {}  # user_id -> {"nid", "phone", "wallet"}: HMAC hex digests
+        self.failures: dict[str, list[float]] = {}  # user_id -> monotonic times of recent wrong passwords (memory only)
         if USERS_FILE.exists():
             records = json.loads(USERS_FILE.read_text(encoding="utf-8"))
             self.users = {r["user_id"]: User(**r) for r in records}
@@ -226,17 +238,30 @@ class UserBook:
             return list(self.users.values())
 
     def authenticate(self, user_id: str, password: str | None) -> User:
-        """The active account for this id (any case); with a password, only if it matches."""
+        """The active account for this id (any case); with a password, only if it matches. After LOCKOUT_FAILURES wrong
+        passwords within LOCKOUT_WINDOW_S an account's password login pauses (429) until the oldest one ages out; it is
+        counted per account, not per address, so rotating addresses doesn't help a guesser."""
         user = self.users.get(user_id.strip().upper())
-        # A public host sets KNX_ADMIN_PASSWORD: admin accounts then need it, and neither quick login nor the published
-        # demo password opens them. Unset (local runs), admins log in like every other demo account.
-        admin_password = os.getenv("KNX_ADMIN_PASSWORD")
-        if admin_password and user is not None and user.role is Role.ADMIN:
-            if password is None or not hmac.compare_digest(password.encode(), admin_password.encode()):
-                raise HTTPException(status_code=401, detail="Admin accounts need the admin password on this server.")
+        if password is not None and user is not None:
+            now = time.monotonic()
+            with self._lock:
+                recent = self.failures[user.user_id] = [t for t in self.failures.get(user.user_id, ())
+                                                         if now - t < LOCKOUT_WINDOW_S]
+            if len(recent) >= LOCKOUT_FAILURES:
+                wait = int(recent[0] + LOCKOUT_WINDOW_S - now) + 1
+                raise HTTPException(status_code=429, headers={"Retry-After": str(wait)},
+                                    detail=f"Too many wrong passwords for this account; try again in {wait // 60 + 1} minutes.")
+            try:
+                self._check_password(user, password)
+            except HTTPException:
+                with self._lock:
+                    self.failures.setdefault(user.user_id, []).append(now)
+                raise
+            self.failures.pop(user.user_id, None)
         elif password is not None:
-            if user is None or not password_matches(password, self.password_hashes[user.user_id]):
-                raise HTTPException(status_code=401, detail="Wrong account ID or password.")
+            raise HTTPException(status_code=401, detail="Wrong account ID or password.")
+        elif user is not None and user.role is Role.ADMIN and os.getenv("KNX_ADMIN_PASSWORD"):
+            raise HTTPException(status_code=401, detail="Admin accounts need the admin password on this server.")
         elif user is not None and user.self_registered:
             raise HTTPException(status_code=401, detail="Enter this account's password: quick login only opens the demo accounts.")
         if user is not None and user.pending_review:
@@ -244,6 +269,16 @@ class UserBook:
         if user is None or not user.active:
             raise HTTPException(status_code=403, detail="That account does not exist or is disabled.")
         return user
+
+    def _check_password(self, user: User, password: str) -> None:
+        # A public host sets KNX_ADMIN_PASSWORD: admin accounts then need it, and neither quick login nor the published
+        # demo password opens them. Unset (local runs), admins log in like every other demo account.
+        admin_password = os.getenv("KNX_ADMIN_PASSWORD")
+        if admin_password and user.role is Role.ADMIN:
+            if not hmac.compare_digest(password.encode(), admin_password.encode()):
+                raise HTTPException(status_code=401, detail="Admin accounts need the admin password on this server.")
+        elif not password_matches(password, self.password_hashes[user.user_id]):
+            raise HTTPException(status_code=401, detail="Wrong account ID or password.")
 
     def register(self, body: Registration) -> User:
         """A self-registered account: active for farmers, buyers and drivers, waiting for an admin for the others."""
@@ -341,7 +376,8 @@ def user_from_token(token: str, now: float | None = None) -> User | None:
     """The active account a token was issued to, or None if it is forged, expired, disabled or deleted."""
     payload, _, signature = token.rpartition(".")
     user_id, _, expires = payload.partition(".")
-    if not (payload and expires.isdigit() and hmac.compare_digest(signature, _sign(payload))):
+    # Bytes: compare_digest raises on a str with non-ASCII characters, which a forged header can carry.
+    if not (payload and expires.isdigit() and hmac.compare_digest(signature.encode(), _sign(payload).encode())):
         return None
     if int(expires) < (now or time.time()):
         return None
@@ -385,7 +421,7 @@ def register(body: Registration) -> Registered:  # sync: the password hash runs 
 
 
 @router.post("/login", response_model=Session)
-async def login(body: LoginRequest) -> Session:
+def login(body: LoginRequest) -> Session:  # sync like register: the password hash runs in a worker thread, off the event loop
     """Log in with an account id and password, or (demo quick login) with the id alone; returns a signed token."""
     user = USERS.authenticate(body.user_id, body.password)
     return Session(token=issue_token(user.user_id), expires_in_s=TOKEN_TTL_SECONDS, user=user)

@@ -22,7 +22,7 @@ GET    /agents/trace-history         Recent trace events (optional ?session_id=.
 GET    /prompts/registry             Versioned XML prompts, DSPy-style optimisation scores and diffs
 GET    /automation/truck-pools       Durable 5-ton union truck pools
 POST   /automation/truck-pools/join  Add a micro-lot to a pool (auto-dispatch + escrow at 5,000 kg)
-POST   /automation/truck-pools/reset Re-seed the demo pools
+POST   /automation/truck-pools/reset Re-seed the demo pools (admin)
 POST   /automation/truck-pools/{pool_id}/transit-check  A truck's temperature reading; reroutes when shelf life is at risk
 POST   /automation/n8n/daily-dam-sync          6:00 AM DAM price sync job
 POST   /automation/n8n/hourly-sar-flood-check  Hourly Sentinel-1 haor flood job
@@ -58,11 +58,12 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Literal
 
-from fastapi import Body, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -223,6 +224,23 @@ _RPC_OPENAPI: dict[str, Any] = {
 }
 
 
+# Single-flight runs of the CPU-heavy open jobs (a holdout refresh took 31 CPU-seconds on a laptop; the hosted demo has a
+# tenth of one CPU): callers share the run in progress, and a finished result is reused while it is fresh, so a page
+# every visitor opens or a refresh button pressed in a loop can't queue up work. Each report carries its own timestamp.
+_RUNS: dict[str, tuple[float, asyncio.Future[Any]]] = {}
+
+
+async def _single_flight(key: str, fresh_s: float, compute: Callable[[], Awaitable[Any]]) -> Any:
+    now = time.monotonic()
+    started, run = _RUNS.get(key, (0.0, None))
+    reusable = run is not None and run.get_loop() is asyncio.get_running_loop() and (
+        not run.done() or (not run.cancelled() and run.exception() is None and now - started < fresh_s))
+    if not reusable:
+        started, run = now, asyncio.ensure_future(compute())
+        _RUNS[key] = (started, run)
+    return await asyncio.shield(run)  # a caller that hangs up doesn't cancel the run the others wait for
+
+
 async def _serve_jsonrpc(request: Request, dispatcher: JsonRpcDispatcher) -> Response:
     """Decode the raw body so malformed JSON yields a JSON-RPC -32700 error rather than HTTP 422."""
     try:
@@ -380,10 +398,16 @@ async def rag_stats() -> dict[str, Any]:
     return {"retriever": get_retriever().stats, "graph": get_graph().stats(), "pgvector_schema": PGVECTOR_SCHEMA}
 
 
+MAX_DEDUP_CHUNKS = 1_000  # deduplication compares each chunk with every kept one: 4,000 took 5 s on a laptop core
+
+
 @app.post("/optimization/compress", response_model=CompressResponse, tags=["optimization"])
-async def optimization_compress(body: CompressRequest) -> CompressResponse:
-    compression = TOKEN_OPTIMIZER.compress_prompt_llmlingua(body.raw_context, body.target_ratio)
+def optimization_compress(body: CompressRequest) -> CompressResponse:  # sync: the CPU work runs in a worker thread
     chunks = body.chunks or [s for s in re.split(r"(?<=[.!?।])\s+", body.raw_context) if s.strip()]
+    if len(chunks) > MAX_DEDUP_CHUNKS:
+        raise HTTPException(status_code=422, detail=f"{len(chunks):,} chunks or sentences to deduplicate; at most "
+                                                    f"{MAX_DEDUP_CHUNKS:,} per request.")
+    compression = TOKEN_OPTIMIZER.compress_prompt_llmlingua(body.raw_context, body.target_ratio)
     return CompressResponse(
         compression=compression,
         deduplication=TOKEN_OPTIMIZER.deduplicate_semantic_chunks(chunks, body.similarity_threshold),
@@ -530,14 +554,18 @@ async def automation_truck_pools_transit_check(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@app.post("/automation/truck-pools/reset", response_model=list[PoolView], tags=["automation"])
+@app.post("/automation/truck-pools/reset", response_model=list[PoolView], tags=["automation"],
+          dependencies=[Depends(auth.admin_user)])
 async def automation_truck_pools_reset() -> list[PoolView]:
+    """Admin: re-seed the demo pools, removing every farmer's joined lot (like POST /market/reset)."""
     return TRUCK_POOLS.reset()
 
 
 @app.post("/automation/n8n/daily-dam-sync", response_model=DamSyncReport, tags=["automation"])
 async def automation_daily_dam_sync() -> DamSyncReport:
-    return await N8N_HANDLERS.daily_dam_sync()
+    """The daily job re-indexes every district's bulletin (about 30 CPU-seconds on a laptop): one run at a time, and a
+    call within 10 minutes of the last run returns that run's report (same run_id)."""
+    return await _single_flight("daily-dam-sync", 600.0, N8N_HANDLERS.daily_dam_sync)
 
 
 @app.post("/automation/n8n/hourly-sar-flood-check", response_model=SarFloodReport, tags=["automation"])
@@ -695,21 +723,28 @@ async def edge_lora_dataset(
 
 @app.get("/evals/metrics", response_model=RagasReport, tags=["evals"])
 async def evals_metrics(refresh: bool = False) -> RagasReport:
-    """Measured RAGAS-style retrieval metrics, MCP schema validity and PII recall (cached 10 minutes)."""
-    return await EVALUATION_ENGINE.get_ragas_metrics(max_age_s=0.0 if refresh else 600.0)
+    """Measured RAGAS-style retrieval metrics, MCP schema validity and PII recall (cached 10 minutes; `refresh`
+    recomputes at most every 5 minutes, one run at a time; `generated_at` says when)."""
+    return await _single_flight("metrics", 300.0 if refresh else 600.0,
+                                lambda: EVALUATION_ENGINE.get_ragas_metrics(max_age_s=0.0))
 
 
 @app.get("/evals/holdout", response_model=HoldoutReport, tags=["evals"])
 async def evals_holdout(refresh: bool = False) -> HoldoutReport:
-    """The frozen 66-probe blind retrieval test, computed live (cached 10 minutes). Never tune rules against it."""
-    return await get_holdout_report(max_age_s=0.0 if refresh else 600.0)
+    """The frozen 66-probe blind retrieval test, computed live (cached 10 minutes; `refresh` recomputes at most every
+    5 minutes, one run at a time; `generated_at` says when). Never tune rules against it."""
+    return await _single_flight("holdout", 300.0 if refresh else 600.0, lambda: get_holdout_report(max_age_s=0.0))
 
 
 @app.post("/evals/run-regression", response_model=RegressionReport, tags=["evals"])
 async def evals_run_regression(body: RegressionRequest | None = None) -> RegressionReport:
-    """Run the seeded regression suite: `sample_size` cases in each of the five categories (20 -> 100 cases)."""
+    """Run the seeded regression suite: `sample_size` cases in each of the five categories (20 -> 100 cases). The
+    landing page runs it for every visitor and it injects test anomalies into the live store while it runs, so runs
+    are single-flight and a result is reused for a minute (`started_at` says when it ran)."""
     request = body or RegressionRequest()
     unknown = set(request.categories or []) - set(CATEGORY_RUNNERS)
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unknown categories {sorted(unknown)}; choose from {list(CATEGORY_RUNNERS)}.")
-    return await EVALUATION_ENGINE.run_regression_suite(request.sample_size, request.categories)
+    key = f"regression|{request.sample_size}|{','.join(sorted(request.categories)) if request.categories else '*'}"
+    return await _single_flight(key, 60.0,
+                                lambda: EVALUATION_ENGINE.run_regression_suite(request.sample_size, request.categories))
