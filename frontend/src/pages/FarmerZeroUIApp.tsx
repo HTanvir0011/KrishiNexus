@@ -2,10 +2,13 @@ import { Ban, Camera, Check, CloudRain, ImageUp, Landmark, Mic, ScanLine, Shield
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, ApiError, type Crop, type GradeableCrop, type SamplePreset, type VoiceInteractBody } from "../api/client";
+import { AnswerCard, AnswerPending } from "../components/AnswerCard";
 import { CameraDialog, downscalePhoto } from "../components/CameraCapture";
 import { CertificateCard, OpticalGraderCanvas, SCAN_DURATION_MS, WarningNote } from "../components/OpticalGraderCanvas";
 import { Badge, Button, Spinner } from "../components/ui";
+import { isUnanswered } from "../lib/answer";
 import { bnDigits, cn, kg, tk } from "../lib/format";
+import { riverLine } from "../lib/river";
 import { hasBanglaVoice, listenOnce, recordOnce, speak, speechRecognitionSupported } from "../lib/speech";
 import { englishSummary } from "../lib/summary";
 import { getState, pushAlert, refreshPools, refreshQuota, refreshTelemetry, setState, useAppState } from "../state/store";
@@ -88,6 +91,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   const [consented, setConsented] = useState(storedConsent);
   const [askConsent, setAskConsent] = useState<(() => void) | null>(null);
   const [typed, setTyped] = useState("");
+  // The question in flight: when it was sent (the wait shows its seconds), its session (feedback on an answer that ran no
+  // agents still names it) and, once answered live, its round trip.
+  const [asked, setAsked] = useState<{ at: number; sessionId: string; ms: number | null }>({ at: 0, sessionId: "", ms: null });
   /** Run an action that uses the farmer's own voice or photo, asking for consent the first time. */
   const withConsent = (action: () => void) => (consented ? action() : setAskConsent(() => action));
   const agree = () => {
@@ -121,6 +127,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
     setJoined(null);
     setNotice(null);
     const sessionId = `KNX-UI-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+    const started = performance.now();
+    setAsked({ at: started, sessionId, ms: null });
     setState({ activeSessionId: sessionId });
     // A farmer's own words are placed in their home district (with the upazila when a preset covers it).
     const place = me?.district
@@ -142,14 +150,19 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
       if (response.data.status === "NEEDS_CLARIFICATION") {
         clarifyFrom.current = asked ?? (audio ? response.data.transcription.raw_transcript : preset.question);
       }
+      setAsked({ at: started, sessionId, ms: response.live ? performance.now() - started : null });
       setState({ lastVoice: response.data, backendLive: response.live });
       const plan = response.data.orchestration?.state;
       if (plan?.syndicate_bypass_plan?.pool) setState({ focusPoolId: plan.syndicate_bypass_plan.pool.pool_id });
       if (plan?.cold_storage_arbitrage_plan?.facility) {
         setState({ focusChamber: { facilityId: plan.cold_storage_arbitrage_plan.facility.facility_id, chamberId: "CH-01", district: plan.district } });
       }
-      if (!response.live) pushAlert("warn", "Backend offline", "Showing the cached demo decision; start the backend for live agents.");
-      await Promise.all([refreshPools(), refreshTelemetry(), refreshQuota()]);
+      if (!response.live) {
+        pushAlert("warn", "Backend offline", body.preset_id ? "Showing the cached demo decision; start the backend for live agents."
+          : "Your question was not answered; try again when the server is back.");
+      }
+      // Only a decision moves pools, chambers and quota; a farming question answered from the library changes none of them.
+      if (plan) await Promise.all([refreshPools(), refreshTelemetry(), refreshQuota()]);
     } catch (error) {
       pushAlert("danger", "Voice request rejected", error instanceof ApiError ? error.message : String(error));
     } finally {
@@ -283,7 +296,11 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   const spotValue = cold?.circuit_breaker?.spot_branch_value_bdt ?? (offer !== null ? offer * qty : null);
   const storeFirst = cold?.decision?.startsWith("STORE") ?? false;
   const flood = credit?.flood_applicable && credit.flood_breach_probability_pct !== null ? credit : null;
+  const river = riverLine(credit?.river, "en");
   const transcript = busy === "voice" ? null : heard ?? result?.transcription.scrubbed_transcript ?? selected.question;
+  const unanswered = result !== null && isUnanswered(result);
+  // A reply to show: an agent decision, or a farming question answered without one (advisory: no decision cards).
+  const answered = result !== null && result.status !== "NEEDS_CLARIFICATION" && !unanswered;
 
   return (
     <div className={cn("flex justify-center", className)}>
@@ -348,7 +365,10 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             </form>
             <div className="mt-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
               {transcript === null
-                ? <span lang="bn" className="flex items-center gap-2 text-[14px] text-emerald-800"><Spinner /> এজেন্টরা বিশ্লেষণ করছে…</span>
+                ? <>
+                  {heard && <p lang="bn" className="voice m-0 mb-2 text-[16px] leading-relaxed text-slate-900">{heard}</p>}
+                  <AnswerPending since={asked.at} lang="both" />
+                </>
                 : <p lang="bn" className="voice m-0 text-[16px] leading-relaxed text-slate-900">{transcript}</p>}
               {result && busy !== "voice" && (
                 <div className="mt-2 flex flex-wrap gap-1">
@@ -359,6 +379,16 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 </div>
               )}
             </div>
+            {/* The server never saw the question: a notice, not advice, so it gets no answer card and no provenance. */}
+            {unanswered && busy !== "voice" && (
+              <p role="status" className="m-0 mt-2 flex gap-2 rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
+                <WifiOff className="mt-1 size-4 shrink-0 text-amber-700" aria-hidden />
+                <span>
+                  <span lang="bn" className="voice block text-[16px] leading-relaxed text-amber-950">{result.spoken_response_bn}</span>
+                  <span className="mt-1 block text-[12.5px] text-amber-900/80">{result.answer?.reason}</span>
+                </span>
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="farmer-step-2">
@@ -426,15 +456,18 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             </div>
           )}
 
-          {state && busy !== "voice" && (
+          {answered && busy !== "voice" && (
             <section ref={decisionRef} aria-labelledby="farmer-step-3" className="animate-rise space-y-3">
-              <StepTitle id="farmer-step-3" n={3} bn="সিদ্ধান্ত" en="Your decision" />
+              {/* Without an agent run (a farming question), only the answer itself: no empty decision cards. */}
+              {state
+                ? <StepTitle id="farmer-step-3" n={3} bn="সিদ্ধান্ত" en="Your decision" />
+                : <StepTitle id="farmer-step-3" n={3} bn="উত্তর" en="Your answer" />}
 
               {flood && (
                 <DecisionCard tone={flood.flood_alert_level === "RED" ? "rose" : flood.flood_alert_level === "GREEN" ? "emerald" : "amber"}
                   icon={<CloudRain className="size-5" aria-hidden />} bn="হাওর বন্যার সতর্কতা" en="Haor flood alert (Sentinel-1)"
                   value={`${flood.flood_breach_probability_pct?.toFixed(1)}%`}
-                  detail={`Chance the embankment breaks in 72 hours · ${flood.flood_alert_level?.toLowerCase()} · SAR ${flood.sar_backscatter_db} dB`} />
+                  detail={`Chance the embankment breaks in 72 hours · ${flood.flood_alert_level?.toLowerCase()} · SAR ${flood.sar_backscatter_db} dB${river ? `. ${river}` : ""}`} />
               )}
 
               {offer !== null && spotValue !== null && (
@@ -469,20 +502,19 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 </p>
               )}
 
-              <div className="rounded-xl bg-emerald-50/70 p-3 ring-1 ring-inset ring-emerald-700/10">
-                <p lang="bn" className="voice m-0 text-[16px] leading-relaxed text-slate-900">{result?.spoken_response_bn}</p>
+              <AnswerCard text={result.spoken_response_bn} answer={result.answer ?? state?.answer_meta} lang="both" roundTripMs={asked.ms}>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button variant="quiet" className="text-emerald-800" onClick={() => listen("bn-BD")}><Volume2 className="size-4" aria-hidden /> <span lang="bn">শুনুন</span></Button>
                   <Button variant="quiet" onClick={() => listen("en-US")}><Volume2 className="size-4" aria-hidden /> English</Button>
                 </div>
                 {notice && <p className="m-0 mt-1 text-[12.5px] text-slate-600" role="status">{notice}</p>}
-              </div>
-              {me && (
+              </AnswerCard>
+              {me && state && (
                 <Link to="/os/trade" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-3 text-[15px] font-semibold text-white no-underline shadow-sm hover:bg-amber-700">
                   <span lang="bn">সরাসরি ক্রেতাদের কাছে বেচুন</span> · Sell directly to buyers →
                 </Link>
               )}
-              <AdviceFeedback key={state.session_id} sessionId={state.session_id} />
+              <AdviceFeedback key={state?.session_id ?? asked.sessionId} sessionId={state?.session_id ?? asked.sessionId} />
             </section>
           )}
         </div>
@@ -612,7 +644,7 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
     if (useful === null) return;
     setFeedbackState("sending");
     try {
-      await api.sendFeedback({ useful, comment: comment.trim() || undefined, session_id: sessionId, lang, context: "farmer_decision" });
+      await api.sendFeedback({ useful, comment: comment.trim() || undefined, session_id: sessionId || undefined, lang, context: "farmer_decision" });
       setFeedbackState("sent");
     } catch (error) {
       setFeedbackState("idle");
