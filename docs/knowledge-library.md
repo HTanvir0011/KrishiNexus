@@ -27,26 +27,43 @@ Field guides apply nationally.
   summary, so a question in Bangla, dialect or Banglish finds a document by either language. The lexicon in
   `rag/lexicon.py` maps spoken and dialect forms (e.g. "ঢলে পড়ছে", "dhole porche", "কারেন্ট পোকা") to the
   English concepts in the text.
-- **Dialect retriever.** When `models/retrieval` is installed, the 18 documents it was trained on are embedded
-  exactly as in training; a field guide it never saw is embedded with its Bangla title and summary first.
-- **Nothing relevant.** A question that names no crop and no farming concept the library covers (cricket, a visa,
-  a phone repair) gets the CRAG verdict `INCORRECT` with no context and no live data added, so the answer engine
-  can say it has nothing on that. A question that borrows a farm word (for example "dam" for price) still
-  retrieves.
+- **Dialect retriever.** When `models/retrieval` is installed, every document is embedded as its contextual header and
+  English text, the form the 18 documents it was trained on had. (Embedding the field guides Bangla first made them
+  outscore those 18 on Bangla questions: the seed-potato guide topped "store or sell my potatoes?".) On the hosted
+  node the model server's copy embeds the whole library in one `/embed` call.
+- **Nothing relevant.** `CragReport.nothing_relevant` is true, the verdict is `INCORRECT`, and no context, graph or
+  live data is added when the library has nothing on the question (`crag_pipeline.is_nothing_relevant`):
+  - a question that names a crop is always about the library;
+  - otherwise it needs a farming anchor: a lexicon term (Bangla, dialect, Banglish or English) or an English farm word
+    (`lexicon.FARM_WORDS`). Weak words (`lexicon.WEAK_TERMS`: ওষুধ, বিষ, দাম, dam, bank, ঋণ, symptoms such as মাথা
+    ঘুরছে) help retrieval but never make a question relevant on their own;
+  - a person's or an animal's illness (`lexicon.HEALTH_TERMS`: জ্বর, প্রেসার, ডাক্তার, পেট ফুলে...) with no crop is
+    not about the library, unless the question names a pesticide or spraying (poisoning is covered);
+  - and some passage must hold at least `RELEVANCE_FLOOR` (0.2) of the question's IDF-weighted words and concepts,
+    with words the index lacks weighted 2.0 (a word in one chunk weighs about 3.8).
 - **Fine-tuning.** `edge_node/ollama_local.build_sft_dataset` reads only `KNOWLEDGE_DOCS`, never the retriever, so
   the SFT datasets v4 to v7 are byte-identical to before the library grew.
 
 ## Measured (3 Dec 2026, `backend/tests/check_knowledge.py` and the eval suites)
 
+The library questions are **in-sample**: they were written alongside the lexicon, which holds phrases from some of
+them (and the 3 Dec review's questions, now added, were fixed one by one), so their recall is an upper bound. The
+held-out questions were written by the agent that made the review fixes, before making them, and are never used to
+tune the lexicon or the relevance gate; read those figures as the closer estimate. Neither set was written by farmers.
+
 | | dialect retriever installed | not installed |
 | --- | --- | --- |
-| Library questions (108, Bangla, dialect, Banglish, English): recall@1 / recall@3 | 0.898 / 1.000 | 0.843 / 1.000 |
-| Off-topic questions graded `INCORRECT` | 10 of 10 | 10 of 10 |
-| Blind holdout (66 frozen probes, gold in the original 18): top-1 / top-3 | 0.818 / 0.924 (was 0.833 / 0.970 with 18 documents) | 0.636 / 0.864 (was 0.500 / 0.848) |
-| RAGAS context precision / recall (19 questions) | 0.974 / 1.000 | 0.987 / 1.000 |
-| Index build (64 documents, 67 chunks) | about 7 s, about +0.7 GB RSS (onnxruntime, local model) | about 0.4 s, +4 MB RSS |
+| Library questions, in-sample (127, Bangla, dialect, Banglish, English): recall@1 / recall@3 | 0.835 / 1.000 | 0.835 / 1.000 |
+| Held-out questions (35): recall@1 / recall@3 | 0.686 / 0.886 | 0.629 / 0.857 |
+| Off-topic questions with "nothing relevant": in-sample / held-out | 22 of 22 / 10 of 10 | 22 of 22 / 10 of 10 |
+| Blind holdout (66 frozen probes, gold in the original 18): top-1 / top-3 | 0.818 / 0.909 (0.833 / 0.970 with 18 documents) | 0.621 / 0.879 (0.500 / 0.848) |
+| RAGAS faithfulness / answer relevancy (19 questions, landing page) | 1.000 / 1.000 | 1.000 / 1.000 |
+| RAGAS context precision / recall | 0.974 / 1.000 | 0.991 / 1.000 |
+| Index build (64 documents, 67 chunks) | about 4 s, about +0.55 GB RSS (onnxruntime, local model) | about 0.3 s, +3 MB RSS |
 
-With 46 more documents competing, a few holdout probes about the original 18 now rank a field guide first.
+With 46 more documents competing, a few holdout probes about the original 18 now rank a field guide first, and the
+new Sylheti flood words (বান, বান্দ) pull one negation probe ("no fear of flood this year, but...") to the flood
+document.
 
 ## Documents
 
@@ -92,7 +109,7 @@ Scope is crops; districts ("national" when the document applies across Banglades
 | `BARI-POT-PEST-01` | Cutworms and aphids in potato | আলুর কাটুই পোকা ও জাব পোকা দমন | BARI Tuber Crops Research Centre | Cardinal Potato, Diamant Potato; national |
 | `BARI-POT-WILT-01` | Bacterial wilt and common scab of potato | আলুর ঢলে পড়া রোগ ও দাদ রোগ | BARI Tuber Crops Research Centre | Cardinal Potato, Diamant Potato; national |
 | `BARI-POT-HARVEST-01` | Lifting, sorting and home storage of potatoes | আলু তোলা, বাছাই ও ঘরে সংরক্ষণ | BARI Tuber Crops Research Centre | Cardinal Potato, Diamant Potato; national |
-| `CIP-SEED-POT-01` | Healthy seed potato: roguing and diffused-light storage | ভালো বীজ আলু: রোগা গাছ তোলা ও বিক্ষিপ্ত আলোয় সংরক্ষণ | International Potato Center (CIP) and BARI Tuber Crops Research Centre | Cardinal Potato, Diamant Potato; national |
+| `CIP-SEED-POT-01` | Healthy seed potato: roguing and diffused-light storage | ভালো বীজ আলু: রোগাক্রান্ত গাছ তুলে ফেলা ও বিক্ষিপ্ত আলোয় সংরক্ষণ | International Potato Center (CIP) and BARI Tuber Crops Research Centre | Cardinal Potato, Diamant Potato; national |
 | `BARI-BRINJAL-FSB-01` | Brinjal fruit and shoot borer | বেগুনের ডগা ও ফল ছিদ্রকারী পোকা দমন | Bangladesh Agricultural Research Institute (BARI) | Brinjal; national |
 | `BARI-BRINJAL-WILT-01` | Brinjal wilt, grafted seedlings and little leaf | বেগুনের ঢলে পড়া রোগ, কলম চারা ও ক্ষুদে পাতা রোগ | Bangladesh Agricultural Research Institute (BARI) | Brinjal; national |
 | `BARI-CHILI-CURL-01` | Chilli leaf curl: virus, thrips or mites | মরিচের পাতা কোঁকড়ানো রোগ | Bangladesh Agricultural Research Institute (BARI) | Green Chili; national |
@@ -130,4 +147,5 @@ Scope is crops; districts ("national" when the document applies across Banglades
 
 Add a `_guide(...)` entry to `FIELD_GUIDES` (never edit `KNOWLEDGE_DOCS`: the fine-tuning data depends on it), with
 both Bangla fields, then add at least two Bangla questions for it to `QUESTIONS` in
-`backend/tests/check_knowledge.py` and run it. Add lexicon entries for any new spoken or dialect terms.
+`backend/tests/check_knowledge.py` and run it. Add lexicon entries for any new spoken or dialect terms, but never
+because a `HELD_OUT` question fails: that set only measures.
