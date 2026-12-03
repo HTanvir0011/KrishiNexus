@@ -6,13 +6,14 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import logging
 import time
 from typing import Any
 
 import httpx
 
 import price_monitor
-from agents.answer_engine import advisor_models
+from agents.answer_engine import WAKING, advisor_models, listed
 from config import now_bdt, settings
 from edge_node import model_server
 from edge_node.bangla_voice import local_speech_to_text
@@ -21,6 +22,7 @@ from edge_node.optical_grader import YOLO_DIR
 from rag.dialect_encoder import MODEL_DIR as DIALECT_DIR
 from schemas.answer_models import ModelReadiness, ModelStatusReport
 
+logger = logging.getLogger("krishinexus.model_status")
 CACHE_S, BUDGET_S = 20.0, 4.0
 WARM_EVERY_S, WARM_TIMEOUT_S = 300.0, 120.0   # a ping held open this long lets a cold container finish starting
 _cache: tuple[float, ModelStatusReport] | None = None
@@ -60,8 +62,10 @@ async def _report() -> ModelStatusReport:
         except asyncio.TimeoutError:
             return None
 
-    health, names = await asyncio.gather(capped(_server_health()), capped(advisor_models(BUDGET_S - 0.5)))
+    health, found = await asyncio.gather(capped(_server_health()), capped(advisor_models(BUDGET_S - 0.5)))
     health = health or {}
+    names = found.names if found else None
+    problem = found.problem if found else "the advisor server did not answer within 4 s"
     asleep = (" (the model server did not answer; it may be asleep)" if model_server.URL and not health
               else "" if model_server.URL else " (no model server configured)")
 
@@ -75,19 +79,19 @@ async def _report() -> ModelStatusReport:
                     bool(health.get("dialect_retriever")), "model not on this node" + asleep)
 
     model, host = settings.advisor_model, settings.ollama_host.rstrip("/")
-    listed = names is not None and any(n.removesuffix(":latest") == model.removesuffix(":latest") for n in names)
+    ready = names is not None and listed(model, names)
+    waking = "waking up: the advisor server lists it only while running (about 1-3 minutes from asleep)"
     if ollama_is_remote(host):
         advisor = ModelReadiness(
-            name=model, where="model server", ready=listed,
-            detail="listed by the advisor model server" if listed
-            else "waking up: the advisor server lists it only while running (about 1-3 minutes from asleep)" if names is not None
-            else "the advisor server did not answer within 4 s; replies use the rules meanwhile")
-    elif listed:
+            name=model, where="model server", ready=ready,
+            detail="listed by the advisor model server" if ready else waking if names is not None or problem == WAKING
+            else f"{problem}; replies use the rules meanwhile")
+    elif ready:
         advisor = ModelReadiness(name=model, where="this node", ready=True, detail="listed by Ollama on this node")
     else:
         advisor = ModelReadiness(name=model, where="not installed", ready=False,
                                  detail=f"Ollama on this node does not list {model}" if names is not None
-                                 else "no Ollama answered on this node; replies use the rules")
+                                 else f"{problem}; replies use the rules")
 
     forecasts = price_monitor._load()
     price = (ModelReadiness(name="krishi-price-v1", where="this node", ready=True, detail="monthly forecasts from WFP prices")
@@ -111,8 +115,8 @@ async def _ping(url: str, headers: dict[str, str]) -> None:
     try:
         async with httpx.AsyncClient() as client:
             await client.get(url, headers=headers, timeout=WARM_TIMEOUT_S)
-    except httpx.HTTPError:
-        pass   # a wake-up call: nobody waits for its answer
+    except Exception as exc:   # a wake-up call nobody waits for, so even a malformed URL must not escape the task
+        logger.debug("warm-up ping to %s failed: %r", url, exc)
 
 
 async def warm() -> dict[str, str]:
