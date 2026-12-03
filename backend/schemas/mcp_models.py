@@ -639,10 +639,10 @@ class RiverSignal(BaseModel):
     """A river reading shown beside a flood report. Evidence only: no alert, score or decision reads it."""
 
     discharge_m3s: float = Field(ge=0)
-    trend_7d_pct: float
+    trend_7d_pct: float | None = Field(default=None, description="None when the river was dry or unread 7 days ago.")
     forecast_peak_m3s: float = Field(ge=0)
     forecast_peak_date: date
-    ratio_to_30d_median: float = Field(ge=0)
+    ratio_to_30d_median: float | None = Field(default=None, ge=0, description="None when that median is 0 (a dry bed).")
     data_source: RiverDataSource
     note: str
 

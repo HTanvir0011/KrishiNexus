@@ -13,8 +13,12 @@ Score = 300 + grade (<=120) + market linkage (<=110) + collateral (<=100) + clim
 
 from __future__ import annotations
 
+import asyncio
+import logging
+import time
+from collections.abc import Awaitable
 from datetime import timedelta
-from typing import Any
+from typing import Any, TypeVar
 
 from agents.state import ClimateCreditReport, KrishiAgentState, ScoreComponent, StepType
 from agents.tracing import TraceRecorder
@@ -49,6 +53,8 @@ from schemas.mcp_models import (
 )
 
 AGENT = "climate_credit"
+T = TypeVar("T")
+logger = logging.getLogger("krishinexus.agents.climate_credit")
 LOAN_CAP_TK = 50_000.0
 ANNUAL_RATE_PCT = 6.0
 LENDER_MODEL = "Parametric micro-credit modelled on 6% collateral-free agri-loans (UCB-style) with iFarmer-style underwriting"
@@ -65,9 +71,19 @@ class ClimateReportWithRiver(ClimateCreditReport):
 def _river_line(r: GetRiverDischargeForecastOutput, place: str) -> str:
     if r.discharge_m3s is None or r.forecast_peak_date is None:
         return r.note
-    return (f"River near {place}: {r.discharge_m3s:,.0f} m3/s modelled by GloFAS, {r.trend_7d_pct:+.0f}% in 7 days, "
-            f"{r.ratio_to_30d_median:.2f}x its 30-day median; forecast peak {r.forecast_peak_m3s:,.0f} m3/s on "
-            f"{r.forecast_peak_date:%d %b}. Evidence only: the breach probability does not use it.")
+    parts = [f"River near {place}: {r.discharge_m3s:,.0f} m3/s modelled by GloFAS"]
+    if r.trend_7d_pct is not None:
+        parts.append(f"{r.trend_7d_pct:+.0f}% in 7 days")
+    if r.ratio_to_30d_median is not None:
+        parts.append(f"{r.ratio_to_30d_median:.2f}x its 30-day median")
+    return (", ".join(parts) + f"; forecast peak {r.forecast_peak_m3s:,.0f} m3/s on {r.forecast_peak_date:%d %b}. "
+            "Evidence only: the breach probability does not use it.")
+
+
+async def _timed(call: Awaitable[T]) -> tuple[T, float]:
+    """The result and the call's own duration in ms, for a call that runs beside others."""
+    started = time.perf_counter()
+    return await call, (time.perf_counter() - started) * 1000
 
 
 def _ltv_for(score: int) -> float:
@@ -118,6 +134,10 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
     dispatch_id = None
     river = None
     if haor:
+        point = haor_river_point(upazila.district)
+        river_params = GetRiverDischargeForecastInput(latitude=point.lat, longitude=point.lon) if point else None
+        # Started first so a slow Flood API overlaps the flood tools; awaited below, where its trace line belongs.
+        river_call = asyncio.create_task(_timed(get_river_discharge_forecast(river_params))) if river_params else None
         if state.sar_backscatter_override_db is not None:
             sar, sar_source = state.sar_backscatter_override_db, "farmer/operator supplied Sentinel-1 scene"
         else:
@@ -137,11 +157,16 @@ async def run(state: KrishiAgentState, trace: TraceRecorder) -> dict[str, Any]:
                                    lambda r: f"Early-harvest {r.dispatch_id}: {r.trucks_required} trucks, "
                                              f"{r.combine_harvesters_required} combines, done by {r.harvest_complete_by:%d %b %H:%M}.")
             dispatch_id = plan.dispatch_id
-        point = haor_river_point(upazila.district)
-        reading = await trace.mcp(AGENT, "get_river_discharge_forecast", get_river_discharge_forecast,
-                                  GetRiverDischargeForecastInput(latitude=point.lat, longitude=point.lon),
-                                  lambda r: _river_line(r, point.name))
-        river = river_signal(reading, f"{point.name}, {point.district}")
+        if river_call is not None:
+            try:  # evidence only: whatever happens to the river call, the flood alert and the loan stand without it
+                reading, took_ms = await river_call  # its own duration: it ran beside the flood tools
+                await trace.emit(AGENT, StepType.MCP_CALL, _river_line(reading, point.name), tool="get_river_discharge_forecast",
+                                 latency_ms=took_ms, data={"arguments": river_params.model_dump(mode="json")})
+                river = river_signal(reading, f"{point.name}, {point.district}")
+            except Exception as exc:
+                logger.exception("river reading failed for %s", point.name)
+                await trace.emit(AGENT, StepType.THOUGHT, f"No river reading near {point.name} ({type(exc).__name__}); "
+                                                           "the flood report stands without it.")
     else:
         await trace.emit(AGENT, StepType.THOUGHT, f"{upazila.name} is outside the haor basin: flash-flood model not applicable; "
                                                    "using the 72 h storm and rain forecast.")

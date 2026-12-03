@@ -255,11 +255,18 @@ Successful calls return `content[0].text` (JSON) **and** `structuredContent` val
 | 14 | `agri-weather-sar-mcp` | `get_river_discharge_forecast(latitude, longitude)` (GloFAS via the Open-Meteo Flood API; evidence only) | `GetRiverDischargeForecastInput` → `...Output` |
 
 Tool 14 reports modelled daily river discharge for the GloFAS cell (about 5 km) at a point: today's value, its 7-day
-change, its ratio to the last 30 days' median and the 7-day forecast peak. It is a hydrological model's estimate, not a
-gauge reading, and it is compared only with its own recent past, never with a danger level. It waits at most 4 s, keeps
-an answer for an hour, and offline it reports no numbers (`data_source: UNAVAILABLE`). The climate agent reads it for
-the three haor districts at one reference cell each (Jamalganj, Austagram, Netrokona Sadar: the district's point on the
-largest river) and attaches it to its report as `river`; the breach probability, alert, score and loan do not use it.
+change, its ratio to the last 30 days' median and the 7-day forecast peak (the trend or ratio is empty when its base is
+0, as for a stream rising from a dry bed). It is a hydrological model's estimate, not a gauge reading, and it is
+compared only with its own recent past, never with a danger level. It waits at most 4 s, keeps an answer for an hour,
+and offline, or on an answer it cannot read, it reports no numbers (`data_source: UNAVAILABLE`). `KNX_OPEN_METEO_FLOOD_URL`
+redirects it, as `KNX_OPEN_METEO_URL` does the forecast API. The climate agent reads it for the three haor districts at
+one reference cell each, surveyed on 3 Dec 2026 by the cell's 30-day median discharge: for Sunamganj and Kishoreganj the
+upazila point whose cell carried the most water (Jamalganj, Austagram); for Netrokona, where no upazila point sits on the
+haor's main channel, the main-channel cell nearest Khaliajuri (24.675N 91.075E, about 5 km away), from a survey of
+the 8 x 8 cell centres at 0.05 degrees around the Netrokona haor. The call starts with the flood tools so it overlaps them, and a failed call leaves only a trace line. The
+breach probability, alert, score and loan do not use it. The agent keeps the reading on its report as `river`, but the
+API's JSON leaves it out until `ClimateCreditReport` in `agents/state.py` declares that field; until then it shows only
+as the trace line.
 
 Shared enums (`schemas/mcp_models.py`): `Crop` (Cardinal Potato, Diamant Potato, Green Chili, Brinjal, Boro Rice),
 `Grade` (A/B/C), `HubType`, `AnomalySeverity`, `FloodAlertLevel`, `CropStage`, `UrgencyLevel`, `PowerSource`,

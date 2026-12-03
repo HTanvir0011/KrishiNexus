@@ -12,9 +12,9 @@ Haor flash-flood risk fuses Sentinel-1 VV backscatter (open water < -18 dB) with
 pre-monsoon flash floods into Sunamganj, Kishoreganj and Netrokona.
 
 River discharge comes from the free, keyless Open-Meteo Flood API (GloFAS, a
-hydrological model on a grid of about 5 km). It is shown beside the flood risk as
-evidence and never enters it; it has no offline stand-in, so without the API the
-tool reports no number.
+hydrological model on a grid of about 5 km; ``KNX_OPEN_METEO_FLOOD_URL`` redirects
+it). It is shown beside the flood risk as evidence and never enters it; it has no
+offline stand-in, so without the API the tool reports no number.
 
 Run standalone over stdio:  ``python -m mcp_servers.agri_weather_sar_mcp``
 """
@@ -26,6 +26,7 @@ import calendar
 import hashlib
 import logging
 import math
+import os
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -692,7 +693,8 @@ async def calculate_haor_flash_flood_risk(
 # Tool: river discharge (GloFAS via the Open-Meteo Flood API)
 # ---------------------------------------------------------------------------
 
-OPEN_METEO_FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood"
+# Read here, like config's KNX_OPEN_METEO_URL, because config.py is not this workstream's file.
+OPEN_METEO_FLOOD_URL = os.getenv("KNX_OPEN_METEO_FLOOD_URL", "https://flood-api.open-meteo.com/v1/flood")
 RIVER_PAST_DAYS = 30
 RIVER_FORECAST_DAYS = 7
 RIVER_TIMEOUT_SECONDS = 4.0    # the longest a farmer's reply waits for the river
@@ -700,11 +702,18 @@ RIVER_CACHE_SECONDS = 3_600.0  # GloFAS issues one forecast a day
 RIVER_RETRY_SECONDS = 300.0    # after a failure the next replies skip the call instead of waiting again
 RIVER_CACHE_MAX = 256
 
-# One reference cell per haor district. A GloFAS cell is about 5 km wide and 5 of the 15 haor upazila points fall on a
-# stream of under 2 m3/s, so each district uses, of its own bd_geo points, the one whose cell carried the largest 30-day
-# median discharge on 3 Dec 2026 (391, 1,211 and 37 m3/s; surveyed with one Flood API call per upazila point).
+# One named reference cell per haor district, chosen on 3 Dec 2026 by the cell's 30-day median discharge. A GloFAS cell is
+# about 5 km wide and 5 of the 15 haor upazila points fall on a stream of under 2 m3/s. Sunamganj and Kishoreganj use the
+# upazila point whose cell carried the most water (Jamalganj 391, Austagram 1,211 m3/s). No Netrokona upazila point sits on
+# the haor's main channel (the best, Netrokona Sadar, is a 37 m3/s stream 40 km west), so Netrokona uses the main-channel
+# cell nearest Khaliajuri's centre (683 m3/s, about 5 km away), from a survey of the 8 x 8 cell centres at 0.05 degrees over
+# 24.575-24.925N, 90.875-91.225E (cells nearest a Netrokona upazila carried 639-688 m3/s); it is named after that upazila.
 # shortcut: one cell per district, upgrade to a point per upazila when farmers far from the main river need their own.
-HAOR_RIVER_POINTS: dict[str, str] = {"Sunamganj": "Jamalganj", "Kishoreganj": "Austagram", "Netrokona": "Netrokona Sadar"}
+HAOR_RIVER_POINTS: dict[str, bd_geo.Upazila] = {
+    "Sunamganj": bd_geo.resolve_upazila("Jamalganj"),
+    "Kishoreganj": bd_geo.resolve_upazila("Austagram"),
+    "Netrokona": bd_geo.Upazila("Khaliajuri", "Netrokona", 24.675, 91.075),
+}
 
 _RIVER_CACHE: dict[tuple[float, float], tuple[float, datetime, dict[str, Any] | None]] = {}
 
@@ -732,14 +741,18 @@ async def _flood_api(lat: float, lon: float) -> tuple[dict[str, Any] | None, dat
 
 
 def _floats(values: Any) -> list[float | None]:
+    """A daily series of a physical amount (discharge, ET0): anything that is not a finite number >= 0 becomes a gap."""
     if not isinstance(values, list):
         return []
-    return [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None for v in values]
+    return [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
+            for v in values]
 
 
 def _river_reading(payload: dict[str, Any]) -> dict[str, Any] | None:
     """The figures the river tool reports from one Flood API answer, or None when its series cannot carry them."""
-    daily = payload.get("daily") or {}
+    daily = payload.get("daily")
+    if not isinstance(daily, dict):
+        return None
     times, today = daily.get("time"), RIVER_PAST_DAYS
     days = RIVER_PAST_DAYS + 1 + RIVER_FORECAST_DAYS
     flow, mean, high = (_floats(daily.get(k)) for k in ("river_discharge", "river_discharge_mean", "river_discharge_max"))
@@ -749,15 +762,16 @@ def _river_reading(payload: dict[str, Any]) -> dict[str, Any] | None:
     past = [v for v in flow[:today] if v is not None]
     ahead = [i for i in range(today + 1, days) if flow[i] is not None]
     latest, week_ago = flow[today], flow[today - 7]
-    # A dry or half-empty series has no trend or ratio worth showing.
-    if latest is None or not week_ago or len(past) < RIVER_PAST_DAYS // 2 or not ahead or not (median := float(np.median(past))):
+    # A half-empty series, or a cell that never carried water (the sea, a dry bed), has no reading worth showing. A river
+    # rising from a dry bed keeps its reading and only loses the trend or ratio a zero base cannot give.
+    if latest is None or len(past) < RIVER_PAST_DAYS // 2 or not ahead or not any(flow):
         return None
-    peak = max(ahead, key=lambda i: flow[i])
+    median, peak = float(np.median(past)), max(ahead, key=lambda i: flow[i])
     return {
         "grid_latitude": round(float(payload["latitude"]), 3), "grid_longitude": round(float(payload["longitude"]), 3),
         "discharge_date": date.fromisoformat(times[today]), "discharge_m3s": latest,
-        "trend_7d_pct": round((latest / week_ago - 1.0) * 100.0, 1), "median_30d_m3s": round(median, 2),
-        "ratio_to_30d_median": round(latest / median, 2),
+        "trend_7d_pct": round((latest / week_ago - 1.0) * 100.0, 1) if week_ago else None,
+        "median_30d_m3s": round(median, 2), "ratio_to_30d_median": round(latest / median, 2) if median else None,
         "forecast_peak_m3s": flow[peak], "forecast_peak_date": date.fromisoformat(times[peak]),
         "forecast_peak_ensemble_max_m3s": max((v for v in high[today + 1:] if v is not None), default=None),
         "daily": [RiverDischargeDay(date=date.fromisoformat(times[i]), discharge_m3s=flow[i], ensemble_mean_m3s=mean[i],
@@ -793,17 +807,17 @@ async def get_river_discharge_forecast(params: GetRiverDischargeForecastInput) -
                      f"{reading['grid_longitude']:.3f}E (about 5 km wide), read through the Open-Meteo Flood API. A hydrological "
                      "model's estimate, not a gauge reading; the ratio compares the river with its own last 30 days, not with a "
                      "danger level.")
-    except (KeyError, TypeError, ValueError) as exc:  # a malformed answer is no reading, never a failed reply
-        logger.warning("Open-Meteo Flood API answer could not be read (%r)", exc)
+    except Exception:  # an answer of any unexpected shape is no reading, never a failed reply
+        logger.warning("Open-Meteo Flood API answer could not be read; no river reading", exc_info=True)
     return GetRiverDischargeForecastOutput(
         **place, fetched_at=fetched_at, data_source=RiverDataSource.UNAVAILABLE,
-        note="No river reading: the GloFAS cell at this point has no usable discharge series (a dry bed, the sea or missing "
-             "days). Nothing is estimated in its place.")
+        note="No river reading: the GloFAS cell at this point has no usable discharge series (a dry bed, the sea, missing days "
+             "or an answer of an unexpected shape). Nothing is estimated in its place.")
 
 
-def haor_river_point(district: str) -> bd_geo.Upazila:
-    """Where the river is read for a haor district (HAOR_RIVER_POINTS)."""
-    return bd_geo.resolve_upazila(HAOR_RIVER_POINTS[district])
+def haor_river_point(district: str) -> bd_geo.Upazila | None:
+    """Where the river is read for a haor district (HAOR_RIVER_POINTS); None for a district without a reference cell."""
+    return HAOR_RIVER_POINTS.get(district)
 
 
 def river_signal(reading: GetRiverDischargeForecastOutput, place: str) -> RiverSignal | None:
