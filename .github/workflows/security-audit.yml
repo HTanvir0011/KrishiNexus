@@ -1,0 +1,45 @@
+# Checks the pinned Python and npm dependencies against the public advisory databases: weekly, and whenever a lockfile
+# changes. Dependabot opens the upgrade pull requests; this job fails loudly when a known vulnerability is pinned.
+name: Dependency audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - backend/requirements*.txt
+      - backend/requirements.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/security-audit.yml
+  pull_request:
+    paths:
+      - backend/requirements*.txt
+      - backend/requirements.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: pip-audit (backend/requirements.lock, exact pins, nothing installed)
+        run: |
+          python -m pip install --quiet pip-audit
+          pip-audit --requirement backend/requirements.lock --no-deps --disable-pip --progress-spinner off
+
+      - name: npm audit (frontend runtime dependencies)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=low
