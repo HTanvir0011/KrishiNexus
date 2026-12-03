@@ -3,7 +3,7 @@ front (llm_front.py) that exposes only what a node needs. Run these from the rep
 `modal` installed and `modal token new` done:
 
     modal deploy deploy/model-server/modal_llm.py                              # the endpoint; prints its URL
-    modal run deploy/model-server/modal_llm.py::pull --models gemma4:e4b       # download a model into the volume
+    modal run deploy/model-server/modal_llm.py::pull --models gemma4:26b-a4b-it-qat   # download a model into the volume
     modal volume put krishinexus-ollama backend/models/lora/krishi-bangla-q8_0.gguf /import/krishi-bangla-q8_0.gguf
     modal volume put krishinexus-ollama backend/models/lora/Modelfile /import/Modelfile
     modal run deploy/model-server/modal_llm.py::create                         # register the fine-tuned krishi-bangla
@@ -14,8 +14,14 @@ Two parts, so that junk traffic can never keep the model container alive:
 - `web`: the front, on a quarter of a CPU. It validates and rate-limits, and enforces a daily compute budget.
 - `Advisor`: the model container. It starts only when the front asks, loads the models, and sleeps after SCALEDOWN_S idle.
 
+The model: gemma4:26b-a4b-it-qat is Gemma 4 26B-A4B, a mixture-of-experts model that uses about 4B of its 26B parameters
+for each token, in Google's quantization-aware 4-bit build. That is what makes it usable on CPUs: measured on 16 cores
+it reads a prompt at about 125 tokens a second and writes at about 18, so a decision reply takes 8-11 s and cited
+advice about 14 s. The q4_K_M build of the same model wrote at 10 tokens a second. On the same six Bangla cases it beat
+gemma4:e4b (which softened limits and dropped product names) and Qwen 3.6 35B-A3B (slower in Bangla, drifted from sources).
+
 Hardware: Modal gives GPUs only to workspaces with a payment method, so this runs on CPUs by default (GPU = None).
-With a payment method, set GPU = "L4" and MODELS[0] to a larger model: replies then take a few seconds.
+With a payment method, set GPU = "L4": replies then take a few seconds.
 Billing: see CPUS below; Modal's Starter plan includes $30 of compute a month and stops (never charges) without a card.
 """
 
@@ -27,12 +33,12 @@ from pathlib import Path
 import modal
 
 HERE = Path(__file__).resolve().parent
-MODELS = ["gemma4:e4b", "krishi-bangla:latest"]   # the first words farmers' replies; the second is our fine-tuned model
+MODELS = ["gemma4:26b-a4b-it-qat", "krishi-bangla:latest"]   # the first words farmers' replies; the second is our fine-tuned model
 GPU = None                     # "L4" once the workspace has a payment method
-CPUS, MEMORY_MIB = 8, 16384    # physical cores; about $0.50 an hour while the container is up
+CPUS, MEMORY_MIB = 16, 32768    # physical cores, all reserved; about $1 an hour while the container is up
 SCALEDOWN_S = 600              # an idle container stays this long, so a visitor's next question is not a cold start
-BUDGET_S = 4 * 3600            # container seconds a day (about $2); past it the front stops waking the model until midnight UTC
-MONTH_BUDGET_S = 24 * 3600     # and a month (about $12), so the other model server keeps its share of the $30 credit
+BUDGET_S = 4 * 3600            # container seconds a day (about $4); past it the front stops waking the model until midnight UTC
+MONTH_BUDGET_S = 16 * 3600     # and a month (about $16), so the other model server keeps its share of the $30 credit
 OLLAMA = "http://127.0.0.1:11434"
 
 ollama_image = (
@@ -73,7 +79,7 @@ def _serve() -> subprocess.Popen:
     raise RuntimeError("ollama serve did not start")
 
 
-# cpu is (request, limit): without the limit the runtime starts 24 threads on 8 cores and the bill follows the burst.
+# cpu is (request, limit), kept equal: a burst to 32 threads read prompts 3x faster but halved the writing speed (measured).
 @app.cls(image=ollama_image, gpu=GPU, cpu=(CPUS, CPUS), memory=MEMORY_MIB, volumes={"/root/.ollama": weights},
          scaledown_window=SCALEDOWN_S, max_containers=1, timeout=180, startup_timeout=900)
 @modal.concurrent(max_inputs=2)
