@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
@@ -25,7 +26,7 @@ from pydantic import BaseModel
 
 from edge_node import model_server
 from rag.dialect_encoder import get_dialect_encoder
-from rag.knowledge_seed import KNOWLEDGE_DOCS, KnowledgeDoc
+from rag.knowledge_seed import KNOWLEDGE_DOCS, LIBRARY_DOCS, KnowledgeDoc
 from rag.lexicon import tokenize
 
 logger = logging.getLogger("krishinexus.rag")
@@ -36,11 +37,19 @@ CANDIDATE_POOL = 20
 # Share of the final score given to the trained dialect retriever when it is installed; 0.5 was chosen on dev. On 13 Nov
 # 2026 the project owner switched it on despite its missed curated-eval target (docs/training-plan.md 7b); 0 turns it off.
 DIALECT_WEIGHT = 0.5
+# Passages per embedding call (a model server's /embed takes at most 64). Small batches keep onnxruntime's memory arena
+# small: embedding the 64 documents locally adds about 0.7 GB of RSS at 8, 1.8 GB at 32 (measured 3 Dec 2026).
+DIALECT_BATCH = 8
 
-STOPWORDS = frozenset(
+STOPWORDS = frozenset(unicodedata.normalize("NFC", w) for w in (
     "a an and are as at be by for from in into is it its of on or that the this to with was were will can "
-    "কত এবং আমি আমার আমরা কোথায় না হলে ছাড়া করে কি কী যে এই ও থেকে জন্য রাখলে তো কেন কিভাবে".split()
-)
+    "কত এবং আমি আমার আমরা কোথায় না হলে ছাড়া করে কি কী যে এই ও থেকে জন্য রাখলে তো কেন কিভাবে "
+    # spoken Bangla and Banglish function words: they say nothing about the topic
+    "আর কোন কোনো এটা এখন কিছু করব করবো করতে করি করছে হয় হবে হচ্ছে আছে দিয়ে যায় গেছে লাগে কীভাবে উচিত তাহলে "
+    "এর সেটা ভাই আমাদের কেমনে কিতা অখন মুই হামার ki kivabe kibhabe korbo kori kore korte hoy hobe hocche ache "
+    "er ar te ke amar ami amra jonno theke ta na bhai lagse lage jacche gese geche dibo debo dite hole kemne keno "
+    "kon kono ekhon ei eta"
+).split())
 
 PGVECTOR_SCHEMA = f"""
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -64,6 +73,16 @@ CREATE INDEX IF NOT EXISTS rag_chunks_tsv_gin ON rag_chunks USING gin (content_t
 
 def content_terms(text: str) -> list[str]:
     return [t for t in tokenize(text) if t not in STOPWORDS and len(t) > 1]
+
+
+_TRAINED_DOC_IDS = frozenset(d.doc_id for d in KNOWLEDGE_DOCS)
+
+
+def _dialect_text(doc: KnowledgeDoc) -> str:
+    """What the dialect retriever reads for a document: the 18 it was trained on exactly as in training, a field guide
+    it never saw with its Bangla title and summary first, so a Bangla question can reach it."""
+    text = f"{doc.contextual_header()}\n{doc.text}"
+    return text if doc.doc_id in _TRAINED_DOC_IDS else "\n".join(t for t in (doc.title_bn, doc.summary_bn, text) if t)
 
 
 # ---------------------------------------------------------------------------
@@ -143,7 +162,9 @@ class ContextualChunk:
 
     @property
     def indexed_text(self) -> str:
-        return f"{self.header}\n{self.text}"
+        # The Bangla title and summary let a Bangla question match the passage word for word.
+        bangla = "".join(f"\n{t}" for t in (self.doc.title_bn, self.doc.summary_bn) if t)
+        return f"{self.header}\n{self.text}{bangla}"
 
 
 class SemanticChunker:
@@ -253,8 +274,10 @@ class BGEReranker:
         query_terms = set(content_terms(query))
         passage_terms = content_terms(chunk.indexed_text)
         coverage = len(query_terms & set(passage_terms)) / max(1, len(query_terms))
-        crop_match = 1.0 if crop and crop in chunk.doc.crops else 0.5 if not chunk.doc.crops else 0.0
-        district_match = 1.0 if district and district in chunk.doc.districts else 0.5 if not chunk.doc.districts else 0.0
+        # A question that names no crop (or place) is neutral about it, rather than favouring documents without one.
+        crop_match = (1.0 if crop in chunk.doc.crops else 0.5 if not chunk.doc.crops else 0.0) if crop else 0.5
+        district_match = ((1.0 if district in chunk.doc.districts else 0.5 if not chunk.doc.districts else 0.0)
+                          if district else 0.5)
         logit = (
             -3.0 + 3.2 * coverage + 1.5 * dense + 1.2 * bm25_norm + 0.8 * crop_match + 0.5 * district_match
             + 0.6 * self._proximity(query_terms, passage_terms)
@@ -277,6 +300,8 @@ class RetrievedChunk(BaseModel):
     topics: list[str]
     context_header: str
     text: str
+    title_bn: str = ""
+    summary_bn: str = ""
     bm25_score: float
     bm25_rank: int | None
     vector_score: float
@@ -288,7 +313,7 @@ class RetrievedChunk(BaseModel):
 
 
 class HybridRetriever:
-    def __init__(self, docs: tuple[KnowledgeDoc, ...] = KNOWLEDGE_DOCS) -> None:
+    def __init__(self, docs: tuple[KnowledgeDoc, ...] = LIBRARY_DOCS) -> None:
         self.embedder = build_embedder()
         self.chunker = SemanticChunker(self.embedder)
         self.chunks: list[ContextualChunk] = [c for doc in docs for c in self.chunker.chunk(doc)]
@@ -299,12 +324,25 @@ class HybridRetriever:
     def _build_indexes(self) -> None:
         self.bm25 = BM25Index([content_terms(c.indexed_text) for c in self.chunks])
         self.vectors = VectorIndex(self.embedder.embed([c.indexed_text for c in self.chunks]))
-        if self.dialect:  # the model scores whole documents, as it was trained
+        if self.dialect:  # the model scores whole documents
             docs = {c.doc.doc_id: c.doc for c in self.chunks}
             self.doc_ids = list(docs)
-            self._doc_texts = [f"{d.contextual_header()}\n{d.text}" for d in docs.values()]
+            self._doc_texts = [_dialect_text(d) for d in docs.values()]
             # A model server's copy embeds them on the first question, so a server still waking never blocks startup.
-            self.doc_passages = None if getattr(self.dialect, "remote", False) else self.dialect.embed(self._doc_texts, query=False)
+            self.doc_passages = None if getattr(self.dialect, "remote", False) else self._embed_passages()
+
+    def _embed_passages(self) -> np.ndarray:
+        texts = self._doc_texts
+        return np.vstack([self.dialect.embed(texts[i:i + DIALECT_BATCH], query=False)
+                          for i in range(0, len(texts), DIALECT_BATCH)])
+
+    def question_coverage(self, question: str) -> float:
+        """The largest IDF-weighted share of the question's words that one chunk contains. A word no chunk has weighs as
+        much as the rarest word in the library, so a question about something the library never covers scores near 0."""
+        top = max(self.bm25.idf.values(), default=1.0)
+        weights = {t: self.bm25.idf.get(t, top) for t in set(content_terms(question))}
+        total = sum(weights.values()) or 1.0
+        return max((sum(w for t, w in weights.items() if t in tf) / total for tf in self.bm25.tfs), default=0.0)
 
     def upsert_documents(self, docs: list[KnowledgeDoc]) -> int:
         """Replace (by doc_id) or add documents and rebuild both indexes; returns the new chunk count."""
@@ -333,7 +371,7 @@ class HybridRetriever:
             return None
         try:
             if self.doc_passages is None:
-                self.doc_passages = self.dialect.embed(self._doc_texts, query=False)
+                self.doc_passages = self._embed_passages()
             return dict(zip(self.doc_ids, self.dialect.doc_probabilities(question, self.doc_passages)))
         except model_server.ModelServerError as exc:
             logger.warning("Dialect retriever skipped for this question: %s", exc)
@@ -386,6 +424,8 @@ class HybridRetriever:
                     topics=list(chunk.doc.topics),
                     context_header=chunk.header,
                     text=chunk.text,
+                    title_bn=chunk.doc.title_bn,
+                    summary_bn=chunk.doc.summary_bn,
                     bm25_score=round(float(bm25[i]), 4),
                     bm25_rank=bm25_rank.get(i),
                     vector_score=round(float(dense[i]), 4),
