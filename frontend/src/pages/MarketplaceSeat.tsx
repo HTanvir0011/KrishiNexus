@@ -13,7 +13,7 @@ import { useMarketRefresh } from "../state/marketStream";
 import { pushAlert, useAppState } from "../state/store";
 
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 const STATUS_TONE = { OPEN: "emerald", SOLD: "amber", IN_TRANSIT: "sky", DELIVERED: "slate", CANCELLED: "red" } as const;
 
 const COPY = {
@@ -84,7 +84,7 @@ export function MarketplaceSeat() {
 
   return (
     <div className="grid gap-4">
-      <p className="m-0 text-[12.5px] text-slate-500">{c.simulated}</p>
+      <p className="m-0 text-[12.5px] text-slate-600">{c.simulated}</p>
       {role === "farmer" && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <SellForm onListed={load} />
@@ -138,7 +138,7 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
             {lot.farmer_name} · {lot.district}{lot.upazila ? `, ${lot.upazila}` : ""}
             {lot.asking_price_tk_per_kg ? ` · ${c.asking2} Tk ${lot.asking_price_tk_per_kg}/kg` : ""} · {c.floor} Tk {lot.floor_tk_per_kg}/kg
           </div>
-          <div className="font-mono text-[11px] text-slate-400">{lot.lot_id}</div>
+          <div className="font-mono text-[11px] text-slate-500">{lot.lot_id}</div>
         </div>
         <Badge tone={STATUS_TONE[lot.status]}>{lot.status.replace("_", " ")}</Badge>
       </div>
@@ -154,7 +154,7 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
             <li key={b.bid_id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px]", fresh.has(b.bid_id) && "animate-flash",
               b.status === "ACCEPTED" ? "bg-emerald-50 ring-1 ring-inset ring-emerald-700/20" : b.buyer_id === me ? "bg-amber-50 ring-1 ring-inset ring-amber-600/25" : "bg-slate-50")}>
               <span className="flex min-w-0 items-start gap-2">
-                <span className="num mt-px w-5 shrink-0 text-right text-[12px] text-slate-400">{i + 1}</span>
+                <span className="num mt-px w-5 shrink-0 text-right text-[12px] text-slate-500">{i + 1}</span>
                 <span className="min-w-0">
                   <span className="num font-semibold">Tk {b.price_tk_per_kg}/kg</span> · {b.buyer_name}, {b.buyer_district}
                   {i === 0 && b.status === "ACTIVE" && <Badge tone="emerald" className="ml-1.5">{c.top}</Badge>}

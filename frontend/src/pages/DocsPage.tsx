@@ -79,7 +79,7 @@ export function DocsPage() {
                         ? "bg-emerald-50 text-emerald-800 ring-emerald-700/25 lg:border-emerald-700 lg:bg-transparent lg:text-emerald-700"
                         : "bg-white text-slate-600 ring-slate-200 hover:text-slate-900 lg:border-transparent lg:bg-transparent lg:hover:border-slate-300",
                     )}>
-                    <span className={cn("num w-3 shrink-0 text-[12.5px]", on ? "text-emerald-700" : "text-slate-500")}>{i + 1}</span>
+                    <span className={cn("num w-3 shrink-0 text-[12.5px]", on ? "text-emerald-700" : "text-slate-600")}>{i + 1}</span>
                     {s.nav}
                   </button>
                 </li>

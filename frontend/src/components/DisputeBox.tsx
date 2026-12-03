@@ -28,7 +28,7 @@ const COPY = {
         failed: "অনুরোধ ব্যর্থ", open: "ব্যাংকের কাছে খোলা", resolved: "সমাধান হয়েছে", by: "" },
 };
 
-const FIELD = "min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none";
+const FIELD = "min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 
 /** A sale's disputes, and (for its farmer, buyer or driver) a way to report one to the bank desk. */
 export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: string; lang: "en" | "bn"; onChange?: () => Promise<void> }) {

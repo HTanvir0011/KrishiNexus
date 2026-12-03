@@ -63,7 +63,7 @@ const COPY = {
 };
 
 const mt = (t: number) => `${Math.round(t).toLocaleString("en-IN")} t`;
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-none";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 
 /**
  * The cold store's incident desk: what is wrong right now (grid, generator, warming chambers), the drills that cause it,

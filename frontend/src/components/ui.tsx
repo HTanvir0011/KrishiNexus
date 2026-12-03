@@ -67,7 +67,8 @@ export function Panel({ title, icon, actions, well = false, className, bodyClass
 
 const BUTTON_VARIANTS = {
   primary: "bg-emerald-700 text-white shadow-sm hover:bg-emerald-800 disabled:bg-emerald-700/45",
-  amber: "bg-amber-600 text-white shadow-sm hover:bg-amber-700 disabled:bg-amber-600/45",
+  // amber-700: white on amber-600 is 3.2:1, under AA for button text.
+  amber: "bg-amber-700 text-white shadow-sm hover:bg-amber-800 disabled:bg-amber-700/45",
   danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700 disabled:bg-rose-600/45",
   ghost: "bg-white text-slate-800 ring-1 ring-slate-300 ring-inset hover:bg-slate-50 disabled:text-slate-400",
   quiet: "text-slate-700 hover:bg-slate-100 disabled:text-slate-400",
@@ -145,7 +146,7 @@ export function SourceChip({ status, tool, ms, className }: {
 /** A small radio group drawn as a segmented control. */
 export function Segmented<T extends string>({ value, options, onChange, label, className }: {
   value: T;
-  options: { value: T; label: ReactNode }[];
+  options: { value: T; label: ReactNode; title?: string }[];
   onChange: (value: T) => void;
   label: string;
   className?: string;
@@ -153,7 +154,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
   return (
     <div role="radiogroup" aria-label={label} className={cn("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5 ring-1 ring-slate-200 ring-inset", className)}>
       {options.map((option) => (
-        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} onClick={() => onChange(option.value)}
+        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} onClick={() => onChange(option.value)} title={option.title}
           className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors max-sm:min-h-10",
             value === option.value ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900")}>
           {option.label}

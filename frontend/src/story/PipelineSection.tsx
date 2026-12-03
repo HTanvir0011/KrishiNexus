@@ -55,7 +55,7 @@ export function PipelineSection() {
                   className={cn("flex min-h-11 items-center gap-2 rounded-lg px-3 text-[13.5px] font-medium ring-1 ring-inset transition-colors",
                     selected === n.id ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-slate-800 ring-slate-200 hover:bg-slate-50")}>
                   <span className={cn("num grid size-5 place-items-center rounded-full text-[11px]",
-                    selected === n.id ? "bg-white/20 text-white" : timings[n.id] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500")}>{i + 1}</span>
+                    selected === n.id ? "bg-white text-emerald-800" : timings[n.id] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>{i + 1}</span>
                   {lang === "bn" ? n.short_bn : n.short}
                 </button>
               </li>

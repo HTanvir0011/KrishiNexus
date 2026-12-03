@@ -2,7 +2,6 @@ import { ArrowRight, Eye, EyeOff, Hourglass, Landmark, LogOut, ShieldCheck, Shop
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { api, ApiError, WALLET_PROVIDERS, type AuthUser, type FieldError, type RegisterBody, type SignupRole, type Wallet } from "../api/client";
-import { Wordmark } from "../components/Navbar";
 import { Badge, Button, Segmented, Spinner } from "../components/ui";
 import { cn, kycLine, latinDigits } from "../lib/format";
 import { useCopy } from "../lib/i18n";
@@ -19,7 +18,7 @@ const ROLES: { role: SignupRole; icon: LucideIcon; review: boolean }[] = [
   { role: "storage", icon: Snowflake, review: true },
   { role: "bank", icon: Landmark, review: true },
 ];
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
+const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
 const MOBILE = /^01[3-9]\d{8}$/;
 
 type Field = "role" | "name" | "district" | "upazila" | "organization" | "phone" | "nid" | "wallet_number" | "password" | "confirm" | "consent";
@@ -402,7 +401,6 @@ function Shell({ wide = false, children }: { wide?: boolean; children: ReactNode
     <div className="relative isolate overflow-hidden">
       <div className="hero-ground" aria-hidden />
       <main className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
-        <div className="mb-5 flex justify-center"><Wordmark /></div>
         <div className="animate-rise">{children}</div>
       </main>
     </div>

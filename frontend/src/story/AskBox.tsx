@@ -106,7 +106,7 @@ export function AskBox({ className }: { className?: string }) {
         <label className="sr-only" htmlFor="ask-input">{c.label}</label>
         <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn"
           placeholder={c.placeholder} autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-lg bg-white px-3.5 text-[16px] text-slate-900 ring-1 ring-inset ring-slate-300 transition-shadow placeholder:text-slate-500 hover:ring-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+          className="min-h-12 min-w-0 flex-1 rounded-lg bg-white px-3.5 text-[16px] text-slate-900 ring-1 ring-inset ring-slate-300 transition-shadow placeholder:text-slate-500 hover:ring-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
         <Button variant="primary" type="submit" className="min-h-12 shrink-0 px-4" disabled={asking || cooling || !text.trim()}>
           {asking ? <Spinner /> : <Send className="size-4" aria-hidden />} <span className="max-[400px]:sr-only">{c.ask}</span>
         </Button>

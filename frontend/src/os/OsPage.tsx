@@ -113,13 +113,14 @@ export function OsPage({ view }: { view: OsView }) {
   const bottomBar = views.length > 1;
   return (
     <main className={cn("mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6", bottomBar && "max-sm:pb-[calc(6rem_+_env(safe-area-inset-bottom))]")}>
-      {/* Title left, account right on a wide screen; below lg the account wraps under the title, left-aligned. */}
+      {/* Title left, account right from xl (where both always fit); below xl the account takes its own row under the title,
+          left-aligned, so it never floats right on a row of its own. */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-[26rem]">
           <h1 className="m-0 text-[24px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
           <p className="m-0 mt-1 max-w-[52rem] text-[14px] text-pretty text-slate-600">{c.lede}</p>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
+        <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 xl:basis-auto xl:justify-end">
           <LiveSign />
           <span className="text-[14px] text-slate-700">{c.welcome(user.name)}</span>
           <Badge tone={ROLE_TONE[user.role]}>{ROLE_LABEL[lang][user.role]}{user.district ? ` · ${user.district}` : ""}</Badge>
@@ -128,9 +129,10 @@ export function OsPage({ view }: { view: OsView }) {
               <ShieldCheck className="size-4" aria-hidden /> {c.admin}
             </Link>
           )}
-          <Button variant="quiet" onClick={() => { logout(); navigate("/"); }}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
+          {/* Pulled into its own padding on the right so its text ends where the account line below does. */}
+          <Button variant="quiet" className="xl:-mr-3.5" onClick={() => { logout(); navigate("/"); }}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
           {/* The account ID is what the person logs in with; identity numbers only ever come back masked. */}
-          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-[12.5px] text-slate-500 lg:justify-end">
+          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-[12.5px] text-slate-600 xl:justify-end">
             <span>{c.account}</span> <span className="font-mono text-slate-700">{user.user_id}</span>
             {user.kyc && <span>· {kycLine(user.kyc)}</span>}
             {user.kyc?.verified && <BadgeCheck className="size-3.5 text-emerald-700" aria-label={c.verified} />}
@@ -143,11 +145,12 @@ export function OsPage({ view }: { view: OsView }) {
             <span aria-hidden className="absolute top-0.5 bottom-0.5 left-0 rounded-md bg-white shadow-sm ring-1 ring-slate-200 transition-[transform,width] duration-300 ease-(--ease-out-expo)"
               style={{ width: box.width, transform: `translateX(${box.left}px)` }} />
           )}
+          {/* Eight full seat names are wider than any screen, so a judge's row uses the short names, the full one as a tooltip. */}
           {views.map((v) => (
-            <Link key={v.view} to={v.to} aria-current={view === v.view ? "page" : undefined}
+            <Link key={v.view} to={v.to} aria-current={view === v.view ? "page" : undefined} title={views.length > 4 ? c.views[v.view] : undefined}
               className={cn("relative flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3.5 text-[14px] font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10",
                 view === v.view ? "text-slate-900" : "text-slate-600 hover:text-slate-900")}>
-              <v.icon className="size-4" aria-hidden /> {c.views[v.view]}
+              <v.icon className="size-4" aria-hidden /> {views.length > 4 ? c.short[v.view] : c.views[v.view]}
             </Link>
           ))}
         </div>

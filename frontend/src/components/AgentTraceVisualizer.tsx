@@ -206,8 +206,8 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
                   {done ? <CheckCircle2 className="size-4 text-emerald-400" /> : active ? <Loader2 className="size-4 animate-spin text-emerald-300" /> : <CircleDashed className="size-4 text-slate-600" />}
                 </span>
                 <div className="min-w-0">
-                  <div className={cn("text-[13px] font-semibold", seen.has(node.id) ? "text-slate-100" : "text-slate-500")}>
-                    <span className="num mr-1.5 text-slate-500">{i + 1}</span>{lang === "bn" ? node.title_bn : node.title}
+                  <div className={cn("text-[13px] font-semibold", seen.has(node.id) ? "text-slate-100" : "text-slate-400")}>
+                    <span className="num mr-1.5 text-slate-400">{i + 1}</span>{lang === "bn" ? node.title_bn : node.title}
                   </div>
                   {sentence && <p className="m-0 text-[13px] leading-snug text-slate-300">{sentence}</p>}
                 </div>
@@ -222,7 +222,7 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
           {events.map((e) => (
             <div key={`${e.session_id}#${e.seq}`} className="border-b border-white/5 py-1 last:border-0">
               <div className="flex gap-2">
-                <span className="shrink-0 text-slate-500 tabular-nums">{timeOf(e.timestamp)}</span>
+                <span className="shrink-0 text-slate-400 tabular-nums">{timeOf(e.timestamp)}</span>
                 <Badge dark tone={STEP_TONE[e.step_type]} className="h-fit shrink-0">{e.step_type}</Badge>
                 <div className="min-w-0 flex-1 break-words">
                   <span className="text-emerald-300">{e.agent_name}</span>
@@ -235,13 +235,13 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
                 </span>
               </div>
               {Object.keys(e.data).length > 0 && (
-                <div className="mt-0.5 truncate pl-[4.5rem] text-[10.5px] text-slate-500" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</div>
+                <div className="mt-0.5 truncate pl-[4.5rem] text-[10.5px] text-slate-400" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</div>
               )}
             </div>
           ))}
         </div>
       )}
-      {sessionId && <div className="font-mono text-[11px] text-slate-500">session {sessionId} · {events.length} events</div>}
+      {sessionId && <div className="font-mono text-[11px] text-slate-400">session {sessionId} · {events.length} events</div>}
     </Panel>
   );
 }
