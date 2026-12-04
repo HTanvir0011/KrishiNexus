@@ -339,6 +339,52 @@ def check_remote_batching() -> None:
     print(f"remote dialect encoder: the {len(LIBRARY_DOCS)} documents in {len(calls)} /embed call")
 
 
+def check_dialect_retry() -> None:
+    """A model server that fails is skipped for DIALECT_RETRY_S, so the next questions don't each wait out its timeout."""
+    tries: list[int] = []
+
+    class Asleep:
+        remote = True
+
+        def embed(self, texts: list[str], query: bool) -> np.ndarray:
+            tries.append(1)
+            raise hybrid_retriever.model_server.ModelServerError("asleep")
+
+    real = hybrid_retriever.get_dialect_encoder
+    hybrid_retriever.get_dialect_encoder = Asleep
+    try:
+        retriever = hybrid_retriever.HybridRetriever()
+        assert retriever._dialect_probabilities("আলু") is None and retriever._dialect_probabilities("আলু") is None
+        assert tries == [1], tries
+        retriever._dialect_retry_at = 0.0  # the pause is over: the next question tries the server again
+        assert retriever._dialect_probabilities("আলু") is None and tries == [1, 1], tries
+    finally:
+        hybrid_retriever.get_dialect_encoder = real
+    print("dialect retriever: a failed model server is skipped, not retried on every question")
+
+
+async def check_retrieval_off_loop() -> None:
+    """Retrieval (which may wait on the model server) runs in a thread: other requests go on meanwhile."""
+    retriever, real = get_retriever(), get_retriever().search
+    retriever.search = lambda *a, **k: (time.sleep(0.5), real(*a, **k))[1]  # a slow model server
+    try:
+        ticks = 0
+
+        async def tick() -> None:
+            nonlocal ticks
+            while True:
+                await asyncio.sleep(0.05)
+                ticks += 1
+
+        ticker = asyncio.create_task(tick())
+        await CRAG_PIPELINE.run("আলু কখন বিক্রি করব")
+        ticker.cancel()
+    finally:
+        retriever.search = real
+    assert ticks >= 5, ticks
+    print(f"retrieval off the event loop: {ticks} ticks during a 0.5 s retrieval")
+
+
 async def check_held_out() -> None:
     at1, at3 = _recall(_ranks(HELD_OUT))
     token = NETWORK_BLACKOUT.set(True)
@@ -358,6 +404,8 @@ if __name__ == "__main__":
     check_documents()
     check_lexicon()
     check_remote_batching()
+    check_dialect_retry()
+    asyncio.run(check_retrieval_off_loop())
     check_recall()
     asyncio.run(check_verdicts())
     asyncio.run(check_eval_set())

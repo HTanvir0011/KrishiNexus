@@ -10,6 +10,7 @@ strips (knowledge refinement) and recomposed into the verified context.
 
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 from enum import StrEnum
@@ -441,7 +442,9 @@ class CragPipeline:
     async def run(self, query: str, district: str | None = None, crop: Crop | None = None, top_k: int = 5) -> RagQueryResult:
         started = time.perf_counter()
         scrub = PII_SCRUBBER.scrub(query)
-        rewrite, chunks = self.retrieve(scrub.anonymized_text, district, crop, top_k)
+        # In a worker thread: the dialect retriever calls the model server synchronously (up to 8 s while it wakes up),
+        # which on the event loop would stall every other request, /health included, for that long.
+        rewrite, chunks = await asyncio.to_thread(self.retrieve, scrub.anonymized_text, district, crop, top_k)
         crop, district, crop_name = rewrite.crop, rewrite.district, rewrite.crop_name
         retriever = get_retriever()
 

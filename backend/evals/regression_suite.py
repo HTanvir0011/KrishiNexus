@@ -236,6 +236,7 @@ def _metric(name: str, value: float, method: str, n: int) -> MetricValue:
 async def _mcp_validity() -> tuple[int, list[str]]:
     valid, failures = 0, []
     for name, args in MCP_EVAL_CALLS:
+        await asyncio.sleep(0)  # with the network blacked out these calls never wait, so let other requests in between
         entry = GATEWAY.lookup(name)
         try:
             result = await GATEWAY.call_tool(name, args)
