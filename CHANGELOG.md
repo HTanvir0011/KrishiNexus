@@ -2,6 +2,7 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+- **New look, step three** (`frontend/src`). The public pages have a plain white bar (User guide, Whitepaper, Team, language, network, connection and account), and the workspace and admin panel have a green side rail on desktop and a green top bar with a bottom bar on phones, so the page header no longer fills the phone screen.
 - **New look, step two** (`frontend/src`). All text uses one type scale instead of hand-set sizes, statuses read as icon and word instead of coloured pills, the purple colour and pulsing dots are gone, and faint grey text is darker so it stays readable.
 - **New look, step one** (`frontend/src`). The web app has the Krishi Wallet colour palette, a new type scale (Bangla text slightly larger) and softer borderless cards, the first step of the web overhaul.
 - **Cold-start resilience** (`frontend/src`). Login now waits for the server to wake, sessions survive a wake-up, expired sessions return to the login page, and a failed page load shows a reload prompt instead of a blank page.

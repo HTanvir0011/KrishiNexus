@@ -1,6 +1,7 @@
 import { Activity, ArrowRight, LayoutDashboard, LogOut, MessageSquare, MonitorPlay, ShieldCheck, Truck, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 
 import { api } from "../api/client";
+import { WorkspaceShell } from "../components/AccountControls";
 import { Panel, Spinner, Stat } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
@@ -102,8 +103,9 @@ export function AdminPage({ section }: { section: AdminSection }) {
   const user = useAppState((s) => s.user);
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-6">
-      <aside className="lg:sticky lg:top-[calc(var(--nav-h)+20px)] lg:self-start">
+    <WorkspaceShell current="admin">
+    <main id="main" className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-6 lg:px-8">
+      <aside className="lg:sticky lg:top-5 lg:self-start">
         <div className="mb-3 flex items-center gap-2 px-1">
           <ShieldCheck className="size-5 text-rose-600" aria-hidden />
           <div className="min-w-0">
@@ -148,6 +150,7 @@ export function AdminPage({ section }: { section: AdminSection }) {
         {section === "feedback" && <FeedbackSection />}
       </section>
     </main>
+    </WorkspaceShell>
   );
 }
 
