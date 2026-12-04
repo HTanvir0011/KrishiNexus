@@ -193,7 +193,7 @@ export function OsPage({ view }: { view: OsView }) {
         <Suspense fallback={<Spinner label={c.loading} />}>
           {allowed.includes(view) && view === "judge" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <FarmerZeroUIApp className="lg:sticky lg:top-[84px] lg:col-span-5 lg:max-h-[calc(100vh-100px)] xl:col-span-4 [&>div]:lg:max-h-[calc(100vh-100px)]" />
+              <FarmerZeroUIApp className="lg:sticky lg:top-[calc(var(--nav-h)+20px)] lg:col-span-5 lg:max-h-[calc(100vh_-_var(--nav-h)_-_36px)] xl:col-span-4 [&>div]:lg:max-h-[calc(100vh_-_var(--nav-h)_-_36px)]" />
               <CommandCenter className="lg:col-span-7 xl:col-span-8" />
             </div>
           )}
