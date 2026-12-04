@@ -107,7 +107,7 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
   const floodDrill = () => run("flood", async () => {
     await api.simulateFlashFlood("Tahirpur");
     setState({ floodReport: await api.sarFloodCheck() });
-    void api.voiceInteract({ preset_id: "sunamganj_haor_flood", offline_mode: getState().offlineMode }).then((r) => setState({ lastVoice: r.data }));
+    void api.voiceInteract({ preset_id: "sunamganj_haor_flood", offline_mode: getState().offlineMode }).then((r) => setState({ lastVoice: r.data })).catch(() => undefined);
   }, `${c.done}: ${c.flood}`);
   const restore = () => run("restore", async () => {
     await api.clearAnomalies();

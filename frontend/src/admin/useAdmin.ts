@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { pushAlert } from "../state/store";
+import { getState, pushAlert } from "../state/store";
+
+// Read when an alert is raised (not captured by the hook), so a language switch never re-runs a page's load.
+const COPY = {
+  en: { loadFailed: "Could not load", actionFailed: "Action failed" },
+  bn: { loadFailed: "লোড করা যায়নি", actionFailed: "কাজটি হয়নি" },
+};
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -13,7 +19,7 @@ export function useAdmin<T>(load: () => Promise<T>) {
     try {
       setData(await load());
     } catch (error) {
-      pushAlert("danger", "Could not load", message(error));
+      pushAlert("danger", COPY[getState().lang].loadFailed, message(error));
     }
   }, [load]);
 
@@ -28,7 +34,7 @@ export function useAdmin<T>(load: () => Promise<T>) {
       pushAlert("success", done);
       await reload();
     } catch (error) {
-      pushAlert("danger", "Action failed", message(error));
+      pushAlert("danger", COPY[getState().lang].actionFailed, message(error));
     } finally {
       setBusy(null);
     }

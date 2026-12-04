@@ -18,6 +18,7 @@ const STATUS_TONE = { OPEN: "emerald", SOLD: "amber", IN_TRANSIT: "sky", DELIVER
 
 const COPY = {
   en: {
+    loading: "Loading",
     sellTitle: "Sell your harvest directly", sellLede: "List a lot; buyers and traders bid against each other in the open. You choose, and the money is held in escrow until delivery.",
     crop: "Crop", grade: "Grade", kg: "Quantity (kg)", district: "District", upazila: "Upazila (optional)", asking: "Asking price, Tk/kg (optional)",
     note: "Note for buyers (optional)", list: "List for bids", listed: "Lot listed",
@@ -37,6 +38,7 @@ const COPY = {
     failed: "Request failed", steps: ["Listed", "Sold", "On the road", "Delivered"], stepsLabel: "Lot progress",
   },
   bn: {
+    loading: "লোড হচ্ছে",
     sellTitle: "সরাসরি ফসল বিক্রি", sellLede: "লট দিন; ক্রেতা ও ব্যবসায়ীরা খোলাখুলি দর দেবেন। আপনি বেছে নেবেন, আর ডেলিভারি পর্যন্ত টাকা এসক্রোতে থাকবে।",
     crop: "ফসল", grade: "গ্রেড", kg: "পরিমাণ (কেজি)", district: "জেলা", upazila: "উপজেলা (ঐচ্ছিক)", asking: "চাওয়া দাম, টাকা/কেজি (ঐচ্ছিক)",
     note: "ক্রেতাদের জন্য নোট (ঐচ্ছিক)", list: "দরের জন্য দিন", listed: "লট দেওয়া হয়েছে",
@@ -78,7 +80,7 @@ export function MarketplaceSeat() {
   useMarketRefresh(load);  // new bids show up as they are placed (or within 8 s while the live stream is down)
 
   if (!user) return null;
-  if (!lots) return <Spinner />;
+  if (!lots) return <Spinner label={c.loading} />;
   const role = user.role;
   const mine = lots.filter((l) => l.farmer_id === user.user_id);
 

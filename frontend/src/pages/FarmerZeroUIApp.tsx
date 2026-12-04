@@ -177,8 +177,12 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
         setState({ focusChamber: { facilityId: plan.cold_storage_arbitrage_plan.facility.facility_id, chamberId: "CH-01", district: plan.district } });
       }
       if (!response.live) {
-        pushAlert("warn", "Backend offline", body.preset_id ? "Showing the cached demo decision; start the backend for live agents."
-          : "Your question was not answered; try again when the server is back.");
+        const bn = getState().lang === "bn";
+        pushAlert("warn", bn ? "সার্ভার সাড়া দিচ্ছে না" : "The server is not answering",
+          body.preset_id
+            ? (bn ? "সংরক্ষিত ডেমো সিদ্ধান্ত দেখানো হচ্ছে। সার্ভার জেগে উঠতে এক মিনিট লাগতে পারে; একটু পরে আবার চেষ্টা করুন।"
+              : "Showing the saved demo decision. The server can take a minute to wake up; try again shortly.")
+            : (bn ? "আপনার প্রশ্নের উত্তর আসেনি। সার্ভার ফিরলে আবার চেষ্টা করুন।" : "Your question was not answered; try again when the server is back."));
       }
       // Only a decision moves pools, chambers and quota; a farming question answered from the library changes none of them.
       if (plan) await Promise.all([refreshPools(), refreshTelemetry(), refreshQuota()]);

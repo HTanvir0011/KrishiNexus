@@ -125,12 +125,12 @@ export function AdminPage({ section }: { section: AdminSection }) {
             ))}
           </ul>
         </nav>
-        <div className="mt-4 hidden border-t border-slate-200 pt-4 lg:grid lg:gap-1">
-          <Link to="/os" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-[14px] font-medium text-slate-600 no-underline hover:bg-slate-100 hover:text-slate-900">
+        <div className="mt-4 grid gap-1 border-t border-slate-200 pt-4">
+          <Link to="/os" className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[14px] font-medium text-slate-600 no-underline hover:bg-slate-100 hover:text-slate-900">
             <MonitorPlay className="size-4 text-slate-400" aria-hidden /> {c.seats}
           </Link>
           <button type="button" onClick={() => { logout(); navigate("/"); }}
-            className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-left text-[14px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-[14px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
             <LogOut className="size-4 text-slate-400" aria-hidden /> {c.logout}
           </button>
         </div>

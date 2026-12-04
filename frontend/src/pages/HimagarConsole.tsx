@@ -65,31 +65,41 @@ export function HimagarConsole() {
 
   // A district's facilities; keep the focused facility when it is among them.
   useEffect(() => {
-    void loadQuota(district).then((q) => {
+    let cancelled = false;   // a slower reply for an earlier district must not replace the one now selected
+    api.coldStorageQuota(district).then(({ data: q }) => {
+      if (cancelled) return;
+      setQuota(q);
       const own = q.facilities.filter((f) => f.district === district);
       const list = own.length ? own : q.facilities;
       setFacilityId((current) => (list.some((f) => f.facility_id === current) ? current : list[0]?.facility_id ?? current));
-    });
+    }).catch(() => undefined);   // a refused call (429) keeps what is on screen
+    return () => { cancelled = true; };
   }, [district]);
 
   const facility = quota?.facilities.find((f) => f.facility_id === facilityId) ?? null;
 
   // Every chamber of the facility, polled every 10 s: a cut on the whole plant must show on every row, not only on the
   // chamber being inspected.
-  const readChambers = useCallback(async () => {
+  const readChambers = useCallback(async (isStale?: () => boolean) => {
     if (!facility) return;
     const ids = Array.from({ length: facility.chambers }, (_, i) => `CH-${String(i + 1).padStart(2, "0")}`);
-    setChambers(await Promise.all(ids.map((id) => api.chamberTelemetry(facility.facility_id, id).then((r) => r.data))));
+    const rows = await Promise.all(ids.map((id) => api.chamberTelemetry(facility.facility_id, id).then((r) => r.data)));
+    if (!isStale?.()) setChambers(rows);
   }, [facility?.facility_id, facility?.chambers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!facility) return;
+    let cancelled = false;   // a reply for the facility left behind must not replace the one now selected
+    const read = () => void readChambers(() => cancelled).catch(() => undefined);   // a refused call (429) keeps the last rows
     setChambers(null);
-    void readChambers();
-    const timer = window.setInterval(() => void readChambers(), 10_000);
+    read();
+    const timer = window.setInterval(read, 10_000);
     if (focus.facilityId !== facility.facility_id) {
       setState({ focusChamber: { facilityId: facility.facility_id, chamberId: "CH-01", district: facility.district } });
     }
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [readChambers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const facilities = useMemo(() => {

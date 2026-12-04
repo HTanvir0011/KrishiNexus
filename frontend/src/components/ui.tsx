@@ -1,7 +1,19 @@
 import { Radio } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "../lib/format";
+import { useCopy } from "../lib/i18n";
+
+const SAMPLE_COPY = {
+  en: "Sample data is showing because the server is not answering. It will update when the server is back.",
+  bn: "সার্ভার সাড়া দিচ্ছে না, তাই নমুনা তথ্য দেখানো হচ্ছে। সার্ভার ফিরলে হালনাগাদ হবে।",
+};
+
+/** Shown wherever cached stand-in figures could be read as live ones (backendLive false, or a withFallback result with live false). */
+export function SampleDataNotice({ className }: { className?: string }) {
+  const text = useCopy(SAMPLE_COPY);
+  return <p role="status" className={cn("m-0 rounded-lg bg-amber-100/70 px-3 py-2 text-[13px] text-amber-900 ring-1 ring-inset ring-amber-600/20", className)}>{text}</p>;
+}
 
 /** Semantic tones (Design System v2): emerald growth, amber action/quota, red = rose danger, sky cold chain, violet agents. */
 export type Tone = "emerald" | "amber" | "red" | "sky" | "violet" | "slate";
@@ -121,8 +133,10 @@ export function ProgressBar({ value, max, tone = "emerald", className }: { value
   );
 }
 
-export function Spinner({ className }: { className?: string }) {
-  return <span className={cn("inline-block size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent", className)} aria-hidden />;
+/** `label` is for a spinner that stands alone (a seat that shows nothing else yet); inside a button its text already says what is happening. */
+export function Spinner({ className, label }: { className?: string; label?: string }) {
+  const ring = <span className={cn("inline-block size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent", className)} aria-hidden />;
+  return label ? <span role="status" className="inline-flex">{ring}<span className="sr-only">{label}</span></span> : ring;
 }
 
 /** Where a figure came from: the live MCP tool (with its round trip) or the dated cached snapshot. */
@@ -151,10 +165,20 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
   label: string;
   className?: string;
 }) {
+  // WAI-ARIA radio group: only the checked radio is in the tab order; the arrow keys move the choice and the focus together.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const at = (options.findIndex((o) => o.value === value) + step + options.length) % options.length;
+    onChange(options[at].value);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[at]?.focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5 ring-1 ring-slate-200 ring-inset", className)}>
+    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={cn("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5 ring-1 ring-slate-200 ring-inset", className)}>
       {options.map((option) => (
-        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} onClick={() => onChange(option.value)} title={option.title}
+        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value ? 0 : -1}
+          onClick={() => onChange(option.value)} title={option.title}
           className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors max-sm:min-h-10",
             value === option.value ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900")}>
           {option.label}

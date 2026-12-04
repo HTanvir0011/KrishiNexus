@@ -72,12 +72,24 @@ export interface AppState {
 }
 
 const MAX_TRACES = 600;
+const LANG_KEY = "knx.lang";
 let alertSeq = 0;
+
+/** The remembered language; with none, Bangla for a browser set to Bangla. Storage can throw (private mode, blocked). */
+function initialLang(): Lang {
+  try {
+    const stored = localStorage.getItem(LANG_KEY);
+    if (stored === "bn" || stored === "en") return stored;
+  } catch {
+    // Storage unavailable: fall through to the browser language.
+  }
+  return navigator.language?.toLowerCase().startsWith("bn") ? "bn" : "en";
+}
 
 let state: AppState = {
   backendLive: null,
   health: null,
-  lang: "en",
+  lang: initialLang(),
   user: null,
   authChecked: !hasSessionToken(),
   traceStatus: "connecting",
@@ -106,7 +118,15 @@ export function getState(): AppState {
 }
 
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
-  state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
+  const next = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
+  if (next.lang !== state.lang) {
+    try {
+      localStorage.setItem(LANG_KEY, next.lang);
+    } catch {
+      // Not persisted: the choice lasts for this visit only.
+    }
+  }
+  state = next;
   listeners.forEach((listener) => listener());
 }
 
@@ -192,22 +212,35 @@ export async function restoreSession(): Promise<void> {
   }
 }
 
+// A refused call (429) or a bad reply is not an unhandled rejection: the data is simply not live.
 export async function refreshPools(): Promise<void> {
-  const result = await api.truckPools();
-  setState({ pools: result.data, backendLive: result.live });
+  try {
+    const result = await api.truckPools();
+    setState({ pools: result.data, backendLive: result.live });
+  } catch {
+    setState({ backendLive: false });
+  }
 }
 
 export async function refreshTelemetry(): Promise<void> {
   const { facilityId, chamberId } = state.focusChamber;
-  const result = await api.chamberTelemetry(facilityId, chamberId);
-  setState({
-    telemetry: result.data,
-    backendLive: result.live,
-    chamberAlarm: result.data.power_source === "OUTAGE" || result.data.relative_humidity_pct > 95,
-  });
+  try {
+    const result = await api.chamberTelemetry(facilityId, chamberId);
+    setState({
+      telemetry: result.data,
+      backendLive: result.live,
+      chamberAlarm: result.data.power_source === "OUTAGE" || result.data.relative_humidity_pct > 95,
+    });
+  } catch {
+    setState({ backendLive: false });
+  }
 }
 
 export async function refreshQuota(): Promise<void> {
-  const result = await api.coldStorageQuota(state.focusChamber.district);
-  setState({ quota: result.data });
+  try {
+    const result = await api.coldStorageQuota(state.focusChamber.district);
+    setState({ quota: result.data });
+  } catch {
+    setState({ backendLive: false });
+  }
 }

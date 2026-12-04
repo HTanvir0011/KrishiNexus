@@ -305,7 +305,8 @@ for (const lang of ["en", "bn"]) {
 }
 copyFileSync(join(root, "src/data/team.json"), join(dist, "team/team.json"));
 
-const pages = [["/", null], ["/docs", null], ["/signup", null], ["/team/", "/team/bn/"], ["/guide/", "/guide/bn/"]];
+// Only pages with their own HTML: /docs and /signup are JS-only shells with the same head as "/", so they are left out.
+const pages = [["/", null], ["/team/", "/team/bn/"], ["/guide/", "/guide/bn/"]];
 const alternates = (en, bn) => (bn
   ? `<xhtml:link rel="alternate" hreflang="en" href="${ORIGIN}${en}"/><xhtml:link rel="alternate" hreflang="bn" href="${ORIGIN}${bn}"/>`
   : "");
