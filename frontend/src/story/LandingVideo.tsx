@@ -34,7 +34,7 @@ export function LandingVideo({ name, label, title, children, className }: {
     <figure className={cn("m-0 min-w-0", className)}>
       {title}
       <video controls preload="none" playsInline poster={`/video/${name}.jpg`} aria-label={label}
-        className="aspect-video w-full rounded-xl bg-slate-900 shadow-card ring-1 ring-slate-200">
+        className="aspect-video w-full rounded-xl bg-ink shadow-card">
         <source src={src} type="video/mp4" />
         <track kind="captions" src={`/video/${name}.en.vtt`} srcLang="en" label="English" default />
       </video>

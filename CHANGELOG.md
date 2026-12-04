@@ -2,6 +2,7 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+- **New look, step four** (`frontend/src/story`). The landing page is shorter and opens on a green band with the headline, the question box and the live farmer decision; the money gap, cold stores and floods, a new "who uses KrishiNexus" section, the demo, the app, the technical detail and the team follow, and the metric pills are replaced by one measured line under "Under the hood".
 - **New look, step three** (`frontend/src`). The public pages have a plain white bar (User guide, Whitepaper, Team, language, network, connection and account), and the workspace and admin panel have a green side rail on desktop and a green top bar with a bottom bar on phones, so the page header no longer fills the phone screen.
 - **New look, step two** (`frontend/src`). All text uses one type scale instead of hand-set sizes, statuses read as icon and word instead of coloured pills, the purple colour and pulsing dots are gone, and faint grey text is darker so it stays readable.
 - **New look, step one** (`frontend/src`). The web app has the Krishi Wallet colour palette, a new type scale (Bangla text slightly larger) and softer borderless cards, the first step of the web overhaul.

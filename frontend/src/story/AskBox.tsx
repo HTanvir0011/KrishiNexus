@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 
 import { api, ApiError, type VoiceInteractResponse } from "../api/client";
 import { AnswerCard, AnswerPending } from "../components/AnswerCard";
-import { Button, Spinner } from "../components/ui";
+import { Button, Callout, INPUT, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { englishSummary } from "../lib/summary";
@@ -97,7 +97,7 @@ export function AskBox({ className }: { className?: string }) {
 
   return (
     <section aria-labelledby="ask-title" className={cn("surface p-4 sm:p-5", className)}>
-      <h2 id="ask-title" className="m-0 flex items-center gap-2 text-lg leading-snug font-semibold tracking-tight text-slate-900">
+      <h2 id="ask-title" className="m-0 flex items-center gap-2 text-lg leading-snug font-semibold tracking-tight text-ink">
         <MessageCircleQuestion className="size-5 shrink-0 text-emerald-700" aria-hidden /> {c.title}
       </h2>
       <p className="m-0 mt-1 text-sm leading-relaxed text-pretty text-slate-600">{c.lede}</p>
@@ -105,8 +105,7 @@ export function AskBox({ className }: { className?: string }) {
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
         <label className="sr-only" htmlFor="ask-input">{c.label}</label>
         <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn"
-          placeholder={c.placeholder} autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-lg bg-white px-3.5 text-base text-slate-900 ring-1 ring-inset ring-slate-300 transition-shadow placeholder:text-slate-500 hover:ring-slate-400 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
+          placeholder={c.placeholder} autoComplete="off" className={cn(INPUT, "min-h-12 w-auto min-w-0 flex-1")} />
         <Button variant="primary" type="submit" className="min-h-12 shrink-0 px-4" disabled={asking || cooling || !text.trim()}>
           {asking ? <Spinner /> : <Send className="size-4" aria-hidden />} <span className="max-[400px]:sr-only">{c.ask}</span>
         </Button>
@@ -116,8 +115,8 @@ export function AskBox({ className }: { className?: string }) {
         <span className="mr-0.5 text-xs text-slate-500">{c.examples}</span>
         {ASK_EXAMPLES.map((e) => (
           <button key={e.id} type="button" onClick={() => void ask(e.question)} disabled={asking || cooling} title={e.question} lang={lang}
-            className={cn("inline-flex min-h-9 items-center rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors enabled:hover:bg-emerald-50 enabled:hover:text-emerald-800 enabled:hover:ring-emerald-700/30 disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-10",
-              example?.id === e.id ? "bg-emerald-50 text-emerald-800 ring-emerald-700/30" : "bg-white text-slate-700 ring-slate-300")}>
+            className={cn("inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-medium transition-colors enabled:hover:bg-emerald-50 enabled:hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9",
+              example?.id === e.id ? "border-emerald-700/40 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-700")}>
             {e.label[lang]}
           </button>
         ))}
@@ -125,19 +124,19 @@ export function AskBox({ className }: { className?: string }) {
 
       {shown && (
         <div className="mt-4 space-y-3" aria-busy={asking} aria-live="polite">
-          <div className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
             <div className="text-xs text-slate-500">{c.asked}</div>
             <p lang="bn" className="voice m-0 text-base leading-relaxed wrap-anywhere text-slate-900">{shown.question}</p>
             {lang === "en" && example && <p className="m-0 text-xs text-slate-600">“{example.english}”</p>}
           </div>
 
-          {view.kind === "asking" && <AnswerPending since={view.since} lang={lang} className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200" />}
+          {view.kind === "asking" && <AnswerPending since={view.since} lang={lang} className="rounded-xl bg-slate-50 p-3" />}
 
           {response?.status === "NEEDS_CLARIFICATION" && (
-            <div className="animate-rise rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
-              <p lang="bn" className="voice m-0 text-base leading-relaxed text-amber-950">{response.follow_up_question_bn ?? response.spoken_response_bn}</p>
-              <p className="m-0 mt-1 text-xs text-amber-900/80">{c.clarify}</p>
-            </div>
+            <Callout tone="amber" className="animate-rise">
+              <p lang="bn" className="voice m-0 text-base leading-relaxed text-ink">{response.follow_up_question_bn ?? response.spoken_response_bn}</p>
+              <p className="m-0 mt-1 text-xs text-slate-600">{c.clarify}</p>
+            </Callout>
           )}
 
           {response && view.kind === "answered" && response.status !== "NEEDS_CLARIFICATION" && (
@@ -148,21 +147,22 @@ export function AskBox({ className }: { className?: string }) {
           )}
 
           {view.kind === "failed" && (
-            <div role="alert" className="flex flex-wrap items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-800 ring-1 ring-inset ring-rose-600/20">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 wrap-anywhere">{view.message}</span>
-              {view.retry && (
-                <Button variant="ghost" className="min-h-9" onClick={() => void ask(view.question)}>
-                  <RotateCcw className="size-3.5" aria-hidden /> {c.again}
-                </Button>
-              )}
+            <div role="alert">
+              <Callout tone="red" icon={CircleAlert}>
+                <span className="block wrap-anywhere text-rose-800">{view.message}</span>
+                {view.retry && (
+                  <Button variant="ghost" className="mt-2" onClick={() => void ask(view.question)}>
+                    <RotateCcw className="size-3.5" aria-hidden /> {c.again}
+                  </Button>
+                )}
+              </Callout>
             </div>
           )}
         </div>
       )}
 
       {/* How answers are made and what is hidden: always shown, after the answer so it never parts question and reply. */}
-      <ul className="m-0 mt-4 grid list-none gap-1.5 border-t border-slate-200 p-0 pt-3 text-xs leading-relaxed">
+      <ul className="m-0 mt-4 grid list-none gap-1.5 border-t border-line p-0 pt-3 text-xs leading-relaxed">
         <li className="flex gap-2 text-slate-600">
           <ShieldCheck className="mt-[3px] size-3.5 shrink-0 text-emerald-700" aria-hidden /> <span className="max-w-[72ch]">{c.how}</span>
         </li>

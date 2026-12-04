@@ -227,7 +227,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
       {options.map((option) => (
         <button key={option.value} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value ? 0 : -1}
           onClick={() => onChange(option.value)} title={option.title}
-          className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:min-h-10",
+          className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:min-h-11",
             value === option.value ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-slate-900")}>
           {option.label}
         </button>

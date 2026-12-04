@@ -48,7 +48,7 @@ const COPY = {
  * time; when the agents in the card above route Rahim's lot, a truck drives the direct road and his real net lands at
  * the buyer. `runId` changes on every run, so the drive replays.
  */
-export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null; runId: number }) {
+export function RouteGraphic({ decision, runId, className }: { decision: RahimFacts | null; runId: number; className?: string }) {
   const c = useCopy(COPY);
   const live = useLive<Ladder>(
     "route|Cardinal Potato|Mithapukur",
@@ -77,10 +77,10 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
   const routed = decision && shownRun === runId ? decision : null;
 
   return (
-    <section className="surface overflow-hidden" aria-labelledby="route-title">
+    <section className={cn("surface overflow-hidden", className)} aria-labelledby="route-title">
       <header className="flex flex-wrap items-start justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <h2 id="route-title" className="m-0 text-base font-semibold text-slate-900">{c.title}</h2>
+          <h2 id="route-title" className="m-0 text-base font-semibold text-ink">{c.title}</h2>
           <p className="m-0 text-xs text-slate-500">{c.sub}</p>
         </div>
       </header>
@@ -103,7 +103,7 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
                     const delay = { animationDelay: `${220 + i * 160}ms` };
                     return (
                       <li key={t.tier} className="absolute top-1/2" style={{ left: `${((i + 1) / (l.tiers.length + 1)) * 100}%` }}>
-                        <span className="num absolute bottom-3 left-1/2 -translate-x-1/2 animate-fade-in text-xs whitespace-nowrap text-rose-600 max-sm:text-xs" style={delay}>
+                        <span className="num absolute bottom-3 left-1/2 -translate-x-1/2 animate-fade-in text-xs whitespace-nowrap text-rose-600" style={delay}>
                           +{t.margin.toFixed(2)}
                         </span>
                         <span aria-hidden className="absolute top-0 left-0 block size-2.5 -translate-x-1/2 -translate-y-1/2">
@@ -140,7 +140,7 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
               {/* A full-width carrier holds the truck at its right end; sliding the carrier drives the truck along the road. */}
               <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 left-0 flex w-full items-center justify-end", routed && "animate-drive")}
                 style={routed ? undefined : { transform: "translateX(calc(-100% + 1.25rem))" }}>
-                <span className={cn("grid size-5 place-items-center rounded-md", routed ? "bg-emerald-700 text-white shadow-sm" : "bg-slate-200 text-slate-500")}>
+                <span className={cn("grid size-5 place-items-center rounded-lg", routed ? "bg-emerald-700 text-white shadow-sm" : "bg-slate-200 text-slate-500")}>
                   <Truck className="size-3.5" />
                 </span>
               </span>
@@ -154,7 +154,7 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
           </p>
         </div>
       </div>
-      <footer className="border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+      <footer className="border-t border-line bg-slate-50 px-5 py-3">
         <SourceChip status={live.status} tool={live.status === "live" ? "detect_syndicate_markup_anomaly" : undefined} ms={live.ms} />
       </footer>
     </section>
