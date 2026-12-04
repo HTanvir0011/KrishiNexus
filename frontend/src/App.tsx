@@ -111,7 +111,7 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
     if (!this.state.failed) return this.props.children;
     const bn = getState().lang === "bn";
     return (
-      <main role="alert" className="mx-auto grid max-w-[640px] justify-items-center gap-3 px-4 pt-16 text-center">
+      <main id="main" role="alert" className="mx-auto grid max-w-[640px] justify-items-center gap-3 px-4 pt-16 text-center">
         <p className="m-0 text-base text-slate-700">{bn ? "পেজটি লোড হয়নি। আবার লোড করুন।" : "This page failed to load. Please reload it."}</p>
         <Button variant="primary" onClick={() => location.reload()}>{bn ? "আবার লোড করুন" : "Reload"}</Button>
       </main>
@@ -128,7 +128,7 @@ function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: 
   if (!user) return <LoginPage />;
   if (adminOnly && user.role !== "admin") {
     return (
-      <main className="mx-auto max-w-[640px] px-4 pt-16 text-center">
+      <main id="main" className="mx-auto max-w-[640px] px-4 pt-16 text-center">
         <p className="m-0 text-base text-slate-700">{c.adminOnly}</p>
         <Link to={homeOf(user.role)} className="mt-3 inline-block text-sm font-semibold text-emerald-700">{c.toHome}</Link>
       </main>
@@ -142,6 +142,9 @@ export default function App() {
   const lang = useAppState((s) => s.lang);
   const skip = useCopy(COPY).skip;
   const userId = useAppState((s) => s.user?.user_id);
+  const user = useAppState((s) => s.user);
+  const authChecked = useAppState((s) => s.authChecked);
+  const workspace = route.page === "os" || route.page === "admin";
   useBackendBootstrap(route.page);
 
   // Live market events for a signed-in account (the stream is public, but only an account has lots, bids or jobs).
@@ -159,7 +162,8 @@ export default function App() {
     <>
       <a href="#main" onClick={(event) => { event.preventDefault(); focusMain(); }}
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3.5 focus:py-2.5 print:hidden">{skip}</a>
-      <Navbar />
+      {/* The workspace has its own shell (rail and bars). Until the session check ends it is assumed, so a reload does not flash the navbar. */}
+      {!(workspace && (user || !authChecked)) && <Navbar />}
       <PageBoundary key={route.page}>
         <Suspense fallback={<PageLoading />}>
           <MainFocus />

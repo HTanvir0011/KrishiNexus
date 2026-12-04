@@ -127,7 +127,7 @@ export default function StoryPage() {
     </div>
   );
   return (
-    <main>
+    <main id="main">
       <section className="relative isolate">
         <div className="hero-ground" aria-hidden />
         <div className="mx-auto grid max-w-[1280px] items-start gap-10 px-4 pt-7 pb-16 sm:px-6 sm:pt-16 lg:grid-cols-12 lg:gap-12">

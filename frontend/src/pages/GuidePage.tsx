@@ -65,7 +65,7 @@ export function GuidePage() {
   }, []);
 
   return (
-    <main lang={lang} className="guide mx-auto grid max-w-[1180px] gap-x-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <main id="main" lang={lang} className="guide mx-auto grid max-w-[1180px] gap-x-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
       <header className="min-w-0 border-b border-slate-200 pb-6 lg:col-start-2">
         <h1 className={`m-0 text-4xl font-semibold text-slate-900 ${lang === "bn" ? "leading-[1.32]" : "leading-[1.1] tracking-tight"}`}>{g.title}</h1>
         <p className="m-0 mt-3 max-w-[46rem] text-lg leading-relaxed text-slate-600">{g.lede}</p>
