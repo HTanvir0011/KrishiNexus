@@ -1,8 +1,8 @@
-import { ArrowRight, Eye, EyeOff, Hourglass, Landmark, LogOut, ShieldCheck, ShoppingCart, Snowflake, Sprout, Truck, UserPlus, Warehouse, type LucideIcon } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, CircleAlert, Eye, EyeOff, Hourglass, Landmark, LogOut, ShieldCheck, ShoppingCart, Snowflake, Sprout, Truck, UserPlus, Warehouse, type LucideIcon } from "lucide-react";
+import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 
 import { api, ApiError, WALLET_PROVIDERS, type AuthUser, type FieldError, type RegisterBody, type SignupRole, type Wallet } from "../api/client";
-import { Badge, Button, Segmented, Spinner } from "../components/ui";
+import { Badge, Button, Callout, describedBy, Field, INPUT, Segmented, Spinner } from "../components/ui";
 import { cn, kycLine, latinDigits } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { homeOf, ROLE_LABEL } from "../lib/roles";
@@ -18,10 +18,9 @@ const ROLES: { role: SignupRole; icon: LucideIcon; review: boolean }[] = [
   { role: "storage", icon: Snowflake, review: true },
   { role: "bank", icon: Landmark, review: true },
 ];
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-base text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
 const MOBILE = /^01[3-9]\d{8}$/;
 
-type Field = "role" | "name" | "district" | "upazila" | "organization" | "phone" | "nid" | "wallet_number" | "password" | "confirm" | "consent";
+type FieldKey = "role" | "name" | "district" | "upazila" | "organization" | "phone" | "nid" | "wallet_number" | "password" | "confirm" | "consent";
 
 const COPY = {
   en: {
@@ -63,7 +62,7 @@ const COPY = {
       password: "Use 8 to 128 characters.",
       confirm: "The two passwords do not match.",
       consent: "Tick the box to agree; the account cannot be made without it.",
-    } satisfies Record<Field, string>,
+    } satisfies Record<FieldKey, string>,
     fix: "Some answers need a look; they are marked below.",
     duplicate: "An account with this national ID or phone number already exists. Log in instead, or ask an admin.",
     paused: "Sign-ups are paused for a while. Please try again later.",
@@ -117,7 +116,7 @@ const COPY = {
       password: "৮ থেকে ১২৮ অক্ষর দিন।",
       confirm: "দুটি পাসওয়ার্ড মেলেনি।",
       consent: "রাজি থাকলে টিক দিন; না হলে অ্যাকাউন্ট খোলা যাবে না।",
-    } satisfies Record<Field, string>,
+    } satisfies Record<FieldKey, string>,
     fix: "কিছু উত্তর ঠিক করতে হবে; নিচে চিহ্নিত আছে।",
     duplicate: "এই জাতীয় পরিচয়পত্র বা ফোন নম্বরে আগেই একটি অ্যাকাউন্ট আছে। লগইন করুন, বা অ্যাডমিনকে জানান।",
     paused: "নতুন নিবন্ধন কিছুক্ষণের জন্য বন্ধ। পরে আবার চেষ্টা করুন।",
@@ -150,7 +149,7 @@ export function SignupPage() {
   const [consent, setConsent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [tried, setTried] = useState(false);
-  const [serverErrors, setServerErrors] = useState<Partial<Record<Field, string>>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<AuthUser | null>(null);
@@ -161,7 +160,7 @@ export function SignupPage() {
     setServerErrors((e) => ({ ...e, [field]: undefined }));
   };
 
-  const local: Partial<Record<Field, string>> = {};
+  const local: Partial<Record<FieldKey, string>> = {};
   if (!role) local.role = c.err.role;
   if (form.name.trim().length < 2 || form.name.trim().length > 60) local.name = c.err.name;
   if (form.district.trim().length < 2 || form.district.trim().length > 40) local.district = c.err.district;
@@ -173,13 +172,13 @@ export function SignupPage() {
   if (form.password.length < 8 || form.password.length > 128) local.password = c.err.password;
   if (form.confirm !== form.password) local.confirm = c.err.confirm;
   if (!consent) local.consent = c.err.consent;
-  const errors: Partial<Record<Field, string>> = { ...(tried ? local : {}), ...Object.fromEntries(Object.entries(serverErrors).filter(([, v]) => v)) };
+  const errors: Partial<Record<FieldKey, string>> = { ...(tried ? local : {}), ...Object.fromEntries(Object.entries(serverErrors).filter(([, v]) => v)) };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
     setFormError(null);
-    const first = (Object.keys(local) as Field[])[0];
+    const first = (Object.keys(local) as FieldKey[])[0];
     if (first || !role) {
       setFormError(c.fix);
       document.getElementById(`signup-${first ?? "role"}`)?.focus();
@@ -207,7 +206,7 @@ export function SignupPage() {
       if (failure instanceof ApiError && failure.status === 422 && Array.isArray(failure.detail)) {
         // Our own words for each field the node rejected; its message (and the value it echoes) is never shown.
         const fields = Object.fromEntries((failure.detail as FieldError[]).map((e) => [String(e.loc.at(-1)), true]));
-        const known = (Object.keys(c.err) as Field[]).filter((f) => fields[f]);
+        const known = (Object.keys(c.err) as FieldKey[]).filter((f) => fields[f]);
         setServerErrors(Object.fromEntries(known.map((f) => [f, c.err[f]])));
         setFormError(c.fix);
       } else if (failure instanceof ApiError && failure.status === 409) setFormError(c.duplicate);
@@ -221,12 +220,12 @@ export function SignupPage() {
   if (user && !pending) {
     return (
       <Shell>
-        <div className="surface rounded-2xl p-6 sm:p-7">
-          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-700/15">{c.signedIn(user.name)}</p>
+        <div className="surface p-6 sm:p-7">
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.title}</h1>
+          <Callout tone="emerald" icon={ShieldCheck} className="mt-3">{c.signedIn(user.name)}</Callout>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button variant="primary" className="min-h-11" onClick={() => navigate(homeOf(user.role))}>{c.workspace} <ArrowRight className="size-4" aria-hidden /></Button>
-            <Button variant="ghost" className="min-h-11" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
+            <Button variant="primary" onClick={() => navigate(homeOf(user.role))}>{c.workspace} <ArrowRight className="size-4" aria-hidden /></Button>
+            <Button variant="ghost" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
           </div>
         </div>
       </Shell>
@@ -236,153 +235,128 @@ export function SignupPage() {
   if (pending) {
     return (
       <Shell>
-        <section className="surface rounded-2xl p-6 sm:p-7" aria-labelledby="pending-heading">
-          <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-inset ring-amber-600/20" aria-hidden>
+        <section className="surface p-6 sm:p-7" aria-labelledby="pending-heading">
+          <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700" aria-hidden>
             <Hourglass className="size-5" />
           </span>
-          <h1 id="pending-heading" className="m-0 mt-4 text-2xl font-semibold tracking-tight text-slate-900">{c.pendingTitle}</h1>
-          <p className="m-0 mt-2 text-base text-slate-600">{c.pendingText(ROLE_LABEL[lang][pending.role])}</p>
-          <dl className="m-0 mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+          <h1 id="pending-heading" className="m-0 mt-4 text-2xl font-semibold tracking-tight text-ink">{c.pendingTitle}</h1>
+          <p className="m-0 mt-2 text-base text-muted">{c.pendingText(ROLE_LABEL[lang][pending.role])}</p>
+          <dl className="m-0 mt-5 grid gap-3 rounded-xl bg-canvas p-4">
             <div>
-              <dt className="text-xs text-slate-500">{c.accountId}</dt>
-              <dd className="m-0 font-mono text-lg font-semibold text-slate-900">{pending.user_id}</dd>
-              <dd className="m-0 text-xs text-slate-600">{c.keep}</dd>
+              <dt className="text-sm text-muted">{c.accountId}</dt>
+              <dd className="m-0 font-mono text-lg font-semibold text-ink">{pending.user_id}</dd>
+              <dd className="m-0 text-sm text-muted">{c.keep}</dd>
             </div>
             {pending.kyc && (
               <div>
-                <dt className="text-xs text-slate-500">{c.payouts}</dt>
-                <dd className="m-0 text-sm text-slate-800">{kycLine(pending.kyc)}</dd>
+                <dt className="text-sm text-muted">{c.payouts}</dt>
+                <dd className="m-0 text-sm text-ink">{kycLine(pending.kyc)}</dd>
               </div>
             )}
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-base font-semibold text-white no-underline hover:bg-emerald-800">{c.login} <ArrowRight className="size-4" aria-hidden /></Link>
-            <Link to="/" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-semibold text-slate-700 no-underline ring-1 ring-inset ring-slate-300 hover:bg-slate-50">{c.home}</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white no-underline hover:bg-emerald-800">{c.login} <ArrowRight className="size-4" aria-hidden /></Link>
+            <Link to="/" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-ink no-underline hover:bg-slate-50">{c.home}</Link>
           </div>
         </section>
       </Shell>
     );
   }
 
-  const fieldProps = (field: Field) => ({
+  // One text control: its id stays `signup-${field}`; the hint and error ids come from Field and are wired through describedBy.
+  const ctl = (field: FieldKey, hint?: string) => ({
     id: `signup-${field}`,
     "aria-invalid": errors[field] ? true : undefined,
-    "aria-describedby": `signup-${field}-note`,
+    "aria-describedby": describedBy(`signup-${field}`, { hint, error: errors[field] }),
   });
-  const note = (field: Field, hint?: string) => (errors[field] || hint) && (
-    <span id={`signup-${field}-note`} className={cn("text-xs font-normal", errors[field] ? "text-rose-700" : "text-slate-500")}>{errors[field] ?? hint}</span>
+  const text = (field: keyof typeof EMPTY, label: string, input: InputHTMLAttributes<HTMLInputElement>, hint?: string, className?: string) => (
+    <Field id={`signup-${field}`} label={label} hint={hint} error={errors[field]} className={className}>
+      <input {...ctl(field, hint)} value={form[field]} {...input} className={cn(INPUT, input.className)} />
+    </Field>
   );
 
   return (
     <Shell wide>
-      <form method="post" noValidate onSubmit={(e) => void submit(e)} className="surface grid gap-7 rounded-2xl p-5 sm:p-7">
+      <form method="post" noValidate onSubmit={(e) => void submit(e)} className="surface grid gap-8 p-5 sm:p-7">
         <div>
-          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-1 text-sm text-slate-600">{c.lede}</p>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.title}</h1>
+          <p className="m-0 mt-1 text-sm text-muted">{c.lede}</p>
         </div>
 
-        <fieldset className="m-0 grid gap-3 border-0 p-0" aria-describedby="signup-role-note">
-          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.who}</legend>
+        <fieldset className="m-0 grid gap-3 border-0 p-0" aria-describedby={errors.role ? "signup-role-error" : undefined}>
+          <legend className="mb-3 p-0 text-lg font-semibold text-ink">{c.who}</legend>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {ROLES.map(({ role: r, icon: Icon, review }, i) => (
-              <label key={r} className={cn("flex cursor-pointer sm:min-h-[7.5rem] flex-col gap-1.5 rounded-xl bg-white p-3.5 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50",
+              <label key={r} className={cn("flex min-h-11 cursor-pointer flex-col gap-1.5 rounded-xl border border-slate-300 bg-white p-3.5 transition-colors hover:bg-slate-50 sm:min-h-[7.5rem]",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald-700",
-                role === r && "bg-emerald-50/60 ring-2 ring-emerald-700 hover:bg-emerald-50/60")}>
+                role === r && "border-brand bg-emerald-50 ring-1 ring-brand hover:bg-emerald-50")}>
                 <input type="radio" name="role" value={r} checked={role === r} onChange={() => { setRole(r); setServerErrors((e) => ({ ...e, role: undefined })); }}
                   id={i === 0 ? "signup-role" : undefined} className="sr-only" />
-                <span className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                  <Icon className={cn("size-4", review ? "text-sky-600" : "text-emerald-700")} aria-hidden /> {ROLE_LABEL[lang][r]}
+                <span className="flex items-center gap-2 text-base font-semibold text-ink">
+                  <Icon className={cn("size-4 shrink-0", review ? "text-sky-700" : "text-brand")} aria-hidden /> {ROLE_LABEL[lang][r]}
                 </span>
-                <span className="text-xs text-slate-600">{c.roleHint[r]}</span>
+                <span className="text-sm text-muted">{c.roleHint[r]}</span>
                 <Badge tone={review ? "amber" : "emerald"} className="mt-auto self-start">{review ? c.review : c.instant}</Badge>
               </label>
             ))}
           </div>
-          {note("role")}
+          {errors.role && <p id="signup-role-error" className="m-0 flex items-start gap-1 text-sm text-rose-600"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{errors.role}</p>}
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.about}</legend>
-          <Labelled label={c.name} className="sm:col-span-2">
-            <input {...fieldProps("name")} required autoComplete="name" maxLength={60} value={form.name} onChange={(e) => set("name", e.target.value)} className={FIELD} />
-            {note("name")}
-          </Labelled>
-          <Labelled label={c.district}>
-            <input {...fieldProps("district")} required autoComplete="address-level2" maxLength={40} value={form.district} onChange={(e) => set("district", e.target.value)} className={FIELD} />
-            {note("district")}
-          </Labelled>
-          <Labelled label={c.upazila}>
-            <input {...fieldProps("upazila")} autoComplete="address-level3" maxLength={40} value={form.upazila} onChange={(e) => set("upazila", e.target.value)} className={FIELD} />
-            {note("upazila")}
-          </Labelled>
-          {needsOrg && (
-            <Labelled label={c.organization} className="sm:col-span-2">
-              <input {...fieldProps("organization")} required autoComplete="organization" maxLength={80} value={form.organization} onChange={(e) => set("organization", e.target.value)} className={FIELD} />
-              {note("organization", c.orgHint)}
-            </Labelled>
-          )}
+          <legend className="mb-3 p-0 text-lg font-semibold text-ink">{c.about}</legend>
+          {text("name", c.name, { required: true, autoComplete: "name", maxLength: 60, onChange: (e) => set("name", e.target.value) }, undefined, "sm:col-span-2")}
+          {text("district", c.district, { required: true, autoComplete: "address-level2", maxLength: 40, onChange: (e) => set("district", e.target.value) })}
+          {text("upazila", c.upazila, { autoComplete: "address-level3", maxLength: 40, onChange: (e) => set("upazila", e.target.value) })}
+          {needsOrg && text("organization", c.organization, { required: true, autoComplete: "organization", maxLength: 80, onChange: (e) => set("organization", e.target.value) }, c.orgHint, "sm:col-span-2")}
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.ids}</legend>
-          <Labelled label={c.phone}>
-            <input {...fieldProps("phone")} required type="tel" inputMode="numeric" autoComplete="tel" maxLength={16} placeholder="01XXXXXXXXX"
-              value={form.phone} onChange={(e) => set("phone", latinDigits(e.target.value))} className={cn(FIELD, "font-mono")} />
-            {note("phone", c.phoneHint)}
-          </Labelled>
+          <legend className="mb-3 p-0 text-lg font-semibold text-ink">{c.ids}</legend>
+          {text("phone", c.phone, { required: true, type: "tel", inputMode: "numeric", autoComplete: "tel", maxLength: 16, placeholder: "01XXXXXXXXX", className: "font-mono", onChange: (e) => set("phone", latinDigits(e.target.value)) }, c.phoneHint)}
           {/* autocomplete off: the browser must not offer this number to anyone who uses the device later. */}
-          <Labelled label={c.nid}>
-            <input {...fieldProps("nid")} required inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20}
-              value={form.nid} onChange={(e) => set("nid", latinDigits(e.target.value))} className={cn(FIELD, "font-mono")} />
-            {note("nid", c.nidHint)}
-          </Labelled>
-          <div className="grid gap-1.5 text-xs font-medium text-slate-700 sm:col-span-2">
-            <span>{c.wallet}</span>
+          {text("nid", c.nid, { required: true, inputMode: "numeric", autoComplete: "off", spellCheck: false, maxLength: 20, className: "font-mono", onChange: (e) => set("nid", latinDigits(e.target.value)) }, c.nidHint)}
+          <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+            <span className="text-sm font-medium text-ink">{c.wallet}</span>
             <Segmented label={c.wallet} value={provider} onChange={setProvider} className="w-fit"
               options={WALLET_PROVIDERS.map((w) => ({ value: w, label: w }))} />
           </div>
-          <Labelled label={c.walletNo}>
-            <input {...fieldProps("wallet_number")} required inputMode="numeric" autoComplete="off" maxLength={16} placeholder="01XXXXXXXXX"
-              value={form.wallet_number} onChange={(e) => set("wallet_number", latinDigits(e.target.value))} className={cn(FIELD, "font-mono")} />
-            {note("wallet_number", c.walletHint)}
-          </Labelled>
+          {text("wallet_number", c.walletNo, { required: true, inputMode: "numeric", autoComplete: "off", maxLength: 16, placeholder: "01XXXXXXXXX", className: "font-mono", onChange: (e) => set("wallet_number", latinDigits(e.target.value)) }, c.walletHint)}
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.secret}</legend>
-          <Labelled label={c.password}>
+          <legend className="mb-3 p-0 text-lg font-semibold text-ink">{c.secret}</legend>
+          <Field id="signup-password" label={c.password} hint={c.passwordHint} error={errors.password}>
             <span className="relative block">
-              <input {...fieldProps("password")} required type={showPassword ? "text" : "password"} autoComplete="new-password" maxLength={128}
-                value={form.password} onChange={(e) => set("password", e.target.value)} className={cn(FIELD, "pr-11")} />
+              <input {...ctl("password", c.passwordHint)} required type={showPassword ? "text" : "password"} autoComplete="new-password" maxLength={128}
+                value={form.password} onChange={(e) => set("password", e.target.value)} className={cn(INPUT, "pr-12")} />
               <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? c.hide : c.show}
-                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-slate-500 hover:text-slate-800">
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-muted hover:text-ink">
                 {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
               </button>
             </span>
-            {note("password", c.passwordHint)}
-          </Labelled>
-          <Labelled label={c.confirm}>
-            <input {...fieldProps("confirm")} required type={showPassword ? "text" : "password"} autoComplete="new-password" maxLength={128}
-              value={form.confirm} onChange={(e) => set("confirm", e.target.value)} className={FIELD} />
-            {note("confirm")}
-          </Labelled>
+          </Field>
+          {text("confirm", c.confirm, { required: true, type: showPassword ? "text" : "password", autoComplete: "new-password", maxLength: 128, onChange: (e) => set("confirm", e.target.value) })}
         </fieldset>
 
-        <div className="grid gap-1.5">
-          <label className={cn("flex cursor-pointer gap-3 rounded-xl bg-sky-50 p-3.5 ring-1 ring-inset", errors.consent ? "ring-rose-600" : "ring-sky-600/25")}>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} {...fieldProps("consent")}
-              className="mt-0.5 size-5 shrink-0 accent-emerald-700" />
-            <span className="text-xs leading-relaxed text-slate-800">
-              <ShieldCheck className="mr-1 inline size-4 align-[-3px] text-sky-700" aria-hidden />{c.consent}
+        {/* The label wraps the checkbox and the consent text, so the whole row is one 44 px+ target. */}
+        <Field id="signup-consent" className="rounded-xl bg-sky-50 p-3.5" error={errors.consent}
+          label={
+            <span className="flex cursor-pointer gap-3 font-normal">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} {...ctl("consent")}
+                className="mt-0.5 size-6 shrink-0 accent-emerald-700" />
+              <span className="text-sm leading-relaxed text-ink">
+                <ShieldCheck className="mr-1 inline size-4 align-[-3px] text-sky-700" aria-hidden />{c.consent}
+              </span>
             </span>
-          </label>
-          {note("consent")}
-        </div>
+          }>
+          {null}
+        </Field>
 
-        {formError && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-inset ring-rose-600/20">{formError}</p>}
+        {formError && <Callout tone="red"><span role="alert">{formError}</span></Callout>}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="m-0 text-sm text-slate-600">{c.have} <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-emerald-700">{c.login}</Link></p>
+          <p className="m-0 text-sm text-muted">{c.have} <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-brand">{c.login}</Link></p>
           <Button variant="primary" type="submit" className="min-h-12 px-5 text-base max-sm:w-full" disabled={busy}>
             {busy ? <Spinner /> : <UserPlus className="size-4" aria-hidden />} {c.submit}
           </Button>
@@ -392,18 +366,11 @@ export function SignupPage() {
   );
 }
 
-function Labelled({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={cn("grid content-start gap-1.5 text-xs font-medium text-slate-700", className)}>{label}{children}</label>;
-}
-
 function Shell({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
   return (
-    <div className="relative isolate overflow-hidden">
-      <div className="hero-ground" aria-hidden />
-      <main id="main" className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
-        <div className="animate-rise">{children}</div>
-      </main>
-    </div>
+    <main id="main" className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
+      <div className="animate-rise">{children}</div>
+    </main>
   );
 }
 
