@@ -46,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** Light code block shared by every JSON, diff and compressed-text view. */
-const CODE = "scroll-thin overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-[12px] leading-relaxed text-slate-800 ring-1 ring-slate-200 ring-inset";
+const CODE = "scroll-thin overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200 ring-inset";
 
 const WEATHER_JSON = JSON.stringify({
   latitude: 25.07, longitude: 91.39,
@@ -91,20 +91,20 @@ function PromptsTester() {
   return (
     <div className="space-y-3">
       <RunButton busy={r.busy} onClick={() => r.run(api.promptsRegistry)} label="Load prompt registry" />
-      {r.error && <div className="text-[13px] text-rose-600">{r.error}</div>}
+      {r.error && <div className="text-xs text-rose-600">{r.error}</div>}
       {r.data && (
         <>
           <div className="flex flex-wrap gap-1.5">
             {r.data.agents.map((a) => (
               <button key={a.agent} type="button" onClick={() => setAgent(a.agent)} aria-pressed={agent === a.agent}
-                className={cn("rounded-md px-2.5 py-1 text-[12.5px] ring-1 ring-inset transition-colors max-sm:min-h-10",
+                className={cn("rounded-md px-2.5 py-1 text-xs ring-1 ring-inset transition-colors max-sm:min-h-10",
                   agent === a.agent ? "bg-emerald-50 text-emerald-800 ring-emerald-700/25" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50")}>
                 {a.agent} <span className="font-mono tabular-nums text-emerald-700">{a.optimization.baseline_score.toFixed(2)}→{a.optimization.optimized_score.toFixed(2)}</span>
               </button>
             ))}
           </div>
           {view && (
-            <div className="text-[12.5px] text-slate-600">{view.optimization.method} · {view.optimization.trials_evaluated} candidates · active {view.active_version}</div>
+            <div className="text-xs text-slate-600">{view.optimization.method} · {view.optimization.trials_evaluated} candidates · active {view.active_version}</div>
           )}
           <pre className={cn(CODE, "max-h-72")}>
             {view?.optimization.diff.map((line, i) => (
@@ -132,17 +132,17 @@ function CompressTester() {
         <textarea value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Context to compress"
           className={cn(CODE, "block h-52 w-full resize-y")} />
       </div>
-      <div className="min-w-0 space-y-2 text-[13px]">
+      <div className="min-w-0 space-y-2 text-xs">
         {r.error && <div className="text-rose-600">{r.error}</div>}
         {c && (
           <>
             <div className="flex flex-wrap gap-1.5">
-              <Badge tone="violet"><span className="tabular-nums">{c.original_tokens} → {c.compressed_tokens}</span> tokens</Badge>
+              <Badge tone="sky"><span className="tabular-nums">{c.original_tokens} → {c.compressed_tokens}</span> tokens</Badge>
               <Badge tone="emerald"><span className="tabular-nums">{c.reduction_factor}x</span> reduction</Badge>
               <Badge tone={c.all_numbers_preserved ? "emerald" : "red"}>numbers preserved: {String(c.all_numbers_preserved)}</Badge>
               <Badge tone="sky">dedup <span className="tabular-nums">{r.data?.deduplication.input_chunks}→{r.data?.deduplication.kept_chunks}</span></Badge>
             </div>
-            <div className="text-[12.5px] text-slate-600">Cache eligible: {Object.entries(r.data?.cache.cache_eligible ?? {}).map(([k, v]) => `${k} ${v ? "yes" : "no"}`).join(" · ")}</div>
+            <div className="text-xs text-slate-600">Cache eligible: {Object.entries(r.data?.cache.cache_eligible ?? {}).map(([k, v]) => `${k} ${v ? "yes" : "no"}`).join(" · ")}</div>
             <pre className={cn(CODE, "max-h-48 whitespace-pre-wrap wrap-anywhere")}>{c.compressed_text}</pre>
           </>
         )}
@@ -158,21 +158,21 @@ function RagTester() {
     <div className="space-y-3">
       <div className="flex gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Farmer question" lang="bn"
-          className="voice min-w-0 flex-1 rounded-lg bg-white px-3 py-1.5 text-[15px] text-slate-900 ring-1 ring-slate-300 ring-inset" />
+          className="voice min-w-0 flex-1 rounded-lg bg-white px-3 py-1.5 text-base text-slate-900 ring-1 ring-slate-300 ring-inset" />
         <RunButton busy={r.busy} onClick={() => r.run(() => api.ragQuery(query, "Munshiganj", "Cardinal Potato"))} label="Query" />
       </div>
-      {r.error && <div className="text-[13px] text-rose-600">{r.error}</div>}
+      {r.error && <div className="text-xs text-rose-600">{r.error}</div>}
       {r.data && (
-        <div className="grid gap-4 text-[13px] lg:grid-cols-2">
+        <div className="grid gap-4 text-xs lg:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap gap-1.5">
-              <Badge tone="violet">{r.data.rewrite.detected_dialect}</Badge>
+              <Badge tone="sky">{r.data.rewrite.detected_dialect}</Badge>
               {r.data.rewrite.intents.map((i) => <Badge key={i} tone="sky">{i}</Badge>)}
               <Badge tone={r.data.crag.verdict === "CORRECT" ? "emerald" : "amber"}>CRAG {r.data.crag.verdict} <span className="tabular-nums">{r.data.crag.confidence.toFixed(2)}</span></Badge>
             </div>
-            <div className="text-[12.5px] text-slate-600">HyDE formal query: {r.data.rewrite.formal_query}</div>
+            <div className="text-xs text-slate-600">HyDE formal query: {r.data.rewrite.formal_query}</div>
             <div className="scroll-thin overflow-x-auto rounded-lg ring-1 ring-slate-200 ring-inset">
-              <table className="w-full font-mono text-[12px] tabular-nums">
+              <table className="w-full font-mono text-xs tabular-nums">
                 <thead className="bg-slate-50 text-slate-500 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-medium">
                   <tr><th className="text-left">chunk</th><th>BM25</th><th>vector</th><th>rerank</th></tr>
                 </thead>
@@ -185,7 +185,7 @@ function RagTester() {
           </div>
           <div className="min-w-0 space-y-2">
             {r.data.graph?.paths.slice(0, 2).map((p) => (
-              <div key={p.narrative} className="rounded-md bg-slate-50 p-2.5 text-[12.5px] text-slate-700 ring-1 ring-slate-200 ring-inset">{p.narrative}</div>
+              <div key={p.narrative} className="rounded-md bg-slate-50 p-2.5 text-xs text-slate-700 ring-1 ring-slate-200 ring-inset">{p.narrative}</div>
             ))}
             <div className="rounded-lg bg-emerald-50 p-3 leading-relaxed text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{r.data.answer_summary}</div>
           </div>
@@ -199,16 +199,16 @@ function GuardrailsTester() {
   const r = useRunner<Record<string, unknown>>();
   const d = r.data as { overall_verdict?: string; tripped?: string[]; pii?: { anonymized_text: string }; arbitrage?: { delta_pi_bdt: number; verdict: string; rationale: string[]; micro_credit?: { credit_limit_bdt: number } } } | null;
   return (
-    <div className="space-y-3 text-[13px]">
-      <div lang="bn" className="voice rounded-lg bg-slate-50 p-3 text-[15px] text-slate-800 ring-1 ring-slate-200 ring-inset">{GUARD_BODY.raw_text}</div>
+    <div className="space-y-3 text-xs">
+      <div lang="bn" className="voice rounded-lg bg-slate-50 p-3 text-base text-slate-800 ring-1 ring-slate-200 ring-inset">{GUARD_BODY.raw_text}</div>
       <RunButton busy={r.busy} onClick={() => r.run(() => api.guardrailsVerify(GUARD_BODY))} label="Verify (5,000 kg at Tk 10/kg)" />
       {r.error && <div className="text-rose-600">{r.error}</div>}
       {d && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5"><Badge tone={d.overall_verdict === "BLOCKED" ? "red" : "emerald"}>{d.overall_verdict}</Badge>{d.tripped?.map((t) => <Badge key={t} tone="amber">{t}</Badge>)}</div>
-          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-[15px] text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{d.pii?.anonymized_text}</div>
-          {d.arbitrage && <div className="font-mono text-[12.5px] tabular-nums text-slate-800">ΔΠ = {tk(d.arbitrage.delta_pi_bdt, 0)} · {d.arbitrage.verdict} · credit {tk(d.arbitrage.micro_credit?.credit_limit_bdt ?? 0, 0)}</div>}
-          {d.arbitrage?.rationale.map((line) => <div key={line} className="text-[12.5px] text-slate-600">• {line}</div>)}
+          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{d.pii?.anonymized_text}</div>
+          {d.arbitrage && <div className="font-mono text-xs tabular-nums text-slate-800">ΔΠ = {tk(d.arbitrage.delta_pi_bdt, 0)} · {d.arbitrage.verdict} · credit {tk(d.arbitrage.micro_credit?.credit_limit_bdt ?? 0, 0)}</div>}
+          {d.arbitrage?.rationale.map((line) => <div key={line} className="text-xs text-slate-600">• {line}</div>)}
         </div>
       )}
     </div>
@@ -218,21 +218,21 @@ function GuardrailsTester() {
 function LocalTester() {
   const r = useRunner<LocalModelsReport>();
   return (
-    <div className="space-y-3 text-[13px]">
+    <div className="space-y-3 text-xs">
       <RunButton busy={r.busy} onClick={() => r.run(async () => (await api.localModels()).data)} label="Probe local runtimes" />
       {r.error && <div className="text-rose-600">{r.error}</div>}
       {r.data && (
         <>
           <div className="flex flex-wrap gap-1.5">{r.data.runtimes.map((rt) => <Badge key={rt.runtime} tone={rt.reachable ? "emerald" : "slate"}>{rt.runtime} {rt.reachable ? "live" : "not running"}</Badge>)}</div>
           <div className="scroll-thin overflow-x-auto">
-            <table className="w-full min-w-[480px] text-[12.5px]">
+            <table className="w-full min-w-[480px] text-xs">
               <tbody className="divide-y divide-slate-100">{r.data.models.map((m) => (
                 <tr key={m.key}><td className="py-2 pr-3 font-medium text-slate-900">{m.display_name}</td><td className="pr-3 text-slate-600">{m.role}</td>
                   <td className="font-mono tabular-nums text-slate-700">{m.telemetry.vram_mb} MB · {m.telemetry.decode_tokens_per_s} tok/s (modelled)</td></tr>
               ))}</tbody>
             </table>
           </div>
-          <div className="text-[12.5px] text-slate-700">LoRA {r.data.lora_adapter.name}: <Badge tone={r.data.lora_adapter.status === "adapter_present" ? "emerald" : "amber"}>{r.data.lora_adapter.status}</Badge> rank {r.data.lora_adapter.rank} · {r.data.lora_adapter.dataset.total_examples.toLocaleString()} SFT examples
+          <div className="text-xs text-slate-700">LoRA {r.data.lora_adapter.name}: <Badge tone={r.data.lora_adapter.status === "adapter_present" ? "emerald" : "amber"}>{r.data.lora_adapter.status}</Badge> rank {r.data.lora_adapter.rank} · {r.data.lora_adapter.dataset.total_examples.toLocaleString()} SFT examples
             {r.data.lora_adapter.dataset.train_examples !== undefined &&
               <span className="tabular-nums"> · split {r.data.lora_adapter.dataset.train_examples.toLocaleString()}/{r.data.lora_adapter.dataset.val_examples}/{r.data.lora_adapter.dataset.test_examples}</span>}</div>
           {r.data.lora_adapter.eval_summary && <AdapterScores rows={r.data.lora_adapter.eval_summary} deployed={r.data.lora_adapter.deployed_eval_summary} />}
@@ -253,7 +253,7 @@ function AdapterScores({ rows, deployed }: { rows: AdapterScoreRow[]; deployed?:
   const score = (row?: AdapterScoreRow) => row ? <Badge tone={row.meets_target ? "emerald" : "amber"}>{row.adapter}</Badge> : "-";
   return (
     <div className="scroll-thin overflow-x-auto">
-      <table className="w-full min-w-[540px] text-[12.5px]">
+      <table className="w-full min-w-[540px] text-xs">
         <caption className="pb-1 text-left text-slate-600">Held-out test split: the training run's 4-bit model, and the GGUF the app runs</caption>
         <thead><tr className="text-left text-slate-500"><th className="pr-3 font-medium">Metric</th><th className="pr-3 font-medium">Target</th><th className="pr-3 font-medium">Training run</th><th className="pr-3 font-medium">Deployed (Ollama)</th><th className="font-medium">Rule baseline</th></tr></thead>
         <tbody className="divide-y divide-slate-100 tabular-nums">{scored.map((row) => (
@@ -270,13 +270,13 @@ function AskFineTuned() {
   const tool = r.data?.grounded_prompt?.split("\n<tool_result")[1];
   return (
     <div className="space-y-2 border-t border-slate-100 pt-3">
-      <div lang="bn" className="text-[14px] text-slate-800">{SAMPLE_QUESTION}</div>
+      <div lang="bn" className="text-sm text-slate-800">{SAMPLE_QUESTION}</div>
       <RunButton busy={r.busy} onClick={() => r.run(() => api.localInference(SAMPLE_QUESTION, FINE_TUNED))} label="Ask the fine-tuned model" />
       {r.error && <div className="text-rose-600">{r.error}</div>}
       {r.data && (
         <>
-          {tool && <div className="break-all font-mono text-[11.5px] text-slate-600">{"<tool_result" + tool}</div>}
-          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-[15px] text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{r.data.output_text}</div>
+          {tool && <div className="break-all font-mono text-xs text-slate-600">{"<tool_result" + tool}</div>}
+          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{r.data.output_text}</div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.data.runtime === "edge-fallback" ? "amber" : "emerald"}>{r.data.generated_by}</Badge>
             <Badge tone="slate">{r.data.telemetry_source}: {r.data.tokens_per_s} tok/s · {Math.round(r.data.latency_ms)} ms</Badge>
@@ -290,7 +290,7 @@ function AskFineTuned() {
 function WorkflowsTester() {
   const r = useRunner<PoolView[]>();
   return (
-    <div className="space-y-3 text-[13px]">
+    <div className="space-y-3 text-xs">
       <RunButton busy={r.busy} onClick={() => r.run(async () => (await api.truckPools()).data)} label="Read durable pool state" />
       {r.error && <div className="text-rose-600">{r.error}</div>}
       {r.data && (
@@ -299,12 +299,12 @@ function WorkflowsTester() {
             <div key={p.pool_id} className="flex flex-wrap items-center gap-2 py-2">
               <span className="font-mono text-slate-900">{p.pool_id}</span><Badge tone={p.status === "DISPATCHED" ? "amber" : "emerald"}>{p.status}</Badge>
               <span className="tabular-nums text-slate-600">{p.loaded_kg.toLocaleString()} / 5,000 kg · {p.smallholders} lots</span>
-              {p.dispatch && <span className="font-mono text-[12px] text-amber-700">escrow {p.dispatch.escrow_id}</span>}
+              {p.dispatch && <span className="font-mono text-xs text-amber-700">escrow {p.dispatch.escrow_id}</span>}
             </div>
           ))}
         </div>
       )}
-      <div className="text-[12.5px] text-slate-600">n8n jobs: Daily DAM Price Sync (0 6 * * * Asia/Dhaka) and Hourly SAR Flood Check (0 * * * *); import JSON from GET /automation/n8n/workflows.</div>
+      <div className="text-xs text-slate-600">n8n jobs: Daily DAM Price Sync (0 6 * * * Asia/Dhaka) and Hourly SAR Flood Check (0 * * * *); import JSON from GET /automation/n8n/workflows.</div>
     </div>
   );
 }
@@ -320,7 +320,7 @@ const STEPS = [
 
 function AidlcSteps() {
   return (
-    <div className="space-y-3 text-[13.5px] leading-relaxed text-slate-700">
+    <div className="space-y-3 text-xs leading-relaxed text-slate-700">
       <p className="max-w-[760px]">docs/architecture.md is the single specification the coding agent reads before every step: mission, non-negotiable rules (no placeholders, strict typing, Bangladeshi seed data) and the target file tree. Each step ends with a verification gate before the next begins.</p>
       <ol className="space-y-1.5">{STEPS.map((s) => <li key={s} className="flex gap-2"><CheckCircle2 className="mt-[3px] size-4 shrink-0 text-emerald-600" />{s}</li>)}</ol>
     </div>
@@ -331,13 +331,13 @@ export function DepthMatrixSection() {
   const [tab, setTab] = useState<Tab>("compress");
   return (
     <div className="space-y-4">
-      <p className="max-w-[760px] text-[15px] leading-relaxed text-slate-600">
+      <p className="max-w-[760px] text-base leading-relaxed text-slate-600">
         The congress judges AI depth with its 110-point AI Depth Score rubric; each row below links one rubric area to an endpoint you can call live, and the testers underneath call them for you.
       </p>
       <div className="surface overflow-hidden">
         <div className="scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-[13px]">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[12px] text-slate-500 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium">
+          <table className="w-full min-w-[720px] text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium">
               <tr><th>Rubric area</th><th>Implementation</th><th>Live evidence</th><th>Status</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -346,9 +346,9 @@ export function DepthMatrixSection() {
                   <td className="font-medium text-slate-900">{row.category}</td>
                   <td className="text-slate-600">
                     {row.implementation}
-                    {row.note && <div className={cn("mt-1 text-[12px]", row.status === "Partial" ? "text-amber-700" : "text-slate-500")}>{row.note}</div>}
+                    {row.note && <div className={cn("mt-1 text-xs", row.status === "Partial" ? "text-amber-700" : "text-slate-500")}>{row.note}</div>}
                   </td>
-                  <td className="font-mono text-[12px] whitespace-nowrap text-sky-700">{row.evidence}</td>
+                  <td className="font-mono text-xs whitespace-nowrap text-sky-700">{row.evidence}</td>
                   <td>{row.status === "Live"
                     ? <Badge tone="emerald"><CheckCircle2 className="size-3" /> Live</Badge>
                     : <Badge tone="amber"><CircleDashed className="size-3" /> Partial</Badge>}</td>
@@ -363,7 +363,7 @@ export function DepthMatrixSection() {
         <div role="tablist" aria-label="Live AI layer testers" className="scroll-thin flex overflow-x-auto px-2 shadow-[inset_0_-1px_0_var(--color-slate-200)]">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className={cn("shrink-0 border-b-2 px-3 py-3 text-[13.5px] font-medium whitespace-nowrap transition-colors",
+              className={cn("shrink-0 border-b-2 px-3 py-3 text-xs font-medium whitespace-nowrap transition-colors",
                 tab === t.id ? "border-emerald-700 text-emerald-800" : "border-transparent text-slate-600 hover:text-slate-900")}>
               {t.label}
             </button>

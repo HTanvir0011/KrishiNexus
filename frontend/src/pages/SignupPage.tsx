@@ -18,7 +18,7 @@ const ROLES: { role: SignupRole; icon: LucideIcon; review: boolean }[] = [
   { role: "storage", icon: Snowflake, review: true },
   { role: "bank", icon: Landmark, review: true },
 ];
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
+const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-base text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-600";
 const MOBILE = /^01[3-9]\d{8}$/;
 
 type Field = "role" | "name" | "district" | "upazila" | "organization" | "phone" | "nid" | "wallet_number" | "password" | "confirm" | "consent";
@@ -222,8 +222,8 @@ export function SignupPage() {
     return (
       <Shell>
         <div className="surface rounded-2xl p-6 sm:p-7">
-          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-3 rounded-lg bg-emerald-50 p-3 text-[14px] text-emerald-900 ring-1 ring-inset ring-emerald-700/15">{c.signedIn(user.name)}</p>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
+          <p className="m-0 mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-700/15">{c.signedIn(user.name)}</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <Button variant="primary" className="min-h-11" onClick={() => navigate(homeOf(user.role))}>{c.workspace} <ArrowRight className="size-4" aria-hidden /></Button>
             <Button variant="ghost" className="min-h-11" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
@@ -240,24 +240,24 @@ export function SignupPage() {
           <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-inset ring-amber-600/20" aria-hidden>
             <Hourglass className="size-5" />
           </span>
-          <h1 id="pending-heading" className="m-0 mt-4 text-[22px] font-semibold tracking-[-0.02em] text-slate-900">{c.pendingTitle}</h1>
-          <p className="m-0 mt-2 text-[15px] text-slate-600">{c.pendingText(ROLE_LABEL[lang][pending.role])}</p>
+          <h1 id="pending-heading" className="m-0 mt-4 text-2xl font-semibold tracking-tight text-slate-900">{c.pendingTitle}</h1>
+          <p className="m-0 mt-2 text-base text-slate-600">{c.pendingText(ROLE_LABEL[lang][pending.role])}</p>
           <dl className="m-0 mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
             <div>
-              <dt className="text-[12.5px] text-slate-500">{c.accountId}</dt>
-              <dd className="m-0 font-mono text-[17px] font-semibold text-slate-900">{pending.user_id}</dd>
-              <dd className="m-0 text-[12.5px] text-slate-600">{c.keep}</dd>
+              <dt className="text-xs text-slate-500">{c.accountId}</dt>
+              <dd className="m-0 font-mono text-lg font-semibold text-slate-900">{pending.user_id}</dd>
+              <dd className="m-0 text-xs text-slate-600">{c.keep}</dd>
             </div>
             {pending.kyc && (
               <div>
-                <dt className="text-[12.5px] text-slate-500">{c.payouts}</dt>
-                <dd className="m-0 text-[14px] text-slate-800">{kycLine(pending.kyc)}</dd>
+                <dt className="text-xs text-slate-500">{c.payouts}</dt>
+                <dd className="m-0 text-sm text-slate-800">{kycLine(pending.kyc)}</dd>
               </div>
             )}
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-[15px] font-semibold text-white no-underline hover:bg-emerald-800">{c.login} <ArrowRight className="size-4" aria-hidden /></Link>
-            <Link to="/" className="inline-flex min-h-11 items-center rounded-lg px-4 text-[15px] font-semibold text-slate-700 no-underline ring-1 ring-inset ring-slate-300 hover:bg-slate-50">{c.home}</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-base font-semibold text-white no-underline hover:bg-emerald-800">{c.login} <ArrowRight className="size-4" aria-hidden /></Link>
+            <Link to="/" className="inline-flex min-h-11 items-center rounded-lg px-4 text-base font-semibold text-slate-700 no-underline ring-1 ring-inset ring-slate-300 hover:bg-slate-50">{c.home}</Link>
           </div>
         </section>
       </Shell>
@@ -270,19 +270,19 @@ export function SignupPage() {
     "aria-describedby": `signup-${field}-note`,
   });
   const note = (field: Field, hint?: string) => (errors[field] || hint) && (
-    <span id={`signup-${field}-note`} className={cn("text-[12.5px] font-normal", errors[field] ? "text-rose-700" : "text-slate-500")}>{errors[field] ?? hint}</span>
+    <span id={`signup-${field}-note`} className={cn("text-xs font-normal", errors[field] ? "text-rose-700" : "text-slate-500")}>{errors[field] ?? hint}</span>
   );
 
   return (
     <Shell wide>
       <form method="post" noValidate onSubmit={(e) => void submit(e)} className="surface grid gap-7 rounded-2xl p-5 sm:p-7">
         <div>
-          <h1 className="m-0 text-[24px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-1 text-[14.5px] text-slate-600">{c.lede}</p>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
+          <p className="m-0 mt-1 text-sm text-slate-600">{c.lede}</p>
         </div>
 
         <fieldset className="m-0 grid gap-3 border-0 p-0" aria-describedby="signup-role-note">
-          <legend className="mb-3 p-0 text-[16px] font-semibold text-slate-900">{c.who}</legend>
+          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.who}</legend>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {ROLES.map(({ role: r, icon: Icon, review }, i) => (
               <label key={r} className={cn("flex cursor-pointer sm:min-h-[7.5rem] flex-col gap-1.5 rounded-xl bg-white p-3.5 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50",
@@ -290,10 +290,10 @@ export function SignupPage() {
                 role === r && "bg-emerald-50/60 ring-2 ring-emerald-700 hover:bg-emerald-50/60")}>
                 <input type="radio" name="role" value={r} checked={role === r} onChange={() => { setRole(r); setServerErrors((e) => ({ ...e, role: undefined })); }}
                   id={i === 0 ? "signup-role" : undefined} className="sr-only" />
-                <span className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+                <span className="flex items-center gap-2 text-base font-semibold text-slate-900">
                   <Icon className={cn("size-4", review ? "text-sky-600" : "text-emerald-700")} aria-hidden /> {ROLE_LABEL[lang][r]}
                 </span>
-                <span className="text-[13px] text-slate-600">{c.roleHint[r]}</span>
+                <span className="text-xs text-slate-600">{c.roleHint[r]}</span>
                 <Badge tone={review ? "amber" : "emerald"} className="mt-auto self-start">{review ? c.review : c.instant}</Badge>
               </label>
             ))}
@@ -302,7 +302,7 @@ export function SignupPage() {
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-[16px] font-semibold text-slate-900">{c.about}</legend>
+          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.about}</legend>
           <Labelled label={c.name} className="sm:col-span-2">
             <input {...fieldProps("name")} required autoComplete="name" maxLength={60} value={form.name} onChange={(e) => set("name", e.target.value)} className={FIELD} />
             {note("name")}
@@ -324,7 +324,7 @@ export function SignupPage() {
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-[16px] font-semibold text-slate-900">{c.ids}</legend>
+          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.ids}</legend>
           <Labelled label={c.phone}>
             <input {...fieldProps("phone")} required type="tel" inputMode="numeric" autoComplete="tel" maxLength={16} placeholder="01XXXXXXXXX"
               value={form.phone} onChange={(e) => set("phone", latinDigits(e.target.value))} className={cn(FIELD, "font-mono")} />
@@ -336,7 +336,7 @@ export function SignupPage() {
               value={form.nid} onChange={(e) => set("nid", latinDigits(e.target.value))} className={cn(FIELD, "font-mono")} />
             {note("nid", c.nidHint)}
           </Labelled>
-          <div className="grid gap-1.5 text-[13.5px] font-medium text-slate-700 sm:col-span-2">
+          <div className="grid gap-1.5 text-xs font-medium text-slate-700 sm:col-span-2">
             <span>{c.wallet}</span>
             <Segmented label={c.wallet} value={provider} onChange={setProvider} className="w-fit"
               options={WALLET_PROVIDERS.map((w) => ({ value: w, label: w }))} />
@@ -349,7 +349,7 @@ export function SignupPage() {
         </fieldset>
 
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-          <legend className="mb-3 p-0 text-[16px] font-semibold text-slate-900">{c.secret}</legend>
+          <legend className="mb-3 p-0 text-base font-semibold text-slate-900">{c.secret}</legend>
           <Labelled label={c.password}>
             <span className="relative block">
               <input {...fieldProps("password")} required type={showPassword ? "text" : "password"} autoComplete="new-password" maxLength={128}
@@ -372,18 +372,18 @@ export function SignupPage() {
           <label className={cn("flex cursor-pointer gap-3 rounded-xl bg-sky-50 p-3.5 ring-1 ring-inset", errors.consent ? "ring-rose-600" : "ring-sky-600/25")}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} {...fieldProps("consent")}
               className="mt-0.5 size-5 shrink-0 accent-emerald-700" />
-            <span className="text-[13.5px] leading-relaxed text-slate-800">
+            <span className="text-xs leading-relaxed text-slate-800">
               <ShieldCheck className="mr-1 inline size-4 align-[-3px] text-sky-700" aria-hidden />{c.consent}
             </span>
           </label>
           {note("consent")}
         </div>
 
-        {formError && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-[13.5px] text-rose-700 ring-1 ring-inset ring-rose-600/20">{formError}</p>}
+        {formError && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-inset ring-rose-600/20">{formError}</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="m-0 text-[14px] text-slate-600">{c.have} <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-emerald-700">{c.login}</Link></p>
-          <Button variant="primary" type="submit" className="min-h-12 px-5 text-[15px] max-sm:w-full" disabled={busy}>
+          <p className="m-0 text-sm text-slate-600">{c.have} <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-emerald-700">{c.login}</Link></p>
+          <Button variant="primary" type="submit" className="min-h-12 px-5 text-base max-sm:w-full" disabled={busy}>
             {busy ? <Spinner /> : <UserPlus className="size-4" aria-hidden />} {c.submit}
           </Button>
         </div>
@@ -393,7 +393,7 @@ export function SignupPage() {
 }
 
 function Labelled({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={cn("grid content-start gap-1.5 text-[13.5px] font-medium text-slate-700", className)}>{label}{children}</label>;
+  return <label className={cn("grid content-start gap-1.5 text-xs font-medium text-slate-700", className)}>{label}{children}</label>;
 }
 
 function Shell({ wide = false, children }: { wide?: boolean; children: ReactNode }) {

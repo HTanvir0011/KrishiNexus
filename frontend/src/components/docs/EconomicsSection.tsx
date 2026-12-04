@@ -59,13 +59,13 @@ function Slider({ label, value, min, max, step, onChange, format, hint }: {
 }) {
   return (
     <label className="block min-w-0">
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className="font-medium text-slate-700">{label}</span>
         <span className="num shrink-0 text-emerald-700">{format(value)}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))}
         className="mt-2 w-full accent-emerald-700" />
-      <div className="mt-0.5 text-[12px] text-slate-500">{hint}</div>
+      <div className="mt-0.5 text-xs text-slate-500">{hint}</div>
     </label>
   );
 }
@@ -112,7 +112,7 @@ export function EconomicsSection() {
   const parts = [
     { label: "Marketplace", value: model.marketplace, fill: "bg-emerald-600" },
     { label: "Storage SaaS + brokerage", value: model.storageRevenue, fill: "bg-sky-600" },
-    { label: "Credit API", value: model.creditRevenue, fill: "bg-violet-600" },
+    { label: "Credit API", value: model.creditRevenue, fill: "bg-sky-600" },
   ];
   // Farmers wear the design system's farmer accent; platform revenue stays neutral.
   const bars = [
@@ -124,7 +124,7 @@ export function EconomicsSection() {
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
       <div className="surface min-w-0 p-4 sm:p-5 xl:self-start">
-        <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-slate-900"><Calculator className="size-4 text-emerald-700" /> Levers</h3>
+        <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900"><Calculator className="size-4 text-emerald-700" /> Levers</h3>
         <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
           <Slider label="Active 5-ton pooled trucks / month" value={trucks} min={10} max={10_000} step={10} onChange={setTrucks}
             format={(v) => v.toLocaleString()} hint="Each truck carries 12.5 smallholder micro-lots of 400 kg" />
@@ -153,8 +153,8 @@ export function EconomicsSection() {
         <div className="surface space-y-5 p-4 sm:p-5">
           <figure>
             <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <span className="text-[14px] font-semibold text-slate-900">ARR composition</span>
-              <span className="text-[13px] text-slate-500">Total <span className="num text-slate-900">{usd(model.arr)}</span></span>
+              <span className="text-sm font-semibold text-slate-900">ARR composition</span>
+              <span className="text-xs text-slate-500">Total <span className="num text-slate-900">{usd(model.arr)}</span></span>
             </figcaption>
             <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-r-[4px]" role="img"
               aria-label={`ARR composition: ${parts.map((p) => `${p.label} ${usd(p.value)}`).join(", ")}`}>
@@ -162,7 +162,7 @@ export function EconomicsSection() {
                 <div key={p.label} className={cn("h-full", p.fill)} style={{ width: `${(p.value / model.arr) * 100}%` }} title={`${p.label}: ${usd(p.value)}`} />
               ))}
             </div>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs">
               {parts.map((p) => (
                 <li key={p.label} className="flex items-center gap-2">
                   <span className={cn("size-2.5 shrink-0 rounded-[3px]", p.fill)} aria-hidden />
@@ -174,11 +174,11 @@ export function EconomicsSection() {
           </figure>
 
           <figure className="border-t border-slate-100 pt-5">
-            <figcaption className="text-[14px] font-semibold text-slate-900">Smallholder surplus against platform revenue</figcaption>
+            <figcaption className="text-sm font-semibold text-slate-900">Smallholder surplus against platform revenue</figcaption>
             <div className="mt-3 space-y-3">
               {bars.map((b) => (
                 <div key={b.label}>
-                  <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                  <div className="flex items-baseline justify-between gap-3 text-xs">
                     <span className="text-slate-600">{b.label}</span>
                     <span className="num text-slate-900">{usd(b.value)}</span>
                   </div>
@@ -188,7 +188,7 @@ export function EconomicsSection() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[13px] text-slate-600">
+            <p className="mt-3 text-xs text-slate-600">
               Farmers keep <span className="num text-slate-900">{((model.uplift / (model.uplift + model.arr)) * 100).toFixed(1)}%</span> of the
               combined value: farmer uplift plus platform ARR.
             </p>
@@ -196,8 +196,8 @@ export function EconomicsSection() {
         </div>
 
         <div className="surface p-4 sm:p-5">
-          <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900"><Scale className="size-4 text-emerald-700" aria-hidden /> One pooled truck, and when a district breaks even</h3>
-          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-[13.5px] sm:grid-cols-2">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900"><Scale className="size-4 text-emerald-700" aria-hidden /> One pooled truck, and when a district breaks even</h3>
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
             {[
               ["Truck contract (5,000 kg × Tk 40)", tkFmt(unit.contract)],
               [`Platform revenue (${takeRate.toFixed(1)}% take-rate + Tk 0.10/kg pooling fee)`, tkFmt(unit.revenue)],
@@ -216,26 +216,26 @@ export function EconomicsSection() {
               </div>
             ))}
           </dl>
-          <p className="m-0 mt-3 text-[12.5px] leading-relaxed text-slate-500">
+          <p className="m-0 mt-3 text-xs leading-relaxed text-slate-500">
             Planning assumptions for the pilot to test, not measured costs. The Tk 5/kg farmer gain is deliberately below the
             demo&apos;s own modelled cases (Tk 10–18/kg over the Faria offer); the pooling fee is the backend&apos;s Tk 0.10/kg.
           </p>
         </div>
 
         <div className="surface p-4 sm:p-5">
-          <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900"><CalendarRange className="size-4 text-emerald-700" aria-hidden /> Pilot plan (proposed, not started)</h3>
+          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900"><CalendarRange className="size-4 text-emerald-700" aria-hidden /> Pilot plan (proposed, not started)</h3>
           <ol className="m-0 mt-3 grid list-none gap-3 p-0">
             {PILOT.map((step, i) => (
-              <li key={step.when} className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 text-[13.5px]">
-                <span className="num grid size-6 place-items-center rounded-full bg-emerald-50 text-[12px] font-semibold text-emerald-800 ring-1 ring-emerald-700/20 ring-inset">{i + 1}</span>
+              <li key={step.when} className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 text-xs">
+                <span className="num grid size-6 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-700/20 ring-inset">{i + 1}</span>
                 <span className="min-w-0"><span className="font-semibold text-slate-900">{step.when}.</span> <span className="text-slate-700">{step.what}</span></span>
               </li>
             ))}
           </ol>
         </div>
 
-        <div className="rounded-lg bg-slate-50 p-4 text-[12.5px] leading-relaxed text-slate-600 ring-1 ring-slate-200 ring-inset">
-          <div className="mb-1 text-[13px] font-semibold text-slate-900">Model assumptions (illustrative, not forecasts)</div>
+        <div className="rounded-lg bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200 ring-inset">
+          <div className="mb-1 text-xs font-semibold text-slate-900">Model assumptions (illustrative, not forecasts)</div>
           Truck load {ASSUMPTIONS.truckKg.toLocaleString()} kg at Tk {ASSUMPTIONS.avgPriceTkPerKg}/kg, Tk {ASSUMPTIONS.fxTkPerUsd}/USD;
           {` ${ASSUMPTIONS.brokeredTonsPerStorage} t brokered per storage per season; credit fee over ${ASSUMPTIONS.creditSeasonsPerYear} seasons;`}
           {` farmer uplift uses the BAU +32% / $${ASSUMPTIONS.upliftUsdPerFarmerSeason} seasonal benchmark for one season;`}

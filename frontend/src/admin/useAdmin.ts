@@ -43,8 +43,8 @@ export function useAdmin<T>(load: () => Promise<T>) {
   return { data, busy, reload, run };
 }
 
-export const TABLE = "w-full min-w-[640px] border-collapse text-left text-[13.5px]";
-export const TH = "px-2 py-2 text-[12px] font-medium text-slate-500";
+export const TABLE = "w-full min-w-[640px] border-collapse text-left text-xs";
+export const TH = "px-2 py-2 text-xs font-medium text-slate-500";
 export const TD = "px-2 py-2 align-middle";
 export const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });

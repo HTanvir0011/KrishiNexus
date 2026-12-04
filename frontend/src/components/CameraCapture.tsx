@@ -114,7 +114,7 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
       className="m-auto w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-lift backdrop:bg-slate-950/70 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
-          <h2 id="camera-title" className="m-0 text-[15px] font-semibold"><span lang="bn">ছবি তুলুন</span> · Take a photo</h2>
+          <h2 id="camera-title" className="m-0 text-base font-semibold"><span lang="bn">ছবি তুলুন</span> · Take a photo</h2>
           <button type="button" onClick={onClose} aria-label="Close the camera"
             className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"><X className="size-5" aria-hidden /></button>
         </div>
@@ -122,8 +122,8 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
         <div className="flex min-h-0 flex-1 flex-col justify-center bg-slate-950">
           {problem ? (
             <div role="alert" className="grid gap-3 p-6 text-center text-white">
-              <p lang="bn" className="m-0 text-[16px]">{problem.bn}</p>
-              <p className="m-0 text-[14px] text-slate-300">{problem.en}</p>
+              <p lang="bn" className="m-0 text-base">{problem.bn}</p>
+              <p className="m-0 text-sm text-slate-300">{problem.en}</p>
             </div>
           ) : (
             <>
@@ -134,8 +134,8 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
                 <div aria-hidden className="pointer-events-none absolute inset-[10%] rounded-2xl border-2 border-dashed border-white/90 shadow-[0_0_0_100vmax_rgb(2_6_23/0.35)]" />
                 {state === "starting" && <span className="absolute inset-0 grid place-items-center text-white"><Spinner className="size-6" /></span>}
               </div>
-              <p className="m-0 px-4 py-3 text-center text-[13.5px] text-slate-200">
-                <span lang="bn" className="block text-[15px] text-white">ফসল ফ্রেমের ভেতরে রাখুন, দিনের আলোয়</span>
+              <p className="m-0 px-4 py-3 text-center text-xs text-slate-200">
+                <span lang="bn" className="block text-base text-white">ফসল ফ্রেমের ভেতরে রাখুন, দিনের আলোয়</span>
                 Fit the crop inside the frame, in daylight
               </p>
             </>

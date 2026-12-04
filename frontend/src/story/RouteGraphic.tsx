@@ -80,8 +80,8 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
     <section className="surface overflow-hidden" aria-labelledby="route-title">
       <header className="flex flex-wrap items-start justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <h2 id="route-title" className="m-0 text-[15px] font-semibold text-slate-900">{c.title}</h2>
-          <p className="m-0 text-[12.5px] text-slate-500">{c.sub}</p>
+          <h2 id="route-title" className="m-0 text-base font-semibold text-slate-900">{c.title}</h2>
+          <p className="m-0 text-xs text-slate-500">{c.sub}</p>
         </div>
       </header>
 
@@ -89,7 +89,7 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
         {/* The road through five hands, drawn from the farm gate. */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[12.5px] font-medium text-slate-700">{c.today}</span>
+            <span className="text-xs font-medium text-slate-700">{c.today}</span>
             {l && <Badge tone="red">{c.markup(pct(l.markupPct, 0))}</Badge>}
           </div>
           <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
@@ -103,13 +103,13 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
                     const delay = { animationDelay: `${220 + i * 160}ms` };
                     return (
                       <li key={t.tier} className="absolute top-1/2" style={{ left: `${((i + 1) / (l.tiers.length + 1)) * 100}%` }}>
-                        <span className="num absolute bottom-3 left-1/2 -translate-x-1/2 animate-fade-in text-[11.5px] whitespace-nowrap text-rose-600 max-sm:text-[10.5px]" style={delay}>
+                        <span className="num absolute bottom-3 left-1/2 -translate-x-1/2 animate-fade-in text-xs whitespace-nowrap text-rose-600 max-sm:text-xs" style={delay}>
                           +{t.margin.toFixed(2)}
                         </span>
                         <span aria-hidden className="absolute top-0 left-0 block size-2.5 -translate-x-1/2 -translate-y-1/2">
                           <span className="block size-full animate-pop rounded-full bg-white ring-2 ring-rose-500" style={delay} />
                         </span>
-                        <span className="absolute top-3 left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-slate-500 max-sm:sr-only">{t.tier}</span>
+                        <span className="absolute top-3 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-slate-500 max-sm:sr-only">{t.tier}</span>
                       </li>
                     );
                   })}
@@ -118,13 +118,13 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
             </div>
             <RoadEnd price={l ? tk(l.retail) : "-"} label={c.retail} align="right" />
           </div>
-          {l && <p className="m-0 mt-1 text-[12.5px] text-slate-600">{c.share(pct(l.farmerSharePct))}</p>}
+          {l && <p className="m-0 mt-1 text-xs text-slate-600">{c.share(pct(l.farmerSharePct))}</p>}
         </div>
 
         {/* The direct road: waits for the agents, then the truck drives it. */}
         <div ref={lane}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[12.5px] font-medium text-slate-700">{c.withUs}</span>
+            <span className="text-xs font-medium text-slate-700">{c.withUs}</span>
             {routed && (
               <span key={shownRun} className="animate-fade-in" style={{ animationDelay: "1.3s" }}>
                 <Badge tone="emerald">{c.gain(tk(routed.b2bNet - routed.offer))}</Badge>
@@ -149,7 +149,7 @@ export function RouteGraphic({ decision, runId }: { decision: RahimFacts | null;
               ? <RoadEnd price={tk(routed.b2bNet)} label={c.net} align="right" tone="emerald" className="animate-pop" style={{ animationDelay: "1.2s" }} />
               : <RoadEnd price="?" label={c.net} align="right" />}
           </div>
-          <p className="m-0 mt-1 text-[12.5px] text-slate-600">
+          <p className="m-0 mt-1 text-xs text-slate-600">
             {routed ? c.routed(routed.bestHub, tk(routed.freight)) : c.waiting}
           </p>
         </div>
@@ -171,8 +171,8 @@ function RoadEnd({ price, label, align, tone, className, style }: {
 }) {
   return (
     <div className={cn("min-w-0", align === "right" && "text-right", className)} style={style}>
-      <div className={cn("num text-[15px] leading-tight whitespace-nowrap", tone === "emerald" ? "text-emerald-700" : "text-slate-900")}>{price}</div>
-      <div className="text-[11.5px] whitespace-nowrap text-slate-500">{label}</div>
+      <div className={cn("num text-base leading-tight whitespace-nowrap", tone === "emerald" ? "text-emerald-700" : "text-slate-900")}>{price}</div>
+      <div className="text-xs whitespace-nowrap text-slate-500">{label}</div>
     </div>
   );
 }

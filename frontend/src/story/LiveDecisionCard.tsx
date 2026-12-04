@@ -143,30 +143,30 @@ export function LiveDecisionCard({ onRahim }: {
   return (
     <section className="surface overflow-hidden shadow-lift" aria-label={c.title}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <h2 className="m-0 text-[15px] font-semibold text-slate-900">{c.title}</h2>
+        <h2 className="m-0 text-base font-semibold text-slate-900">{c.title}</h2>
         <Segmented label="Persona" value={persona} onChange={setPersona}
           options={[{ value: "rahim", label: c.persona.rahim }, { value: "abdul", label: c.persona.abdul }]} />
       </header>
 
       <div className="space-y-4 px-5 py-5">
         <div className="flex items-start gap-3">
-          <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold",
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
             persona === "rahim" ? "bg-emerald-50 text-emerald-800" : "bg-sky-50 text-sky-800")} aria-hidden>
             {persona === "rahim" ? "RM" : "AB"}
           </span>
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-slate-900">{preset.farmer}</div>
-            <div className="text-[13px] text-slate-600">{persona === "rahim" ? c.rahimLine : c.abdulLine}</div>
+            <div className="text-base font-semibold text-slate-900">{preset.farmer}</div>
+            <div className="text-xs text-slate-600">{persona === "rahim" ? c.rahimLine : c.abdulLine}</div>
           </div>
-          <Badge tone="violet" className="ml-auto">{preset.dialect}</Badge>
+          <Badge tone="sky" className="ml-auto">{preset.dialect}</Badge>
         </div>
 
         <blockquote className="m-0 rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200">
-          <p lang="bn" className="voice m-0 text-[26px] leading-snug text-slate-900">{preset.question}</p>
-          <p className="m-0 mt-1 text-[14px] text-slate-600">“{preset.english}”</p>
+          <p lang="bn" className="voice m-0 text-3xl leading-snug text-slate-900">{preset.question}</p>
+          <p className="m-0 mt-1 text-sm text-slate-600">“{preset.english}”</p>
         </blockquote>
 
-        <Button variant="primary" className="w-full min-h-11 text-[15px]" onClick={() => void start()} disabled={running}>
+        <Button variant="primary" className="w-full min-h-11 text-base" onClick={() => void start()} disabled={running}>
           {running ? <Spinner /> : <Play className="size-4" aria-hidden />}
           {running ? c.running : run ? c.again : c.run}
         </Button>
@@ -178,7 +178,7 @@ export function LiveDecisionCard({ onRahim }: {
                 <li key={node.id} title={node.title} className={cn("h-1.5 rounded-full transition-colors duration-300", seen.has(node.id) ? "bg-emerald-600" : "bg-slate-200")} />
               ))}
             </ol>
-            <p className="m-0 mt-2 flex items-baseline gap-3 text-[12.5px] text-slate-600">
+            <p className="m-0 mt-2 flex items-baseline gap-3 text-xs text-slate-600">
               <span key={reached} className="animate-fade-in" aria-live="polite">
                 {reached < 0 ? c.sending : c.step(reached + 1, PIPELINE.length, lang === "bn" ? PIPELINE[reached].title_bn : PIPELINE[reached].title)}
               </span>
@@ -187,7 +187,7 @@ export function LiveDecisionCard({ onRahim }: {
           </div>
         )}
 
-        {!run && <p className="m-0 text-[13px] text-slate-500">{c.idle}</p>}
+        {!run && <p className="m-0 text-xs text-slate-500">{c.idle}</p>}
 
         {run?.rahim && !running && (
           <div className="grid animate-rise grid-cols-1 gap-4">
@@ -195,15 +195,15 @@ export function LiveDecisionCard({ onRahim }: {
               <div className="flex animate-stamp gap-3 rounded-xl bg-rose-100/70 p-3 ring-1 ring-inset ring-rose-600/15">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" aria-hidden />
                 <div>
-                  <div className="text-[14px] font-semibold text-rose-700">{c.blocked}</div>
-                  <div className="text-[13px] text-rose-700/90">{c.blockedWhy(tk(run.rahim.offer), tk(run.rahim.floor, 0))}</div>
+                  <div className="text-sm font-semibold text-rose-700">{c.blocked}</div>
+                  <div className="text-xs text-rose-700/90">{c.blockedWhy(tk(run.rahim.offer), tk(run.rahim.floor, 0))}</div>
                 </div>
               </div>
             )}
             <Payouts facts={run.rahim} copy={c} />
             {run.rahim.credit?.eligible && (
-              <p className="m-0 flex items-center gap-2 text-[13px] text-slate-600">
-                <Landmark className="size-4 text-violet-600" aria-hidden />
+              <p className="m-0 flex items-center gap-2 text-xs text-slate-600">
+                <Landmark className="size-4 text-sky-600" aria-hidden />
                 {c.credit} <span className="num text-slate-900">{run.rahim.credit.score}</span> · {tk(run.rahim.credit.amount, 0)} at {run.rahim.credit.rate}% pre-approved
               </p>
             )}
@@ -214,9 +214,9 @@ export function LiveDecisionCard({ onRahim }: {
         {run?.abdul && !running && (
           <div className="grid animate-rise grid-cols-1 gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge tone={ALERT_TONE[run.abdul.alertLevel ?? "GREEN"] ?? "emerald"} className="text-[13px]">Alert {(run.abdul.alertLevel ?? "GREEN").toLowerCase()}</Badge>
-              <span className="num text-[34px] leading-none text-slate-900">{pct(run.abdul.breachPct)}</span>
-              <span className="text-[13px] text-slate-600">{c.breach}</span>
+              <Badge tone={ALERT_TONE[run.abdul.alertLevel ?? "GREEN"] ?? "emerald"} className="text-xs">Alert {(run.abdul.alertLevel ?? "GREEN").toLowerCase()}</Badge>
+              <span className="num text-4xl leading-none text-slate-900">{pct(run.abdul.breachPct)}</span>
+              <span className="text-xs text-slate-600">{c.breach}</span>
             </div>
             <dl className="m-0 grid grid-cols-3 gap-3">
               <Fact label={c.sar} value={run.abdul.sarDb !== null ? `${run.abdul.sarDb.toFixed(1)} dB` : "-"} hint={c.sarNote} icon={<CloudRain className="size-3.5" aria-hidden />} />
@@ -226,13 +226,13 @@ export function LiveDecisionCard({ onRahim }: {
             <Answer text={run.abdul.advice} listen={listen} label={c.listen} answer={run.answer} lang={lang} />
           </div>
         )}
-        {notice && <p className="m-0 text-[13px] text-slate-500" role="status">{notice}</p>}
+        {notice && <p className="m-0 text-xs text-slate-500" role="status">{notice}</p>}
       </div>
 
       {run && !running && (
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
           <SourceChip status={run.status === "live" ? "live" : "cached"} tool={run.status === "live" ? "POST /edge/voice-interact" : `run of ${SNAPSHOT_DATE}`} ms={run.ms} />
-          <Link to="/os" className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+          <Link to="/os" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 no-underline hover:text-emerald-800">
             {c.trace} <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </footer>
@@ -258,17 +258,17 @@ function Payouts({ facts: r, copy: c }: { facts: RahimFacts; copy: (typeof COPY)
   }, []);
   return (
     <div>
-      <div className="mb-2 text-[13px] font-medium text-slate-600">{c.worth(r.quantityKg)}</div>
+      <div className="mb-2 text-xs font-medium text-slate-600">{c.worth(r.quantityKg)}</div>
       <ul className="m-0 list-none space-y-3 p-0">
         {rows.map((row, i) => (
           <li key={row.key}>
             <div className="flex items-baseline justify-between gap-3">
-              <span className={cn("flex min-w-0 items-center gap-1.5 text-[14px]", row.key === best ? "font-semibold text-slate-900" : "text-slate-700")}>
+              <span className={cn("flex min-w-0 items-center gap-1.5 text-sm", row.key === best ? "font-semibold text-slate-900" : "text-slate-700")}>
                 <span className={row.key === "faria" ? "text-rose-600" : row.key === "store" ? "text-sky-600" : "text-emerald-700"}>{row.icon}</span>
                 <span className="truncate">{row.label}</span>
                 {row.key === best && <span className="animate-pop" style={{ animationDelay: "700ms" }}><Badge tone="emerald">{c.recommended}</Badge></span>}
               </span>
-              <span className={cn("num text-[18px]", row.struck ? "text-rose-600 line-through decoration-2" : row.key === best ? "text-emerald-700" : "text-slate-900")}>
+              <span className={cn("num text-lg", row.struck ? "text-rose-600 line-through decoration-2" : row.key === best ? "text-emerald-700" : "text-slate-900")}>
                 {tk(row.value, 0)}
               </span>
             </div>
@@ -276,7 +276,7 @@ function Payouts({ facts: r, copy: c }: { facts: RahimFacts; copy: (typeof COPY)
               <div className={cn("h-full origin-left rounded-full transition-transform duration-700 ease-(--ease-out-expo)", row.bar)}
                 style={{ width: `${Math.max(2, (row.value / max) * 100)}%`, transform: grown ? "none" : "scaleX(0)", transitionDelay: `${i * 110}ms` }} />
             </div>
-            {row.note && <div className="mt-1 text-[12px] text-slate-500">{row.note}</div>}
+            {row.note && <div className="mt-1 text-xs text-slate-500">{row.note}</div>}
           </li>
         ))}
       </ul>
@@ -293,8 +293,8 @@ function Answer({ text, listen, label, answer, lang }: {
 }) {
   return (
     <div className="rounded-xl bg-emerald-50/70 p-3 ring-1 ring-inset ring-emerald-700/10">
-      <p lang="bn" className="voice m-0 line-clamp-3 text-[16px] leading-relaxed text-slate-900">{text}</p>
-      <button type="button" onClick={() => listen(text)} className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-800 hover:text-emerald-900">
+      <p lang="bn" className="voice m-0 line-clamp-3 text-base leading-relaxed text-slate-900">{text}</p>
+      <button type="button" onClick={() => listen(text)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-900">
         <Volume2 className="size-4" aria-hidden /> {label}
       </button>
       <AnswerProvenance answer={answer} lang={lang} className="mt-2.5 border-t border-emerald-700/10 pt-2.5" />
@@ -305,9 +305,9 @@ function Answer({ text, listen, label, answer, lang }: {
 function Fact({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
   return (
     <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
-      <dt className="flex items-center gap-1 truncate text-[12px] text-slate-500">{icon}{label}</dt>
-      <dd className="num m-0 text-[18px] text-slate-900">{value}</dd>
-      {hint && <div className="truncate text-[11.5px] text-slate-500">{hint}</div>}
+      <dt className="flex items-center gap-1 truncate text-xs text-slate-500">{icon}{label}</dt>
+      <dd className="num m-0 text-lg text-slate-900">{value}</dd>
+      {hint && <div className="truncate text-xs text-slate-500">{hint}</div>}
     </div>
   );
 }

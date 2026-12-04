@@ -79,7 +79,7 @@ const COPY = {
 
 function PageLoading() {
   const c = useCopy(COPY);
-  return <div className="grid min-h-[60vh] place-items-center text-[15px] text-slate-500" role="status">{c.loading}</div>;
+  return <div className="grid min-h-[60vh] place-items-center text-base text-slate-500" role="status">{c.loading}</div>;
 }
 
 /** Move focus to the page's main region (the heading on a page with none), so a screen reader announces where it is. */
@@ -112,7 +112,7 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
     const bn = getState().lang === "bn";
     return (
       <main role="alert" className="mx-auto grid max-w-[640px] justify-items-center gap-3 px-4 pt-16 text-center">
-        <p className="m-0 text-[15px] text-slate-700">{bn ? "পেজটি লোড হয়নি। আবার লোড করুন।" : "This page failed to load. Please reload it."}</p>
+        <p className="m-0 text-base text-slate-700">{bn ? "পেজটি লোড হয়নি। আবার লোড করুন।" : "This page failed to load. Please reload it."}</p>
         <Button variant="primary" onClick={() => location.reload()}>{bn ? "আবার লোড করুন" : "Reload"}</Button>
       </main>
     );
@@ -129,8 +129,8 @@ function Gate({ adminOnly = false, children }: { adminOnly?: boolean; children: 
   if (adminOnly && user.role !== "admin") {
     return (
       <main className="mx-auto max-w-[640px] px-4 pt-16 text-center">
-        <p className="m-0 text-[15px] text-slate-700">{c.adminOnly}</p>
-        <Link to={homeOf(user.role)} className="mt-3 inline-block text-[14px] font-semibold text-emerald-700">{c.toHome}</Link>
+        <p className="m-0 text-base text-slate-700">{c.adminOnly}</p>
+        <Link to={homeOf(user.role)} className="mt-3 inline-block text-sm font-semibold text-emerald-700">{c.toHome}</Link>
       </main>
     );
   }

@@ -14,7 +14,7 @@ const ColdStorage3DTwin = lazy(() => import("../components/ColdStorage3DTwin").t
 /** The four districts with seeded BCSA facilities (coldchain_iot_mcp.FACILITIES). */
 const DISTRICTS = ["Bogura", "Munshiganj", "Rangpur", "Thakurgaon"];
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 const mt = (value: number) => `${Math.round(value).toLocaleString("en-IN")} t`;
 
 const COPY = {
@@ -119,12 +119,12 @@ export function HimagarConsole() {
     <div className="flex min-w-0 flex-col gap-4">
       <Panel title={c.facility} icon={<Warehouse className="size-4 text-sky-700" aria-hidden />}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.district}
+          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.district}
             <select value={district} onChange={(e) => setDistrict(e.target.value)} className={FIELD}>
               {DISTRICTS.map((d) => <option key={d}>{d}</option>)}
             </select>
           </label>
-          <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.facility}
+          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.facility}
             <select value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className={FIELD} disabled={!facilities.length}>
               {facilities.map((f) => <option key={f.facility_id} value={f.facility_id}>{f.name} · {f.facility_id}</option>)}
             </select>
@@ -140,7 +140,7 @@ export function HimagarConsole() {
               <Stat label={c.power} value={facility.power_status} tone={facility.power_status === "OUTAGE" ? "red" : "emerald"} />
             </div>
             <figure className="m-0 mt-4">
-              <figcaption className="text-[13px] font-medium text-slate-700">{c.split}</figcaption>
+              <figcaption className="text-xs font-medium text-slate-700">{c.split}</figcaption>
               <div className="mt-2 flex h-3 overflow-hidden rounded-full" role="img"
                 aria-label={`${c.traders} ${mt(facility.trader_quota_mt)}, ${c.owners} ${mt(facility.owner_quota_mt)}, ${c.farmers} ${mt(facility.farmer_quota_mt)}`}>
                 <div className="h-full bg-slate-500" style={{ width: `${(facility.trader_quota_mt / facility.total_capacity_mt) * 100}%` }} />
@@ -148,7 +148,7 @@ export function HimagarConsole() {
                 <div className="h-full bg-amber-600" style={{ width: `${(facility.farmer_quota_booked_mt / facility.total_capacity_mt) * 100}%` }} />
                 <div className="h-full bg-amber-300" style={{ width: `${(facility.open_smallholder_quota_mt / facility.total_capacity_mt) * 100}%` }} />
               </div>
-              <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[12.5px] text-slate-600">
+              <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-slate-600">
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-slate-500" />{c.traders} {mt(facility.trader_quota_mt)}</li>
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-sky-600" />{c.owners} {mt(facility.owner_quota_mt)}</li>
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-amber-600" />{c.farmers} {mt(facility.farmer_quota_booked_mt)}</li>
@@ -169,7 +169,7 @@ export function HimagarConsole() {
           <ColdStorage3DTwin className="xl:col-span-3" />
         </Suspense>
         <Panel className="xl:col-span-2" title={c.chambers} icon={<Snowflake className="size-4 text-sky-700" aria-hidden />}>
-          <p className="m-0 mb-3 text-[13px] text-slate-600">{c.pick}</p>
+          <p className="m-0 mb-3 text-xs text-slate-600">{c.pick}</p>
           {!rows ? <Spinner /> : (
             <ul className="m-0 grid list-none gap-2 p-0">
               {rows.map((t) => {
@@ -181,8 +181,8 @@ export function HimagarConsole() {
                     <button type="button" onClick={() => inspect(t.chamber_id)} aria-pressed={selected}
                       className={cn("grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition-colors",
                         selected ? "bg-sky-50 ring-2 ring-sky-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
-                      <span className="font-mono text-[13px] font-semibold text-slate-900">{t.chamber_id}</span>
-                      <span className="min-w-0 text-[12.5px] text-slate-600">
+                      <span className="font-mono text-xs font-semibold text-slate-900">{t.chamber_id}</span>
+                      <span className="min-w-0 text-xs text-slate-600">
                         <span className="num text-slate-900">{t.temperature_c.toFixed(1)} °C · {t.relative_humidity_pct.toFixed(0)}% RH</span>
                         <span className="block truncate">{t.stored_crop} · {Math.round(t.stored_tons).toLocaleString("en-IN")} t · {c.rot} {t.rot_risk_pct.toFixed(1)}%</span>
                       </span>
@@ -228,15 +228,15 @@ function BookingDesk({ facilityId, onBooked }: { facilityId: string | null; onBo
 
   return (
     <Panel title={c.booking} icon={<FileSignature className="size-4 text-amber-600" aria-hidden />}>
-      <p className="m-0 mb-3 text-[13px] text-slate-600">{c.bookingLede}</p>
+      <p className="m-0 mb-3 text-xs text-slate-600">{c.bookingLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700 sm:col-span-3">{c.cluster}
+        <label className="grid gap-1 text-xs font-medium text-slate-700 sm:col-span-3">{c.cluster}
           <input required pattern="[A-Za-z0-9_\-]{3,40}" value={form.cluster_id} onChange={(e) => setForm({ ...form, cluster_id: e.target.value })} className={cn(FIELD, "font-mono")} />
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.tons}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.tons}
           <input required type="number" min={1} max={50} step={1} value={form.tons} onChange={(e) => setForm({ ...form, tons: Number(e.target.value) })} className={FIELD} />
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.farmersCount}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.farmersCount}
           <input required type="number" min={1} max={500} step={1} value={form.farmer_count} onChange={(e) => setForm({ ...form, farmer_count: Number(e.target.value) })} className={FIELD} />
         </label>
         <div className="flex items-end">
@@ -246,11 +246,11 @@ function BookingDesk({ facilityId, onBooked }: { facilityId: string | null; onBo
       {receipt && (
         <div className="mt-4 rounded-xl bg-amber-50/60 p-3 ring-1 ring-inset ring-amber-600/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[14px] font-semibold text-slate-900">{c.receipt}</span>
+            <span className="text-sm font-semibold text-slate-900">{c.receipt}</span>
             <Badge tone={receipt.status === "CONFIRMED" ? "emerald" : receipt.status === "PARTIAL" ? "amber" : "red"}>{receipt.status}</Badge>
           </div>
-          <div className="mt-1 font-mono text-[12px] text-slate-600">{receipt.receipt_id ?? "—"}</div>
-          <dl className="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+          <div className="mt-1 font-mono text-xs text-slate-600">{receipt.receipt_id ?? "—"}</div>
+          <dl className="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
             {[
               [c.reserved, `${receipt.reserved_tons} t`], [c.waitlisted, `${receipt.waitlisted_tons} t`],
               [c.bags, receipt.bags_50kg.toLocaleString("en-IN")], [c.charge, tk(receipt.total_charge_tk, 0)],
@@ -260,7 +260,7 @@ function BookingDesk({ facilityId, onBooked }: { facilityId: string | null; onBo
               <div key={label} className="flex justify-between gap-2"><dt className="text-slate-600">{label}</dt><dd className="num m-0 text-slate-900">{value}</dd></div>
             ))}
           </dl>
-          {receipt.receipt_signature && <div className="mt-2 truncate font-mono text-[11px] text-slate-500">{c.signature} {receipt.receipt_signature}</div>}
+          {receipt.receipt_signature && <div className="mt-2 truncate font-mono text-xs text-slate-500">{c.signature} {receipt.receipt_signature}</div>}
         </div>
       )}
     </Panel>
@@ -296,23 +296,23 @@ function ShelfLifeCheck({ temperature, humidity }: { temperature?: number; humid
 
   return (
     <Panel title={c.shelf} icon={<Timer className="size-4 text-sky-700" aria-hidden />}>
-      <p className="m-0 mb-3 text-[13px] text-slate-600">{c.shelfLede}</p>
+      <p className="m-0 mb-3 text-xs text-slate-600">{c.shelfLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.crop}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.crop}
           <select value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={FIELD}>
             {CROPS.map((crop) => <option key={crop}>{crop}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.grade}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.grade}
           <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={FIELD}>
             {(["A", "B", "C"] as const).map((g) => <option key={g}>{g}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.temp}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.temp}
           <input required type="number" min={-5} max={50} step={0.1} value={form.transit_temp_c}
             onChange={(e) => { setEdited(true); setForm({ ...form, transit_temp_c: Number(e.target.value) }); }} className={FIELD} />
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.rh}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.rh}
           <input required type="number" min={5} max={100} step={1} value={form.rh_pct}
             onChange={(e) => { setEdited(true); setForm({ ...form, rh_pct: Number(e.target.value) }); }} className={FIELD} />
         </label>
@@ -321,13 +321,13 @@ function ShelfLifeCheck({ temperature, humidity }: { temperature?: number; humid
       {result && (
         <div className="mt-4 rounded-xl bg-sky-50/60 p-3 ring-1 ring-inset ring-sky-600/20">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="num text-[24px] font-semibold text-slate-900">{result.remaining_shelf_life_days.toFixed(1)}</span>
-            <span className="text-[13px] text-slate-600">{c.days}</span>
-            <span className="num text-[15px] font-semibold text-slate-900">{(result.lambda_rot * 100).toFixed(1)}%</span>
-            <span className="text-[13px] text-slate-600">{c.lambda}</span>
+            <span className="num text-2xl font-semibold text-slate-900">{result.remaining_shelf_life_days.toFixed(1)}</span>
+            <span className="text-xs text-slate-600">{c.days}</span>
+            <span className="num text-base font-semibold text-slate-900">{(result.lambda_rot * 100).toFixed(1)}%</span>
+            <span className="text-xs text-slate-600">{c.lambda}</span>
             {result.chilling_injury_risk && <Badge tone="amber">{c.chilling}</Badge>}
           </div>
-          <ul className="m-0 mt-2 grid list-disc gap-1 pl-5 text-[13px] text-slate-700">
+          <ul className="m-0 mt-2 grid list-disc gap-1 pl-5 text-xs text-slate-700">
             {result.storage_advice.map((line) => <li key={line}>{line}</li>)}
           </ul>
         </div>

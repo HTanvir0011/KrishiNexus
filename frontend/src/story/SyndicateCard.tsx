@@ -74,8 +74,8 @@ export function SyndicateCard({ className }: { className?: string }) {
     <article className={cn("surface flex min-w-0 flex-col p-5", className)}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="m-0 text-[17px] font-semibold tracking-[-0.01em] text-slate-900">{c.title}</h3>
-          <p className="m-0 text-[13px] text-slate-500">{c.sub}</p>
+          <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+          <p className="m-0 text-xs text-slate-500">{c.sub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Select label={c.crop} value={crop} onChange={(v) => setCrop(v as Crop)} options={CROPS.map((v) => ({ value: v, label: v }))} />
@@ -83,20 +83,20 @@ export function SyndicateCard({ className }: { className?: string }) {
         </div>
       </header>
 
-      {live.error && <p className="mt-4 text-[13px] text-rose-600">{live.error}</p>}
+      {live.error && <p className="mt-4 text-xs text-rose-600">{live.error}</p>}
       {!l && !live.error && (
-        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling detect_syndicate_markup_anomaly…" : c.noServer(crop, upazila)}</p>
+        <p className="mt-4 text-xs text-slate-500">{live.status === "loading" ? "Calling detect_syndicate_markup_anomaly…" : c.noServer(crop, upazila)}</p>
       )}
 
       {l && (
         <>
           <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
             <div>
-              <div className="num text-[44px] leading-none text-rose-600">{l.markupPct.toFixed(0)}%</div>
-              <div className="text-[13px] text-slate-600">{c.markup}</div>
+              <div className="num text-4xl leading-none text-rose-600">{l.markupPct.toFixed(0)}%</div>
+              <div className="text-xs text-slate-600">{c.markup}</div>
             </div>
             <Badge tone={SEVERITY_TONE[l.severity] ?? "amber"}>{l.severity.toLowerCase()}</Badge>
-            <p className="m-0 max-w-[30rem] text-[14px] text-slate-700">{c.share(`${l.farmerSharePct.toFixed(1)}%`)}</p>
+            <p className="m-0 max-w-[30rem] text-sm text-slate-700">{c.share(`${l.farmerSharePct.toFixed(1)}%`)}</p>
           </div>
 
           <div className="mt-6 grid grid-cols-7 gap-1.5 sm:gap-3" role="img"
@@ -114,18 +114,18 @@ export function SyndicateCard({ className }: { className?: string }) {
                       <div className="absolute inset-x-0 bottom-0 bg-emerald-600" style={{ height: `${(l.grower / l.retail) * 100}%` }} />
                     )}
                   </div>
-                  <div className={cn("num absolute inset-x-0 text-center text-[11.5px] sm:text-[12.5px]",
+                  <div className={cn("num absolute inset-x-0 text-center text-xs sm:text-xs",
                     bar.kind === "farmer" ? "text-emerald-700" : bar.kind === "retail" ? "text-slate-900" : "text-rose-600")}
                     style={{ bottom: `calc(${(bar.to / max) * 100}% + 4px)` }}>
                     {bar.label}
                   </div>
                 </div>
-                <div className={cn("mt-1.5 text-center text-[11.5px] leading-tight sm:text-[12.5px]", bar.kind === "aratdar" ? "font-semibold text-rose-700" : "text-slate-600")}>{bar.key}</div>
+                <div className={cn("mt-1.5 text-center text-xs leading-tight sm:text-xs", bar.kind === "aratdar" ? "font-semibold text-rose-700" : "text-slate-600")}>{bar.key}</div>
               </div>
             ))}
           </div>
 
-          <div className="mt-5 grid gap-2 text-[13px] text-slate-700 sm:grid-cols-2">
+          <div className="mt-5 grid gap-2 text-xs text-slate-700 sm:grid-cols-2">
             <p className="m-0 rounded-lg bg-rose-100/60 px-3 py-2 ring-1 ring-inset ring-rose-600/10">
               {c.aratdar(`${l.aratdarSharePct.toFixed(2)}%`, tk(l.aratdarTake), tk(l.gradingSpend, 0))}
             </p>
@@ -150,10 +150,10 @@ export function Select({ label, value, onChange, options }: {
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-0.5 text-[12px] text-slate-500">
+    <label className="flex flex-col gap-0.5 text-xs text-slate-500">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[14px] text-slate-900 shadow-sm max-sm:min-h-11">
+        className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 shadow-sm max-sm:min-h-11">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>

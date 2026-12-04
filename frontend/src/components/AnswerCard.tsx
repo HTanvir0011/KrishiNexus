@@ -67,11 +67,11 @@ export function AnswerPending({ since, lang, className }: { since: number; lang:
   const s = useSeconds(since);
   return (
     <div className={className}>
-      <p className="m-0 flex items-center gap-2 text-[14px] font-medium text-emerald-800">
+      <p className="m-0 flex items-center gap-2 text-sm font-medium text-emerald-800">
         <Spinner className="shrink-0" /> <span role="status"><T say={SAY.writing} lang={lang} /></span>
         <span aria-hidden className="ml-auto shrink-0 tabular-nums text-slate-500">{seconds(s, lang)}</span>
       </p>
-      {s >= 5 && <p className="m-0 mt-1.5 animate-fade-in text-[12.5px] leading-snug text-slate-600"><T say={SAY.writingSlow} lang={lang} /></p>}
+      {s >= 5 && <p className="m-0 mt-1.5 animate-fade-in text-xs leading-snug text-slate-600"><T say={SAY.writingSlow} lang={lang} /></p>}
     </div>
   );
 }
@@ -79,10 +79,10 @@ export function AnswerPending({ since, lang, className }: { since: number; lang:
 /** A Bangla reply as plain text (never HTML): line breaks kept, and `[DOC-ID]` markers of cited documents set apart. */
 export function AnswerText({ text, sources = [], className }: { text: string; sources?: AnswerSource[]; className?: string }) {
   return (
-    <p lang="bn" className={cn("voice m-0 text-[16px] leading-relaxed wrap-anywhere whitespace-pre-line text-slate-900", className)}>
+    <p lang="bn" className={cn("voice m-0 text-base leading-relaxed wrap-anywhere whitespace-pre-line text-slate-900", className)}>
       {/* inline-block: an id moves to the next line whole, not split at its hyphens (unless wider than a line). */}
       {splitCitations(text, sources).map((part, i) => (part.cited
-        ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-[11.5px] leading-[1.6] wrap-anywhere text-emerald-900 not-italic ring-1 ring-inset ring-emerald-700/20">{part.text}</cite>
+        ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-xs leading-[1.6] wrap-anywhere text-emerald-900 not-italic ring-1 ring-inset ring-emerald-700/20">{part.text}</cite>
         : <Fragment key={i}>{part.text}</Fragment>))}
     </p>
   );
@@ -104,14 +104,14 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
   if (!view && !timed) return null;
   return (
     // grid gap rather than space-y: the rows' own m-0 would cancel space-y's margins.
-    <div className={cn("grid grid-cols-1 gap-2 text-[12.5px] leading-snug text-slate-600", className)}>
+    <div className={cn("grid grid-cols-1 gap-2 text-xs leading-snug text-slate-600", className)}>
       {view && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-            <Cpu className="size-3.5 shrink-0 text-violet-600" aria-hidden /> <span><T say={view.wordedBy === "llm" ? SAY.llm : SAY.rules} lang={lang} /></span>
+            <Cpu className="size-3.5 shrink-0 text-sky-600" aria-hidden /> <span><T say={view.wordedBy === "llm" ? SAY.llm : SAY.rules} lang={lang} /></span>
           </span>
           {view.wordedBy === "llm" && view.model && (
-            <span className="font-mono text-[12px] wrap-anywhere text-slate-700">{view.model}{view.runtime ? ` · ${view.runtime}` : ""}</span>
+            <span className="font-mono text-xs wrap-anywhere text-slate-700">{view.model}{view.runtime ? ` · ${view.runtime}` : ""}</span>
           )}
           {view.checked && (
             <span className="inline-flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 font-medium text-emerald-800 ring-1 ring-inset ring-emerald-700/20">
@@ -124,7 +124,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
       {view?.replaced && (
         <p className="m-0 flex gap-1.5 rounded-lg bg-amber-100/70 px-2 py-1.5 text-amber-900 ring-1 ring-inset ring-amber-600/25">
           <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span><T say={SAY.replaced} lang={lang} />{view.model ? <span className="font-mono text-[12px]"> ({view.model})</span> : null}{view.reason ? `: ${view.reason}` : "."}</span>
+          <span><T say={SAY.replaced} lang={lang} />{view.model ? <span className="font-mono text-xs"> ({view.model})</span> : null}{view.reason ? `: ${view.reason}` : "."}</span>
         </p>
       )}
       {/* The node's own sentence, e.g. that the advisor model is waking up: a normal state, so it reads as a note. */}
@@ -144,7 +144,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
               <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-slate-800 ring-1 ring-inset ring-slate-200">
                 {/* The id follows the title and drops below it whole, so a long title never squeezes. */}
                 <span className="wrap-anywhere">{source.title}</span>{" "}
-                <code className="inline-block max-w-full font-mono text-[11.5px] wrap-anywhere text-slate-500">{source.doc_id}</code>
+                <code className="inline-block max-w-full font-mono text-xs wrap-anywhere text-slate-500">{source.doc_id}</code>
               </li>
             ))}
           </ul>
@@ -185,7 +185,7 @@ export function AnswerCard({ text, answer, lang, roundTripMs, children, classNam
   return (
     <div className={cn("rounded-xl p-3.5 ring-1 ring-inset sm:p-4", caution ? "bg-amber-50 ring-amber-600/30" : "bg-emerald-50/70 ring-emerald-700/10", className)}>
       {caution && (
-        <p role="note" className="m-0 mb-2 flex gap-2 text-[13px] leading-snug font-medium text-amber-900">
+        <p role="note" className="m-0 mb-2 flex gap-2 text-xs leading-snug font-medium text-amber-900">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden /> <span><T say={SAY.caution} lang={lang} /></span>
         </p>
       )}

@@ -40,11 +40,11 @@ export function TeamSection() {
       <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="team-heading" lang={lang} className="m-0 text-[28px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h2>
-            <p className="m-0 mt-2 max-w-[44rem] text-[15px] text-slate-600">{c.lede}</p>
+            <h2 id="team-heading" lang={lang} className="m-0 text-3xl font-semibold tracking-tight text-slate-900">{c.title}</h2>
+            <p className="m-0 mt-2 max-w-[44rem] text-base text-slate-600">{c.lede}</p>
           </div>
           {/* A real page load: /team/ is a static page written at build time (scripts/prerender.mjs). */}
-          <a href={lang === "bn" ? "/team/bn/" : "/team/"} className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+          <a href={lang === "bn" ? "/team/bn/" : "/team/"} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald-700 no-underline hover:text-emerald-800">
             {c.page} <ArrowRight className="size-4" aria-hidden />
           </a>
         </div>
@@ -57,9 +57,9 @@ export function TeamSection() {
                   sizes="(min-width: 1280px) 192px, (min-width: 768px) 30vw, 46vw" width={640} height={800}
                   loading="lazy" decoding="async" alt={c.portrait(name)} className="aspect-[4/5] w-full bg-slate-100 object-cover" />
                 <div className="flex flex-1 flex-col p-3.5">
-                  <h3 className="m-0 text-[16px] leading-snug font-semibold text-slate-900">{name}</h3>
-                  <p className="m-0 mt-0.5 text-[13px] font-medium text-emerald-800">{member.role[lang]}</p>
-                  <p className="m-0 mt-2 text-[13px] leading-relaxed text-slate-600">{member.bio[lang]}</p>
+                  <h3 className="m-0 text-base leading-snug font-semibold text-slate-900">{name}</h3>
+                  <p className="m-0 mt-0.5 text-xs font-medium text-emerald-800">{member.role[lang]}</p>
+                  <p className="m-0 mt-2 text-xs leading-relaxed text-slate-600">{member.bio[lang]}</p>
                   {member.links.length > 0 && (
                     <ul className="m-0 mt-auto -ml-2 flex list-none flex-wrap gap-1 p-0 pt-2">
                       {member.links.map((link) => {
@@ -67,7 +67,7 @@ export function TeamSection() {
                         return (
                           <li key={link.url}>
                             <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={c.on(name, kind.label)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-slate-700 no-underline hover:bg-slate-100 hover:text-slate-900">
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-700 no-underline hover:bg-slate-100 hover:text-slate-900">
                               <kind.icon className="size-4" aria-hidden /> {kind.label}
                             </a>
                           </li>

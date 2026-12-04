@@ -45,7 +45,7 @@ export function RouteBar({ lot, className }: { lot: MarketLot; className?: strin
   return (
     <div className={cn("rounded-lg bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200", className)}>
       <div className="flex items-center gap-3" role="img" aria-label={c.route(d.origin_district, d.destination_district, d.distance_km, d.eta_hours)}>
-        <span className="max-w-[35%] truncate text-[12.5px] font-medium text-slate-800">{lot.upazila ? `${lot.upazila}, ` : ""}{d.origin_district}</span>
+        <span className="max-w-[35%] truncate text-xs font-medium text-slate-800">{lot.upazila ? `${lot.upazila}, ` : ""}{d.origin_district}</span>
         <span className="relative h-1 flex-1 rounded-full bg-slate-200">
           <span className="absolute inset-y-0 left-0 rounded-full bg-emerald-500 transition-[width] duration-700 ease-(--ease-out-expo)" style={{ width: `${pct}%` }} />
           <span className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md bg-amber-600 text-white shadow-sm transition-[left] duration-700 ease-(--ease-out-expo)"
@@ -53,11 +53,11 @@ export function RouteBar({ lot, className }: { lot: MarketLot; className?: strin
             <Truck className="size-3.5" aria-hidden />
           </span>
         </span>
-        <span className="max-w-[35%] truncate text-right text-[12.5px] font-medium text-slate-800">{d.destination_district}</span>
+        <span className="max-w-[35%] truncate text-right text-xs font-medium text-slate-800">{d.destination_district}</span>
       </div>
-      <div className="num mt-1.5 text-center text-[12px] text-slate-500">{c.trip(d.distance_km, d.eta_hours)}</div>
+      <div className="num mt-1.5 text-center text-xs text-slate-500">{c.trip(d.distance_km, d.eta_hours)}</div>
       {position && (
-        <p className="m-0 mt-1 text-center text-[12.5px] font-medium text-balance text-slate-800">
+        <p className="m-0 mt-1 text-center text-xs font-medium text-balance text-slate-800">
           {c.position(Math.round(position.km_to_destination), d.destination_district, position.eta_hours_left.toFixed(1))}
           <span className="font-normal text-slate-500"> · {c.updated(c.ago(Math.max(0, Math.round((now - Date.parse(position.at)) / 1000))))}</span>
         </p>

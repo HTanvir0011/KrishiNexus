@@ -96,11 +96,11 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
     }
   };
 
-  const field = "rounded-md bg-white px-2 py-1 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300";
+  const field = "rounded-md bg-white px-2 py-1 text-xs text-slate-900 ring-1 ring-inset ring-slate-300";
   return (
     <Panel className={className} icon={<HandCoins className="size-4 text-emerald-700" aria-hidden />} title={c.title}
       actions={
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           <label className="flex items-center gap-1.5">{c.crop}
             <select className={field} value={crop} onChange={(e) => setCrop(e.target.value as Crop)}>{CROPS.map((v) => <option key={v}>{v}</option>)}</select>
           </label>
@@ -114,13 +114,13 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
           <Segmented label={c.grade} value={grade} options={GRADES} onChange={setGrade} />
         </div>}
       bodyClassName="space-y-3 p-0">
-      {error && <p role="alert" className="m-0 px-4 pt-3 text-[13px] text-rose-600">{error}</p>}
+      {error && <p role="alert" className="m-0 px-4 pt-3 text-xs text-rose-600">{error}</p>}
       {!board && !error && <div className="grid place-items-center py-10"><Spinner /></div>}
-      {board && board.bids.length === 0 && <p className="m-0 py-8 text-center text-[13px] text-slate-500">{c.none}</p>}
+      {board && board.bids.length === 0 && <p className="m-0 py-8 text-center text-xs text-slate-500">{c.none}</p>}
       {board && board.bids.length > 0 && (
         <div className="scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead className="bg-slate-50 text-[12px] text-slate-500">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{c.th.rank}</th><th className="px-2 font-medium">{c.th.buyer}</th>
                 <th className="px-2 font-medium">{c.th.bid}</th><th className="px-2 font-medium">{c.th.transport}</th>
@@ -133,8 +133,8 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
                   <td className="num px-4 py-2.5 text-slate-500">{b.rank}</td>
                   <td className="px-2 py-2.5">
                     <div className="text-slate-900">{b.hub_name}</div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500">
-                      <Badge tone={b.hub_type === "AGRO_PROCESSOR" ? "violet" : b.hub_type === "WFP_AGGREGATION_CENTRE" ? "sky" : "slate"}>{c.types[b.hub_type]}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                      <Badge tone={b.hub_type === "AGRO_PROCESSOR" ? "sky" : b.hub_type === "WFP_AGGREGATION_CENTRE" ? "sky" : "slate"}>{c.types[b.hub_type]}</Badge>
                       {b.district} · {b.road_distance_km.toFixed(0)} km
                       {b.rank === 1 && <Badge tone="emerald">{c.best}</Badge>}
                       {b.below_cost_floor && <Badge tone="red">{c.belowFloor}</Badge>}
@@ -142,7 +142,7 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
                   </td>
                   <td className="num px-2 py-2.5 text-slate-700">{tk(b.hub_price_tk_per_kg)}</td>
                   <td className="num px-2 py-2.5 text-slate-700">−{tk(b.transport_cost_tk_per_kg)}</td>
-                  <td className="num px-2 py-2.5 text-[14px] text-slate-900">{tk(b.net_payout_tk_per_kg)}/kg</td>
+                  <td className="num px-2 py-2.5 text-sm text-slate-900">{tk(b.net_payout_tk_per_kg)}/kg</td>
                   <td className="num px-4 py-2.5 text-slate-900">{tk(b.net_payout_total_tk, 0)}</td>
                 </tr>
               ))}
@@ -152,9 +152,9 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
       )}
       {board && best && (
         <div className="flex flex-wrap items-center gap-3 px-4 pb-1">
-          <span className="text-[13px] text-slate-600">{c.wallet}</span>
+          <span className="text-xs text-slate-600">{c.wallet}</span>
           <Segmented label={c.wallet} value={wallet} options={WALLETS} onChange={setWallet} />
-          <label className="flex items-center gap-1.5 text-[13px] text-slate-600">{c.number}
+          <label className="flex items-center gap-1.5 text-xs text-slate-600">{c.number}
             <input className={cn(field, "num w-36")} inputMode="tel" value={number} onChange={(e) => setNumber(e.target.value)} />
           </label>
           <Button variant="primary" onClick={() => void lock()} disabled={busy || receipt !== null}>
@@ -163,19 +163,19 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
         </div>
       )}
       {receipt && (
-        <div role="status" className="mx-4 rounded-lg bg-emerald-50 p-3 text-[13px] text-emerald-900 ring-1 ring-inset ring-emerald-700/25">
+        <div role="status" className="mx-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900 ring-1 ring-inset ring-emerald-700/25">
           <div className="flex flex-wrap items-center gap-2 font-semibold">
             <Lock className="size-4" aria-hidden /> {c.held}: {tk(receipt.amount_tk, 0)} · {receipt.wallet} {receipt.wallet_masked}
             <Badge tone="amber">{c.simulated}</Badge>
           </div>
-          <div className="mt-1 text-[12.5px]">
+          <div className="mt-1 text-xs">
             <span className="font-mono">{receipt.escrow_id}</span> · {receipt.buyer_name} · {kg(receipt.weight_kg)} · {receipt.release_condition}
           </div>
-          <div className="mt-1 text-[12px] text-emerald-800/80">{receipt.note}</div>
+          <div className="mt-1 text-xs text-emerald-800/80">{receipt.note}</div>
         </div>
       )}
       {board && (
-        <p className="m-0 px-4 pb-3 text-[11.5px] text-slate-500">
+        <p className="m-0 px-4 pb-3 text-xs text-slate-500">
           {board.note} {c.validUntil} {new Date(board.valid_until).toLocaleString()}.
         </p>
       )}

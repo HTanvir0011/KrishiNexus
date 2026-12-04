@@ -40,9 +40,9 @@ const COPY = {
 };
 
 const DOT: Record<Shown, string> = {
-  checking: "animate-pulse-soft bg-slate-300",
+  checking: " bg-slate-300",
   ready: "bg-emerald-600",
-  waking: "animate-pulse-soft bg-amber-500",
+  waking: " bg-amber-500",
   silent: "bg-amber-500",
   not_ready: "bg-amber-500",
   not_installed: "bg-white ring-1 ring-inset ring-slate-400",
@@ -98,8 +98,8 @@ export function ModelStatusStrip({ className }: { className?: string }) {
   return (
     <section aria-labelledby="models-title" className={cn("@container min-w-0", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h2 id="models-title" className="m-0 text-[14px] font-semibold text-slate-900">{c.title}</h2>
-        {checkedAt && <span className="font-mono text-[11.5px] text-slate-600">{c.checked(checkedAt)}</span>}
+        <h2 id="models-title" className="m-0 text-sm font-semibold text-slate-900">{c.title}</h2>
+        {checkedAt && <span className="font-mono text-xs text-slate-600">{c.checked(checkedAt)}</span>}
       </div>
       <ul className="m-0 mt-2 grid list-none gap-px overflow-hidden rounded-xl bg-slate-200 p-0 shadow-card ring-1 ring-slate-200 @lg:grid-cols-2 @4xl:grid-cols-5">
         {KEYS.map((key, i) => {
@@ -108,26 +108,26 @@ export function ModelStatusStrip({ className }: { className?: string }) {
           return (
             <li key={key} className="min-w-0 bg-white px-3.5 py-2.5 @lg:last:col-span-2 @4xl:last:col-span-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="flex min-w-0 items-center gap-2 text-[13.5px] font-medium text-slate-900">
+                <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-900">
                   <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[states[i]])} />
                   <span className="truncate">{c.model[key]}</span>
                 </span>
-                <span className={cn("ml-auto shrink-0 text-[12.5px] font-medium @4xl:ml-0 @4xl:basis-full @4xl:pl-4", STATE_TEXT[states[i]])}>{c.state[states[i]]}</span>
+                <span className={cn("ml-auto shrink-0 text-xs font-medium @4xl:ml-0 @4xl:basis-full @4xl:pl-4", STATE_TEXT[states[i]])}>{c.state[states[i]]}</span>
               </div>
               {(where || model?.name) && (
-                <div className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 pl-4 text-[12px] text-slate-600 @4xl:flex-col">
+                <div className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 pl-4 text-xs text-slate-600 @4xl:flex-col">
                   {where && <span>{where}</span>}
                   {where && model?.name && <span aria-hidden className="@4xl:hidden">·</span>}
-                  {model?.name && <span className="min-w-0 truncate font-mono text-[11.5px] text-slate-500" title={model.name}>{model.name}</span>}
+                  {model?.name && <span className="min-w-0 truncate font-mono text-xs text-slate-500" title={model.name}>{model.name}</span>}
                 </div>
               )}
-              {model?.detail && <p className="m-0 mt-0.5 line-clamp-2 pl-4 text-[11.5px] leading-snug text-slate-500" title={model.detail}>{model.detail}</p>}
+              {model?.detail && <p className="m-0 mt-0.5 line-clamp-2 pl-4 text-xs leading-snug text-slate-500" title={model.detail}>{model.detail}</p>}
             </li>
           );
         })}
       </ul>
-      {report && !report.live && <p className="m-0 mt-2 text-[12px] text-slate-600">{report.status === 404 ? c.unreported : c.unreachable}</p>}
-      {states.includes("waking") && <p className="m-0 mt-2 text-[12px] text-slate-600">{c.waking}</p>}
+      {report && !report.live && <p className="m-0 mt-2 text-xs text-slate-600">{report.status === 404 ? c.unreported : c.unreachable}</p>}
+      {states.includes("waking") && <p className="m-0 mt-2 text-xs text-slate-600">{c.waking}</p>}
     </section>
   );
 }

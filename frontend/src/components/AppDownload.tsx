@@ -22,11 +22,11 @@ export function AppDownload({ className, quiet = false }: { className?: string; 
   const c = useCopy(COPY);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className)}>
-      <a href={site.apk} className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px] font-semibold no-underline transition-colors",
+      <a href={site.apk} className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold no-underline transition-colors",
         quiet ? "bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50" : "bg-emerald-700 text-white shadow-sm hover:bg-emerald-800")}>
         <Download className="size-4" aria-hidden /> {c.get}
       </a>
-      <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
+      <span className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
         <span>{c.meta}</span>
         <a href={site.apk_armv7} className="inline-flex min-h-11 items-center font-medium text-emerald-700 hover:text-emerald-800">{c.older}</a>
       </span>

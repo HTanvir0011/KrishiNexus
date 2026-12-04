@@ -45,7 +45,7 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
         <rect x="13" y="6" width="5" height="5" rx="1.2" fill="#fbbf24" />
         <rect x="13" y="13" width="5" height="5" rx="1.2" fill="#7dd3fc" />
       </svg>
-      <span className={cn("text-[16px] font-semibold tracking-[-0.01em]", compact && "max-[26rem]:hidden")}>KrishiNexus <span className="text-emerald-700">OS</span></span>
+      <span className={cn("text-base font-semibold tracking-tight", compact && "max-[26rem]:hidden")}>KrishiNexus <span className="text-emerald-700">OS</span></span>
     </Link>
   );
 }
@@ -56,9 +56,9 @@ function StatusPill() {
   const health = useAppState((s) => s.health);
   const text = health && live ? c.status(health.mcpServers, health.tools) : live === false ? c.down : c.connecting;
   return (
-    <span className={cn("hidden min-w-0 items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-medium ring-1 ring-inset xl:inline-flex",
+    <span className={cn("hidden min-w-0 items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset xl:inline-flex",
       live ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : live === false ? "bg-amber-100 text-amber-800 ring-amber-600/20" : "bg-slate-100 text-slate-600 ring-slate-300")}>
-      <span className={cn("size-1.5 shrink-0 rounded-full", live ? "animate-pulse-soft bg-emerald-600" : live === false ? "bg-amber-500" : "bg-slate-400")} />
+      <span className={cn("size-1.5 shrink-0 rounded-full", live ? " bg-emerald-600" : live === false ? "bg-amber-500" : "bg-slate-400")} />
       <span className="truncate">{text}</span>
     </span>
   );
@@ -92,7 +92,7 @@ export function Navbar() {
       {links.map((link) => (
         <Link key={link.label} to={link.to} aria-current={link.current ? "page" : undefined}
           // A long Bangla label ("আমার কাজের জায়গা") wraps inside its third of the bar instead of spilling into the next.
-          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-2.5 text-center text-[14px] leading-tight font-medium no-underline transition-colors max-sm:min-h-10 max-sm:px-1.5",
+          className={cn("relative flex min-h-8 items-center justify-center rounded-md px-2.5 text-center text-sm leading-tight font-medium no-underline transition-colors max-sm:min-h-10 max-sm:px-1.5",
             link.current ? "text-slate-900" : "text-slate-600 hover:text-slate-900")}>
           {link.label}
         </Link>
@@ -121,11 +121,11 @@ export function Navbar() {
           {user ? (
             // An icon on its own below lg (a 44 px target); the account name joins it from lg.
             <button type="button" onClick={() => { logout(); navigate("/"); }} title={user.name} aria-label={c.logout}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg text-[14px] font-medium text-slate-700 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 lg:min-h-9 lg:min-w-0 lg:px-3">
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 lg:min-h-9 lg:min-w-0 lg:px-3">
               <span className="hidden max-w-[10rem] truncate lg:inline">{user.name}</span> <LogOut className="size-4" aria-hidden />
             </button>
           ) : (
-            <Link to="/login" className="hidden min-h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-[14px] font-semibold text-white no-underline shadow-sm transition-colors hover:bg-emerald-800 lg:inline-flex">
+            <Link to="/login" className="hidden min-h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-emerald-800 lg:inline-flex">
               {c.cta} <ArrowRight className="size-4" aria-hidden />
             </Link>
           )}

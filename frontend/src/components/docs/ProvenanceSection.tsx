@@ -45,7 +45,7 @@ const CARDS: EvidenceCard[] = [
     source: "Centre for Policy Dialogue (CPD), July 2026 study", product: "Syndicate-bypass agent + 5-ton pooled trucks",
   },
   {
-    icon: <Snowflake className="size-5" />, tone: "violet", headline: "77.32%", label: "Cold-storage quota held by non-farmers",
+    icon: <Snowflake className="size-5" />, tone: "sky", headline: "77.32%", label: "Cold-storage quota held by non-farmers",
     points: [
       "12–13M MT potato output vs 2.7–3.27M MT storage in 300–393 plants ($430M lost a year)",
       "Traders 45% + plant owners 32.32%; farmers left with 22.68%",
@@ -68,12 +68,12 @@ const CARDS: EvidenceCard[] = [
 
 const CHIP: Record<Tone, string> = {
   emerald: "bg-emerald-50 text-emerald-700", amber: "bg-amber-100 text-amber-700", red: "bg-rose-100 text-rose-600",
-  sky: "bg-sky-50 text-sky-700", violet: "bg-violet-50 text-violet-700", slate: "bg-slate-100 text-slate-700",
+  sky: "bg-sky-50 text-sky-700", slate: "bg-slate-100 text-slate-700",
 };
 
 /** One display line; `w-max min-w-full` keeps it centred when it fits and scrollable (not clipped) when it does not. */
 function Formula({ children }: { children: ReactNode }) {
-  return <math display="block" className="w-max min-w-full text-[17px] text-slate-900">{children}</math>;
+  return <math display="block" className="w-max min-w-full text-lg text-slate-900">{children}</math>;
 }
 
 const FORMULAS: { title: string; math: ReactNode; text: string; where: string }[] = [
@@ -138,9 +138,9 @@ export function ProvenanceSection() {
       <div className="surface p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", CHIP.emerald)}><Sprout className="size-5" /></span>
-          <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-slate-900">Executive summary</h3>
+          <h3 className="text-base font-semibold tracking-tight text-slate-900">Executive summary</h3>
         </div>
-        <p className="mt-3 max-w-[760px] text-[15px] leading-relaxed text-slate-700">
+        <p className="mt-3 max-w-[760px] text-base leading-relaxed text-slate-700">
           KrishiNexus OS is an edge-to-cloud multi-agent operating system for Bangladeshi smallholders. A farmer speaks in their own dialect;
           four agents grade the crop, expose the middleman markup, price cold storage against a pooled truck sale with the ΔΠ equation, clear
           72-hour flood risk and underwrite credit, then answer in spoken Bangla, online or offline at a union kiosk.
@@ -151,15 +151,15 @@ export function ProvenanceSection() {
         {CARDS.map((card) => (
           <article key={card.label} className="surface flex min-w-0 flex-col p-5">
             <span className={cn("grid size-9 place-items-center rounded-lg", CHIP[card.tone])}>{card.icon}</span>
-            <div className="num mt-4 text-[32px] leading-none text-slate-900">{card.headline}</div>
-            <h3 className="mt-2 text-[14px] font-medium text-slate-700">{card.label}</h3>
-            <ul className="mt-3 space-y-1.5 text-[13.5px] leading-snug text-slate-600">
+            <div className="num mt-4 text-4xl leading-none text-slate-900">{card.headline}</div>
+            <h3 className="mt-2 text-sm font-medium text-slate-700">{card.label}</h3>
+            <ul className="mt-3 space-y-1.5 text-xs leading-snug text-slate-600">
               {card.points.map((p) => (
                 <li key={p} className="flex gap-2.5"><span className="mt-[0.45em] size-1.5 shrink-0 rounded-full bg-slate-300" aria-hidden />{p}</li>
               ))}
             </ul>
             <div className="mt-auto space-y-2 pt-4">
-              <div className="border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+              <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">
                 Source cited in brief: <span className="font-medium text-slate-700">{card.source}</span>
               </div>
               <Badge tone="emerald" className="whitespace-normal">{card.product}</Badge>
@@ -167,7 +167,7 @@ export function ProvenanceSection() {
           </article>
         ))}
       </div>
-      <p className="text-[12px] text-slate-500">
+      <p className="text-xs text-slate-500">
         Figures are as cited in the KrishiNexus project brief with the originating organisation named on each card.
         The live system below computes its own numbers from seeded DAM/BCSA data; it does not depend on these headline figures.
       </p>
@@ -176,18 +176,18 @@ export function ProvenanceSection() {
         <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
           <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", CHIP.sky)}><Sigma className="size-5" /></span>
           <div className="min-w-0">
-            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-slate-900">Formulas</h3>
-            <p className="text-[13px] text-slate-500">The equations the agents evaluate, as written in the backend.</p>
+            <h3 className="text-base font-semibold tracking-tight text-slate-900">Formulas</h3>
+            <p className="text-xs text-slate-500">The equations the agents evaluate, as written in the backend.</p>
           </div>
         </div>
         <div className="divide-y divide-slate-100">
           {FORMULAS.map((f) => (
             <figure key={f.title} className="min-w-0 px-5 py-5">
-              <h4 className="text-[14px] font-semibold text-slate-900">{f.title}</h4>
+              <h4 className="text-sm font-semibold text-slate-900">{f.title}</h4>
               <div className="scroll-thin mt-3 space-y-3 overflow-x-auto rounded-lg bg-slate-50 px-4 py-3 ring-1 ring-slate-200 ring-inset">{f.math}</div>
               <figcaption className="mt-3">
-                <p className="text-[14px] leading-relaxed text-slate-600">{f.text}</p>
-                <code className="mt-1.5 block font-mono text-[12px] text-slate-500 wrap-anywhere">{f.where}</code>
+                <p className="text-sm leading-relaxed text-slate-600">{f.text}</p>
+                <code className="mt-1.5 block font-mono text-xs text-slate-500 wrap-anywhere">{f.where}</code>
               </figcaption>
             </figure>
           ))}

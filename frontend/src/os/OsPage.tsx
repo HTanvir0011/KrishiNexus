@@ -75,9 +75,9 @@ function LiveSign() {
   const open = useAppState((s) => s.marketLive === "open");
   return (
     <span role="status" title={open ? c.liveHint : c.retryHint}
-      className={cn("inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium ring-1 ring-inset",
+      className={cn("inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ring-1 ring-inset",
         open ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-amber-100 text-amber-800 ring-amber-600/20")}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", open ? "animate-pulse-soft bg-emerald-600" : "bg-amber-500")} />
+      <span aria-hidden className={cn("size-1.5 rounded-full", open ? " bg-emerald-600" : "bg-amber-500")} />
       {open ? c.live : c.reconnecting}
     </span>
   );
@@ -123,22 +123,22 @@ export function OsPage({ view }: { view: OsView }) {
           left-aligned, so it never floats right on a row of its own. */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-[26rem]">
-          <h1 className="m-0 text-[24px] font-semibold tracking-[-0.02em] text-slate-900">{c.title}</h1>
-          <p className="m-0 mt-1 max-w-[52rem] text-[14px] text-pretty text-slate-600">{c.lede}</p>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
+          <p className="m-0 mt-1 max-w-[52rem] text-sm text-pretty text-slate-600">{c.lede}</p>
         </div>
         <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 xl:basis-auto xl:justify-end">
           <LiveSign />
-          <span className="text-[14px] text-slate-700">{c.welcome(user.name)}</span>
+          <span className="text-sm text-slate-700">{c.welcome(user.name)}</span>
           <Badge tone={ROLE_TONE[user.role]}>{ROLE_LABEL[lang][user.role]}{user.district ? ` · ${user.district}` : ""}</Badge>
           {user.role === "admin" && (
-            <Link to="/admin" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-slate-700 no-underline hover:bg-slate-100">
+            <Link to="/admin" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-slate-700 no-underline hover:bg-slate-100">
               <ShieldCheck className="size-4" aria-hidden /> {c.admin}
             </Link>
           )}
           {/* Pulled into its own padding on the right so its text ends where the account line below does. */}
           <Button variant="quiet" className="xl:-mr-3.5" onClick={() => { logout(); navigate("/"); }}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
           {/* The account ID is what the person logs in with; identity numbers only ever come back masked. */}
-          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-[12.5px] text-slate-600 xl:justify-end">
+          <p className="m-0 flex basis-full flex-wrap items-center gap-x-1.5 text-xs text-slate-600 xl:justify-end">
             <span>{c.account}</span> <span className="font-mono text-slate-700">{user.user_id}</span>
             {user.kyc && <span>· {kycLine(user.kyc)}</span>}
             {user.kyc?.verified && <BadgeCheck className="size-3.5 text-emerald-700" aria-label={c.verified} />}
@@ -154,7 +154,7 @@ export function OsPage({ view }: { view: OsView }) {
           {/* Eight full seat names are wider than any screen, so a judge's row uses the short names, the full one as a tooltip. */}
           {views.map((v) => (
             <Link key={v.view} to={v.to} aria-current={view === v.view ? "page" : undefined} title={views.length > 4 ? c.views[v.view] : undefined}
-              className={cn("relative flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3.5 text-[14px] font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10",
+              className={cn("relative flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap no-underline transition-colors max-sm:min-h-10",
                 view === v.view ? "text-slate-900" : "text-slate-600 hover:text-slate-900")}>
               <v.icon className="size-4" aria-hidden /> {views.length > 4 ? c.short[v.view] : c.views[v.view]}
             </Link>
@@ -169,7 +169,7 @@ export function OsPage({ view }: { view: OsView }) {
               return (
                 <li key={v.view} className="min-w-[4.5rem] flex-1">
                   <Link to={v.to} aria-current={on ? "page" : undefined}
-                    className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11.5px] leading-tight font-medium no-underline",
+                    className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs leading-tight font-medium no-underline",
                       on ? "text-emerald-800" : "text-slate-600")}>
                     <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", on && "bg-emerald-50 ring-1 ring-inset ring-emerald-700/15")}>
                       <v.icon className="size-5" aria-hidden />
@@ -186,7 +186,7 @@ export function OsPage({ view }: { view: OsView }) {
       {/* Each seat fades in when you switch to it; the tab pill above carries the movement. */}
       <div key={view} className="mt-5 animate-fade-in">
         {!allowed.includes(view) && (
-          <p className="m-0 rounded-xl bg-slate-50 p-4 text-[14px] text-slate-700 ring-1 ring-inset ring-slate-200">
+          <p className="m-0 rounded-xl bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-inset ring-slate-200">
             {c.notAllowed} <Link to={homeOf(user.role)} className="font-semibold text-emerald-700">{c.toHome}</Link>
           </p>
         )}

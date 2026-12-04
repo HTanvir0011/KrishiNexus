@@ -58,7 +58,7 @@ function storedConsent(): boolean {
   }
 }
 
-const SELECT_CLASS = "min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-[13.5px] text-slate-900";
+const SELECT_CLASS = "min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900";
 
 export function FarmerZeroUIApp({ className }: { className?: string }) {
   const offline = useAppState((s) => s.offlineMode);
@@ -330,12 +330,12 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
       <div className="flex w-full max-w-[400px] flex-col overflow-hidden rounded-[2.25rem] border-[10px] border-slate-900 bg-white shadow-lift max-sm:max-w-none max-sm:rounded-2xl max-sm:border max-sm:border-slate-200 max-sm:shadow-card">
         <div className="flex items-center justify-between bg-emerald-700 px-4 py-3 text-white">
           <div>
-            <div lang="bn" className="text-[17px] font-semibold">কৃষিনেক্সাস কৃষক</div>
-            <div className="text-[12px] text-emerald-100">{me ? `${me.name}${me.district ? ` · ${me.district}` : ""}` : "Farmer companion · voice and camera"}</div>
+            <div lang="bn" className="text-lg font-semibold">কৃষিনেক্সাস কৃষক</div>
+            <div className="text-xs text-emerald-100">{me ? `${me.name}${me.district ? ` · ${me.district}` : ""}` : "Farmer companion · voice and camera"}</div>
           </div>
           {offline
-            ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-medium text-amber-800"><WifiOff className="size-3" /> Offline kiosk</span>
-            : <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2 py-0.5 text-[12px] font-medium text-white">Online</span>}
+            ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"><WifiOff className="size-3" /> Offline kiosk</span>
+            : <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2 py-0.5 text-xs font-medium text-white">Online</span>}
         </div>
 
         <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -348,8 +348,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                   className={cn("flex min-h-14 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-inset transition-colors disabled:opacity-60",
                     selected.id === p.id ? "bg-emerald-50 ring-2 ring-emerald-700" : "bg-white ring-slate-300 hover:bg-slate-50")}>
                   <span className="min-w-0">
-                    <span lang="bn" className="voice block truncate text-[18px] leading-tight text-slate-900">{p.title}</span>
-                    <span className="block truncate text-[12.5px] text-slate-600">{p.subtitle}</span>
+                    <span lang="bn" className="voice block truncate text-lg leading-tight text-slate-900">{p.title}</span>
+                    <span className="block truncate text-xs text-slate-600">{p.subtitle}</span>
                   </span>
                   {busy === "voice" && selected.id === p.id && <Spinner className="shrink-0 text-emerald-700" />}
                 </button>
@@ -363,8 +363,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 <Mic className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span lang="bn" className="block text-[15px] font-semibold text-slate-900">{listening ? "শুনছি…" : "নিজের প্রশ্ন বলুন"}</span>
-                <span className="block text-[12.5px] text-slate-600">{listening ? "Listening, tap to stop" : "Speak your own question in Bangla"}</span>
+                <span lang="bn" className="block text-base font-semibold text-slate-900">{listening ? "শুনছি…" : "নিজের প্রশ্ন বলুন"}</span>
+                <span className="block text-xs text-slate-600">{listening ? "Listening, tap to stop" : "Speak your own question in Bangla"}</span>
               </span>
               <span className="flex h-6 items-end gap-0.5" aria-hidden>
                 {Array.from({ length: 7 }, (_, i) => (
@@ -381,7 +381,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <label className="sr-only" htmlFor="farmer-typed">Type your question</label>
               <input id="farmer-typed" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={600} lang="bn"
                 placeholder="অথবা লিখুন · or type your question"
-                className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-[15px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
+                className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-base text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
               <Button variant="primary" type="submit" className="min-h-11" disabled={busy !== null || cooling || !typed.trim()}>
                 <span lang="bn">পাঠান</span>
               </Button>
@@ -389,13 +389,13 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             <div className="mt-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
               {transcript === null
                 ? <>
-                  {heard && <p lang="bn" className="voice m-0 mb-2 text-[16px] leading-relaxed text-slate-900">{heard}</p>}
+                  {heard && <p lang="bn" className="voice m-0 mb-2 text-base leading-relaxed text-slate-900">{heard}</p>}
                   <AnswerPending since={asked.at} lang="both" />
                 </>
-                : <p lang="bn" className="voice m-0 text-[16px] leading-relaxed text-slate-900">{transcript}</p>}
+                : <p lang="bn" className="voice m-0 text-base leading-relaxed text-slate-900">{transcript}</p>}
               {result && busy !== "voice" && (
                 <div className="mt-2 flex flex-wrap gap-1">
-                  <Badge tone="violet">{result.transcription.dialect}</Badge>
+                  <Badge tone="sky">{result.transcription.dialect}</Badge>
                   {result.transcription.entities.intent && <Badge tone="sky">{result.transcription.entities.intent}</Badge>}
                   {result.transcription.pii_entities.length > 0 && <Badge tone="amber">{result.transcription.pii_entities.length} personal detail hidden</Badge>}
                   {result.transcription.entities.quantity_kg && <Badge tone="slate">{kg(result.transcription.entities.quantity_kg)}</Badge>}
@@ -407,8 +407,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <p role="status" className="m-0 mt-2 flex gap-2 rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
                 <WifiOff className="mt-1 size-4 shrink-0 text-amber-700" aria-hidden />
                 <span>
-                  <span lang="bn" className="voice block text-[16px] leading-relaxed text-amber-950">{result.spoken_response_bn}</span>
-                  <span className="mt-1 block text-[12.5px] text-amber-900/80">{result.answer?.reason}</span>
+                  <span lang="bn" className="voice block text-base leading-relaxed text-amber-950">{result.spoken_response_bn}</span>
+                  <span className="mt-1 block text-xs text-amber-900/80">{result.answer?.reason}</span>
                 </span>
               </p>
             )}
@@ -416,8 +416,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <p role="alert" className="m-0 mt-2 flex gap-2 rounded-xl bg-rose-50 p-3 ring-1 ring-inset ring-rose-600/20">
                 <Ban className="mt-1 size-4 shrink-0 text-rose-700" aria-hidden />
                 <span className="min-w-0">
-                  <span lang="bn" className="voice block text-[16px] leading-relaxed text-rose-950">{refused.bn}</span>
-                  <span className="mt-1 block text-[12.5px] wrap-anywhere text-rose-900/80">{refused.en}</span>
+                  <span lang="bn" className="voice block text-base leading-relaxed text-rose-950">{refused.bn}</span>
+                  <span className="mt-1 block text-xs wrap-anywhere text-rose-900/80">{refused.en}</span>
                 </span>
               </p>
             )}
@@ -481,12 +481,12 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
 
           {result?.status === "NEEDS_CLARIFICATION" && busy !== "voice" && (
             <div className="rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
-              <p lang="bn" className="voice m-0 text-[16px] text-amber-900">{result.follow_up_question_bn}</p>
+              <p lang="bn" className="voice m-0 text-base text-amber-900">{result.follow_up_question_bn}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button variant="ghost" className="min-h-10" onClick={() => void listen("bn-BD")}>
                   <Volume2 className="size-4" aria-hidden /> <span lang="bn">শুনুন</span>
                 </Button>
-                <span className="text-[12.5px] text-amber-900/80">
+                <span className="text-xs text-amber-900/80">
                   <span lang="bn">মাইক চেপে উত্তর দিন</span> · Answer with the mic or by typing; what you said first is kept.
                 </span>
               </div>
@@ -525,7 +525,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                   bn={`${bnDigits(cold.horizon_days)} দিন হিমাগার`} en={`${cold.horizon_days}-day cold storage`}
                   value={tk(storeValue, 0)}
                   detail={`${cold.facility ? `${cold.facility.name} · tariff ${tk(cold.facility.tariff_tk_per_kg)}/kg · ` : ""}expected farm-gate ${tk(cold.expected_future_price_tk_per_kg)}/kg · ΔΠ vs Faria ${tk(cold.circuit_breaker.delta_pi_bdt, 0)}`}
-                  footer={credit?.loan_eligible ? <Badge tone="violet"><Landmark className="size-3" aria-hidden /> {tk(credit.loan_amount_tk, 0)} working capital at {credit.annual_rate_pct}% · score {credit.credit_score}</Badge> : undefined} />
+                  footer={credit?.loan_eligible ? <Badge tone="sky"><Landmark className="size-3" aria-hidden /> {tk(credit.loan_amount_tk, 0)} working capital at {credit.annual_rate_pct}% · score {credit.credit_score}</Badge> : undefined} />
               )}
 
               {syn && pooledValue !== null && storeFirst && (
@@ -534,8 +534,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               )}
 
               {!cold?.circuit_breaker && credit?.loan_eligible && (
-                <p className="m-0 flex items-center gap-2 text-[13px] text-slate-700">
-                  <Landmark className="size-4 text-violet-600" aria-hidden /> Credit score {credit.credit_score}: {tk(credit.loan_amount_tk, 0)} at {credit.annual_rate_pct}% pre-approved
+                <p className="m-0 flex items-center gap-2 text-xs text-slate-700">
+                  <Landmark className="size-4 text-sky-600" aria-hidden /> Credit score {credit.credit_score}: {tk(credit.loan_amount_tk, 0)} at {credit.annual_rate_pct}% pre-approved
                 </p>
               )}
 
@@ -544,10 +544,10 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                   <Button variant="quiet" className="text-emerald-800" onClick={() => listen("bn-BD")}><Volume2 className="size-4" aria-hidden /> <span lang="bn">শুনুন</span></Button>
                   <Button variant="quiet" onClick={() => listen("en-US")}><Volume2 className="size-4" aria-hidden /> English</Button>
                 </div>
-                {notice && <p className="m-0 mt-1 text-[12.5px] text-slate-600" role="status">{notice}</p>}
+                {notice && <p className="m-0 mt-1 text-xs text-slate-600" role="status">{notice}</p>}
               </AnswerCard>
               {me && state && (
-                <Link to="/os/trade" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-3 text-[15px] font-semibold text-white no-underline shadow-sm hover:bg-amber-700">
+                <Link to="/os/trade" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-3 text-base font-semibold text-white no-underline shadow-sm hover:bg-amber-700">
                   <span lang="bn">সরাসরি ক্রেতাদের কাছে বেচুন</span> · Sell directly to buyers →
                 </Link>
               )}
@@ -562,8 +562,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
 
 function StepTitle({ id, n, bn, en }: { id: string; n: number; bn: string; en: string }) {
   return (
-    <h3 id={id} className="m-0 mb-2 flex items-baseline gap-2 text-[14px] font-semibold text-slate-900">
-      <span className="num grid size-6 shrink-0 place-items-center self-center rounded-full bg-slate-900 text-[12px] text-white">{bnDigits(n)}</span>
+    <h3 id={id} className="m-0 mb-2 flex items-baseline gap-2 text-sm font-semibold text-slate-900">
+      <span className="num grid size-6 shrink-0 place-items-center self-center rounded-full bg-slate-900 text-xs text-white">{bnDigits(n)}</span>
       <span lang="bn">{bn}</span><span className="font-normal text-slate-500">{en}</span>
     </h3>
   );
@@ -593,12 +593,12 @@ function DecisionCard({ tone, icon, bn, en, value, detail, struck = false, recom
       <div className="flex items-start gap-2.5">
         <span className={cn("mt-0.5", t.icon)}>{icon}</span>
         <div className="min-w-0 flex-1">
-          <div lang="bn" className="text-[15px] font-semibold text-slate-900">{bn}</div>
-          <div className="text-[12.5px] text-slate-600">{en}{recommended && <Badge tone="emerald" className="ml-1.5">Recommended</Badge>}</div>
+          <div lang="bn" className="text-base font-semibold text-slate-900">{bn}</div>
+          <div className="text-xs text-slate-600">{en}{recommended && <Badge tone="emerald" className="ml-1.5">Recommended</Badge>}</div>
         </div>
-        <div className={cn("num shrink-0 text-[20px]", t.value, struck && "line-through decoration-2")}>{value}</div>
+        <div className={cn("num shrink-0 text-xl", t.value, struck && "line-through decoration-2")}>{value}</div>
       </div>
-      <p className="m-0 mt-1.5 text-[12.5px] leading-snug text-slate-700">{detail}</p>
+      <p className="m-0 mt-1.5 text-xs leading-snug text-slate-700">{detail}</p>
       {footer && <div className="mt-2">{footer}</div>}
     </div>
   );
@@ -619,14 +619,14 @@ function RecommendedTruck({ value, perKg, hub, freight, pool, dispatched, busy, 
     <div className="rounded-2xl bg-emerald-700 p-4 text-white shadow-lift">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-emerald-100"><Truck className="size-4" aria-hidden /> Recommended · 5-ton pooled truck</div>
-          <div className="num mt-1 text-[34px] leading-none">{tk(value, 0)}</div>
-          <div className="mt-1 text-[13px] text-emerald-50">{tk(perKg)}/kg net to {hub}, after {tk(freight)}/kg freight</div>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-100"><Truck className="size-4" aria-hidden /> Recommended · 5-ton pooled truck</div>
+          <div className="num mt-1 text-4xl leading-none">{tk(value, 0)}</div>
+          <div className="mt-1 text-xs text-emerald-50">{tk(perKg)}/kg net to {hub}, after {tk(freight)}/kg freight</div>
         </div>
       </div>
       {pool && (
         <div className="mt-3">
-          <div className="flex justify-between text-[12px] text-emerald-100">
+          <div className="flex justify-between text-xs text-emerald-100">
             <span>{pool.neighbor_farmers} neighbours loading</span>
             <span className="num">{kg(pool.current_kg)} → {kg(pool.after_join_kg)} of {kg(pool.capacity_kg)}</span>
           </div>
@@ -634,12 +634,12 @@ function RecommendedTruck({ value, perKg, hub, freight, pool, dispatched, busy, 
             <div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (pool.after_join_kg / pool.capacity_kg) * 100)}%` }} />
           </div>
           <button type="button" onClick={onJoin} disabled={busy !== null || (dispatched && !joined) || Boolean(joined)}
-            className="mt-3 flex w-full min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[15px] font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-50 disabled:opacity-70">
+            className="mt-3 flex w-full min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-4 text-base font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-50 disabled:opacity-70">
             {busy === "join" ? <Spinner /> : <Check className="size-5" aria-hidden />}
             <span lang="bn">{joined ? "যুক্ত হয়েছে" : "হ্যাঁ, ৫-টন ট্রাকে যুক্ত করুন"}</span>
-            <span className="text-[13px] font-medium text-emerald-700">{joined ? "Joined" : "(Join 5-ton pool)"}</span>
+            <span className="text-xs font-medium text-emerald-700">{joined ? "Joined" : "(Join 5-ton pool)"}</span>
           </button>
-          {joined && <p className="m-0 mt-2 text-[12.5px] text-emerald-50">{joined}</p>}
+          {joined && <p className="m-0 mt-2 text-xs text-emerald-50">{joined}</p>}
         </div>
       )}
     </div>
@@ -650,14 +650,14 @@ function RecommendedTruck({ value, perKg, hub, freight, pool, dispatched, busy, 
 function ConsentCard({ onAgree, onDecline }: { onAgree: () => void; onDecline: () => void }) {
   return (
     <div role="dialog" aria-labelledby="consent-title" className="mb-3 rounded-xl bg-sky-50 p-3.5 ring-1 ring-inset ring-sky-600/25">
-      <div id="consent-title" className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+      <div id="consent-title" className="flex items-center gap-2 text-base font-semibold text-slate-900">
         <ShieldCheck className="size-4 text-sky-700" aria-hidden /> <span lang="bn">আপনার অনুমতি</span> · Your consent
       </div>
-      <p lang="bn" className="voice m-0 mt-2 text-[15px] leading-relaxed text-slate-800">
+      <p lang="bn" className="voice m-0 mt-2 text-base leading-relaxed text-slate-800">
         আপনার কথা ও ছবি শুধু এই পরামর্শের জন্য ব্যবহার হবে। নাম, ফোন ও এনআইডি নম্বর লুকানো থাকে এবং ২৪ ঘণ্টার মধ্যে মুছে যায়;
         কণ্ঠস্বর বা ছবি জমা রাখা হয় না। সিদ্ধান্ত আপনার।
       </p>
-      <p className="m-0 mt-2 text-[12.5px] leading-relaxed text-slate-600">
+      <p className="m-0 mt-2 text-xs leading-relaxed text-slate-600">
         Your words and photo are used only for this advice. Names, phone and NID numbers are hidden and erased within
         24 hours; voice and photos are not saved. Online, your browser's speech service hears the question; offline, the
         kiosk transcribes it itself. The decision stays yours.
@@ -690,15 +690,15 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
   };
 
   if (state === "sent") {
-    return <p className="m-0 rounded-xl bg-slate-50 p-3 text-[13.5px] text-slate-700 ring-1 ring-inset ring-slate-200" role="status"><span lang="bn">ধন্যবাদ!</span> Thank you, your answer helps us improve.</p>;
+    return <p className="m-0 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 ring-1 ring-inset ring-slate-200" role="status"><span lang="bn">ধন্যবাদ!</span> Thank you, your answer helps us improve.</p>;
   }
   return (
     <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
-      <div className="text-[14px] font-semibold text-slate-900"><span lang="bn">পরামর্শটি কি কাজে লাগল?</span> <span className="font-normal text-slate-600">Was this advice useful?</span></div>
+      <div className="text-sm font-semibold text-slate-900"><span lang="bn">পরামর্শটি কি কাজে লাগল?</span> <span className="font-normal text-slate-600">Was this advice useful?</span></div>
       <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Was this advice useful?">
         {([true, false] as const).map((value) => (
           <button key={String(value)} type="button" aria-pressed={useful === value} onClick={() => setUseful(value)}
-            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg text-[14px] font-medium ring-1 ring-inset transition-colors",
+            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium ring-1 ring-inset transition-colors",
               useful === value ? (value ? "bg-emerald-700 text-white ring-emerald-700" : "bg-rose-600 text-white ring-rose-600") : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-100")}>
             {value ? <ThumbsUp className="size-4" aria-hidden /> : <ThumbsDown className="size-4" aria-hidden />}
             <span lang="bn">{value ? "হ্যাঁ" : "না"}</span> · {value ? "Yes" : "No"}
@@ -707,10 +707,10 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
       </div>
       {useful !== null && (
         <>
-          <label className="mt-2 grid gap-1 text-[12.5px] text-slate-600">
+          <label className="mt-2 grid gap-1 text-xs text-slate-600">
             <span><span lang="bn">কিছু বলতে চাইলে লিখুন</span> · Anything to add? (optional, personal details are removed)</span>
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2}
-              className="rounded-lg bg-white px-3 py-2 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
+              className="rounded-lg bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
           </label>
           <Button variant="primary" className="mt-2 min-h-11 w-full" onClick={() => void send()} disabled={state === "sending"}>
             {state === "sending" ? <Spinner /> : null} <span lang="bn">পাঠান</span> · Send

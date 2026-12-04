@@ -159,8 +159,8 @@ export function BuyerBankPortal({ className }: { className?: string }) {
       <Panel className="xl:col-span-3" icon={<Truck className="size-4 text-amber-600" aria-hidden />} title={c.loadsTitle}
         actions={<Badge tone="slate" className="whitespace-normal"><Building2 className="size-3 shrink-0" aria-hidden /> {c.network}</Badge>}
         bodyClassName="scroll-thin overflow-x-auto p-0">
-        <table className="w-full min-w-[640px] text-left text-[13px]">
-          <thead className="bg-slate-50 text-[12px] text-slate-500">
+        <table className="w-full min-w-[640px] text-left text-xs">
+          <thead className="bg-slate-50 text-xs text-slate-500">
             <tr>
               <th className="px-4 py-2.5 font-medium">{c.th.load}</th><th className="px-2 font-medium">{c.th.crop}</th><th className="px-2 font-medium">{c.th.fill}</th>
               <th className="px-2 font-medium">{c.th.buyer}</th><th className="px-2 font-medium">{c.th.contract}</th><th className="px-4 font-medium">{c.th.escrow}</th>
@@ -170,13 +170,13 @@ export function BuyerBankPortal({ className }: { className?: string }) {
             {loads.map((p) => (
               <tr key={p.pool_id} className="align-top hover:bg-slate-50/70">
                 <td className="px-4 py-3">
-                  <div className="font-mono text-[12.5px] font-semibold text-slate-900">{p.pool_id}</div>
-                  <div className="text-[12px] text-slate-500">{p.union}, {p.upazila}</div>
+                  <div className="font-mono text-xs font-semibold text-slate-900">{p.pool_id}</div>
+                  <div className="text-xs text-slate-500">{p.union}, {p.upazila}</div>
                 </td>
-                <td className="px-2 py-3"><div className="text-slate-900">{p.crop}</div><div className="text-[12px] text-emerald-700">{gradeMix(p, c.gradeA)} · {p.smallholders} {c.farmers}</div></td>
-                <td className="w-32 px-2 py-3"><div className="num mb-1 text-[14px] text-slate-900">{kg(p.loaded_kg)}</div><ProgressBar value={p.loaded_kg} max={p.capacity_kg} tone={p.status === "DISPATCHED" ? "amber" : "emerald"} /></td>
-                <td className="px-2 py-3">{p.dispatch ? <><div className="text-slate-900">{p.dispatch.buyer_name}</div><div className="text-[12px] text-slate-500">{p.dispatch.buyer_type} · {c.eta} {p.dispatch.eta_hours.toFixed(1)} h</div></> : <span className="text-slate-500">{c.forming}</span>}</td>
-                <td className="num px-2 py-3 text-[14px] text-slate-900">{p.dispatch ? <>{tk(p.dispatch.contract_price_tk_per_kg)}/kg<div className="text-[12px] font-normal text-slate-500">{tk(p.dispatch.contract_value_tk, 0)}</div></> : "-"}</td>
+                <td className="px-2 py-3"><div className="text-slate-900">{p.crop}</div><div className="text-xs text-emerald-700">{gradeMix(p, c.gradeA)} · {p.smallholders} {c.farmers}</div></td>
+                <td className="w-32 px-2 py-3"><div className="num mb-1 text-sm text-slate-900">{kg(p.loaded_kg)}</div><ProgressBar value={p.loaded_kg} max={p.capacity_kg} tone={p.status === "DISPATCHED" ? "amber" : "emerald"} /></td>
+                <td className="px-2 py-3">{p.dispatch ? <><div className="text-slate-900">{p.dispatch.buyer_name}</div><div className="text-xs text-slate-500">{p.dispatch.buyer_type} · {c.eta} {p.dispatch.eta_hours.toFixed(1)} h</div></> : <span className="text-slate-500">{c.forming}</span>}</td>
+                <td className="num px-2 py-3 text-sm text-slate-900">{p.dispatch ? <>{tk(p.dispatch.contract_price_tk_per_kg)}/kg<div className="text-xs font-normal text-slate-500">{tk(p.dispatch.contract_value_tk, 0)}</div></> : "-"}</td>
                 <td className="px-4 py-3">{p.dispatch ? <Badge tone="amber"><Lock className="size-3" aria-hidden /> {p.dispatch.escrow_id}</Badge> : <Badge tone="slate">{c.open}</Badge>}</td>
               </tr>
             ))}
@@ -184,29 +184,29 @@ export function BuyerBankPortal({ className }: { className?: string }) {
         </table>
       </Panel>
 
-      <Panel className="xl:col-span-2" icon={<Landmark className="size-4 text-violet-600" aria-hidden />} title={c.creditTitle}
+      <Panel className="xl:col-span-2" icon={<Landmark className="size-4 text-sky-600" aria-hidden />} title={c.creditTitle}
         actions={<Button onClick={() => void underwrite()} disabled={busy !== null}>{busy === "underwrite" ? <Spinner /> : <Banknote className="size-4" aria-hidden />} {c.underwrite}</Button>}
         bodyClassName="space-y-4">
         {!credit ? (
-          <p className="m-0 py-10 text-center text-[13px] text-slate-500">{c.empty}</p>
+          <p className="m-0 py-10 text-center text-xs text-slate-500">{c.empty}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-4">
               <ScoreDial score={credit.credit_score} className="w-full max-w-[220px]" />
               <div className="min-w-0 space-y-1">
-                <Badge tone={credit.loan_eligible ? "emerald" : "red"} className="text-[13px]">{credit.score_band}</Badge>
-                <div className="num text-[28px] leading-tight text-slate-900">{credit.loan_eligible ? tk(credit.loan_amount_tk, 0) : c.notEligible}</div>
-                <div className="text-[13px] text-slate-600">{credit.annual_rate_pct}% {c.perYear} · {credit.tenor_months} {c.months} · {state?.farmer_id}</div>
+                <Badge tone={credit.loan_eligible ? "emerald" : "red"} className="text-xs">{credit.score_band}</Badge>
+                <div className="num text-3xl leading-tight text-slate-900">{credit.loan_eligible ? tk(credit.loan_amount_tk, 0) : c.notEligible}</div>
+                <div className="text-xs text-slate-600">{credit.annual_rate_pct}% {c.perYear} · {credit.tenor_months} {c.months} · {state?.farmer_id}</div>
               </div>
             </div>
 
             {credit.loan_eligible && collateralValue !== null && (
-              <div className="rounded-lg bg-slate-50 p-3 text-[13px] ring-1 ring-inset ring-slate-200">
-                <div className="mb-1 text-[12px] font-medium text-slate-500">{c.ltvLabel}</div>
+              <div className="rounded-lg bg-slate-50 p-3 text-xs ring-1 ring-inset ring-slate-200">
+                <div className="mb-1 text-xs font-medium text-slate-500">{c.ltvLabel}</div>
                 <div className="num text-slate-900">
                   {Math.round(ltv * 100)}% × {tk(collateralValue, 0)} = {tk(ltv * collateralValue, 0)} → {tk(credit.loan_amount_tk, 0)}
                 </div>
-                <div className="mt-1 text-[12px] text-slate-500">
+                <div className="mt-1 text-xs text-slate-500">
                   {ltv * 100}% {c.band} {LTV_BANDS.find((b) => b.ltv === ltv)?.min}, {c.collateral} {credit.collateral}; {c.cappedAt} {tk(LOAN_CAP_TK, 0)} {c.rounded}
                 </div>
               </div>
@@ -215,9 +215,9 @@ export function BuyerBankPortal({ className }: { className?: string }) {
             <div className="space-y-2">
               {credit.score_components.map((c) => (
                 <div key={c.name}>
-                  <div className="flex justify-between text-[12.5px]"><span className="text-slate-700">{c.name}</span><span className="num text-slate-900">{c.points.toFixed(0)}/{c.max_points}</span></div>
-                  <ProgressBar value={c.points} max={c.max_points} tone="violet" className="h-1.5" />
-                  <div className="truncate text-[11.5px] text-slate-500">{c.evidence}</div>
+                  <div className="flex justify-between text-xs"><span className="text-slate-700">{c.name}</span><span className="num text-slate-900">{c.points.toFixed(0)}/{c.max_points}</span></div>
+                  <ProgressBar value={c.points} max={c.max_points} tone="sky" className="h-1.5" />
+                  <div className="truncate text-xs text-slate-500">{c.evidence}</div>
                 </div>
               ))}
             </div>
@@ -234,7 +234,7 @@ export function BuyerBankPortal({ className }: { className?: string }) {
 
             <div className="rounded-lg bg-white p-3 ring-1 ring-inset ring-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-slate-700">
+                <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-700">
                   <Fingerprint className="size-4 text-emerald-700" aria-hidden />
                   <span className="truncate">{c.cert} {cert ? `${cert.grade} · sha256 ${shortHash(cert.sha256_digest, 10)}` : c.notIssued}</span>
                 </div>
@@ -243,15 +243,15 @@ export function BuyerBankPortal({ className }: { className?: string }) {
                 </Button>
               </div>
               {verification && (
-                <div className={cn("mt-2 rounded-md px-2.5 py-1.5 text-[12.5px]",
+                <div className={cn("mt-2 rounded-md px-2.5 py-1.5 text-xs",
                   verification.signature_valid && verification.payload_hash_valid && !verification.tampered ? "bg-emerald-50 text-emerald-800" : "bg-rose-100/70 text-rose-700")}>
                   {verification.cert_id}: {verification.known ? c.issuedBy : c.unknownNode} · {c.payloadHash} {verification.payload_hash_valid ? c.valid : c.invalid} · {c.signature} {verification.signature_valid ? c.valid : c.invalid}{verification.tampered ? c.tampered : ""}
                 </div>
               )}
               {verification?.warnings.map((warning) => <WarningNote key={warning} text={warning} />)}
-              {!certId && <p className="m-0 mt-1 text-[12px] text-slate-500">{c.scanHint}</p>}
+              {!certId && <p className="m-0 mt-1 text-xs text-slate-500">{c.scanHint}</p>}
             </div>
-            <p className="m-0 text-[11.5px] text-slate-500">{credit.lender_model}</p>
+            <p className="m-0 text-xs text-slate-500">{credit.lender_model}</p>
           </>
         )}
       </Panel>
