@@ -3,10 +3,10 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { api, ApiError, type AuthUser, type Role } from "../api/client";
 import { AppDownload } from "../components/AppDownload";
-import { Badge, Button, Panel, Spinner } from "../components/ui";
+import { Button, Callout, Field, INPUT, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { homeOf, ROLE_LABEL, ROLE_TONE } from "../lib/roles";
+import { homeOf, ROLE_LABEL } from "../lib/roles";
 import { Link, navigate } from "../lib/router";
 import { loginAs, logout, pushAlert, useAppState } from "../state/store";
 
@@ -14,23 +14,7 @@ const ROLE_ORDER: Role[] = ["farmer", "coop", "storage", "buyer", "bank", "drive
 const ROLE_ICON: Record<Role, LucideIcon> = {
   farmer: Sprout, coop: Warehouse, storage: Snowflake, buyer: ShoppingCart, bank: Landmark, driver: Truck, judge: Gavel, admin: ShieldCheck,
 };
-const TONE_TEXT = { emerald: "text-emerald-700", sky: "text-sky-600", amber: "text-amber-600", slate: "text-slate-600", red: "text-rose-600" } as const;
-
-/** Faint routes behind the sign-in form: the farm-to-buyer roads every seat in the workspace works on. Static, decorative. */
-function RouteLines() {
-  return (
-    <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100vh,860px)] w-full" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none">
-      <path d="M-40 560 C 260 470, 470 640, 720 520 S 1160 300, 1480 400" stroke="#047857" strokeOpacity="0.16" strokeWidth="1.5" />
-      <path d="M-40 250 C 240 300, 430 150, 700 215 S 1100 430, 1480 300" stroke="#D97706" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="5 7" />
-      <path d="M-40 680 C 380 630, 900 720, 1480 590" stroke="#0284C7" strokeOpacity="0.13" strokeWidth="1.5" />
-      {[[720, 520, "#047857"], [1480, 400, "#047857"], [700, 215, "#D97706"], [160, 285, "#D97706"], [300, 655, "#0284C7"], [1180, 627, "#0284C7"]].map(([x, y, c]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="4" fill="#fff" stroke={c as string} strokeOpacity="0.45" strokeWidth="1.5" />
-      ))}
-    </svg>
-  );
-}
 const DEMO_PASSWORD = "krishi2026"; // backend/auth.py DEMO_PASSWORD
-const FIELD = "min-h-11 w-full rounded-lg bg-white px-3 text-base text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 
 const COPY = {
   en: {
@@ -107,7 +91,7 @@ const COPY = {
   },
 };
 
-/** A centred sign-in form (account ID and password), with the demo quick-login accounts below it. */
+/** A centred sign-in form (account ID and password), with the demo quick-login accounts below it, grouped by role. */
 export function LoginPage() {
   const c = useCopy(COPY);
   const lang = useAppState((s) => s.lang);
@@ -171,107 +155,105 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative isolate overflow-hidden">
-    <div className="hero-ground" aria-hidden />
-    <RouteLines />
     <main id="main" className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
       <section aria-labelledby="login-heading" className="flex min-h-[calc(100vh_-_var(--nav-h)_-_86px)] items-center justify-center py-10">
         <div className="w-full max-w-[400px] animate-rise">
-          <div className="surface rounded-2xl p-6 sm:p-7">
-            <h1 id="login-heading" className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.title}</h1>
-            <p className="m-0 mt-1 text-sm text-slate-600">{c.lede}</p>
+          <div className="surface p-6 sm:p-7">
+            <h1 id="login-heading" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.title}</h1>
+            <p className="m-0 mt-1 text-sm text-muted">{c.lede}</p>
 
             {user ? (
               <div className="mt-5 grid gap-2">
-                <p className="m-0 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-700/15">{c.signedIn(user.name)}</p>
-                <Button variant="primary" className="min-h-11" onClick={() => navigate(homeOf(user.role))}>{c.continue} <ArrowRight className="size-4" aria-hidden /></Button>
-                <Button variant="ghost" className="min-h-11" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
+                <Callout tone="emerald" icon={ShieldCheck}>{c.signedIn(user.name)}</Callout>
+                <Button variant="primary" onClick={() => navigate(homeOf(user.role))}>{c.continue} <ArrowRight className="size-4" aria-hidden /></Button>
+                <Button variant="ghost" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
               </div>
             ) : (
-              <form onSubmit={submit} className="mt-5 grid gap-4" noValidate={false}>
-                <label className="grid gap-1.5 text-xs font-medium text-slate-700">{c.accountId}
-                  <input required autoComplete="username" autoCapitalize="characters" spellCheck={false} value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)} placeholder={c.accountHint} className={cn(FIELD, "font-mono uppercase placeholder:normal-case")} />
-                </label>
-                <label className="grid gap-1.5 text-xs font-medium text-slate-700">{c.password}
+              <form onSubmit={submit} className="mt-5 grid gap-4">
+                <Field id="login-account" label={c.accountId}>
+                  <input id="login-account" required autoComplete="username" autoCapitalize="characters" spellCheck={false} value={accountId}
+                    onChange={(e) => setAccountId(e.target.value)} placeholder={c.accountHint} className={cn(INPUT, "font-mono uppercase placeholder:normal-case")} />
+                </Field>
+                <Field id="login-password" label={c.password}>
                   <span className="relative">
-                    <input required type={showPassword ? "text" : "password"} autoComplete="current-password" value={password}
-                      onChange={(e) => setPassword(e.target.value)} className={cn(FIELD, "pr-11")} />
+                    <input id="login-password" required type={showPassword ? "text" : "password"} autoComplete="current-password" value={password}
+                      onChange={(e) => setPassword(e.target.value)} className={cn(INPUT, "pr-12")} />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? c.hide : c.show}
-                      className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-slate-500 hover:text-slate-800">
+                      className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-muted hover:text-ink">
                       {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
                     </button>
                   </span>
-                </label>
-                {error && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-inset ring-rose-600/20">{error}</p>}
-                <Button variant="primary" type="submit" className="min-h-11 text-base" disabled={busy !== null}>
+                </Field>
+                {error && <Callout tone="red"><span role="alert">{error}</span></Callout>}
+                <Button variant="primary" type="submit" className="text-base" disabled={busy !== null}>
                   {busy === "form" ? <Spinner /> : <LogIn className="size-4" aria-hidden />} {c.submit}
                 </Button>
-                <p className="m-0 flex gap-2 text-xs text-slate-500">
-                  <KeyRound className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>{c.demo(DEMO_PASSWORD)}</span>
+                <p className="m-0 flex gap-2 text-xs text-muted">
+                  <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden /> <span>{c.demo(DEMO_PASSWORD)}</span>
                 </p>
-                <p className="m-0 flex flex-wrap items-center justify-center gap-x-1.5 border-t border-slate-200 pt-3 text-sm text-slate-600">
+                <p className="m-0 flex flex-wrap items-center justify-center gap-x-1.5 border-t border-line pt-3 text-sm text-muted">
                   {c.noAccount}
-                  <Link to="/signup" className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+                  <Link to="/signup" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand no-underline hover:text-emerald-800">
                     {c.create} <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </p>
               </form>
             )}
           </div>
-          <div className="mt-4 rounded-2xl bg-white/70 p-4 ring-1 ring-inset ring-slate-200">
-            <h2 className="m-0 text-base font-semibold text-slate-900">{c.appTitle}</h2>
-            <p className="m-0 mt-0.5 text-xs text-slate-600">{c.appLede}</p>
+          <div className="surface mt-4 p-4">
+            <h2 className="m-0 text-base font-semibold text-ink">{c.appTitle}</h2>
+            <p className="m-0 mt-0.5 text-xs text-muted">{c.appLede}</p>
             <AppDownload className="mt-3" quiet />
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="quick-heading" className="border-t border-slate-200 pt-8">
-        <h2 id="quick-heading" className="m-0 text-lg font-semibold text-slate-900">{c.quick}</h2>
-        <p className="m-0 mt-1 text-sm text-slate-600">{c.quickLede}</p>
+      <section aria-labelledby="quick-heading" className="border-t border-line pt-8">
+        <h2 id="quick-heading" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.quick}</h2>
+        <p className="m-0 mt-1 text-sm text-muted">{c.quickLede}</p>
 
         {down && (
-          <div role="alert" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/25">
-            <span>{c.down}</span>
-            <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{c.retry}</Button>
-          </div>
+          <Callout tone="amber" className="mt-5">
+            <span role="alert" className="flex flex-wrap items-center gap-3">
+              {c.down}
+              <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{c.retry}</Button>
+            </span>
+          </Callout>
         )}
-        {!accounts && !down && <p className="mt-5 flex items-center gap-2 text-sm text-slate-600" role="status"><Spinner /> {waking ? c.waking : c.loading}</p>}
+        {!accounts && !down && <p className="mt-5 flex items-center gap-2 text-sm text-muted" role="status"><Spinner /> {waking ? c.waking : c.loading}</p>}
 
         {accounts && (
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid gap-8 md:grid-cols-2">
             {ROLE_ORDER.filter((role) => accounts.some((a) => a.role === role)).map((role) => {
               const Icon = ROLE_ICON[role];
               return (
-                <Panel key={role} title={ROLE_LABEL[lang][role]} icon={<Icon className={cn("size-4", TONE_TEXT[ROLE_TONE[role]])} aria-hidden />}>
-                  <p className="m-0 mb-3 text-xs text-slate-600">{c.roleHint[role]}</p>
-                  <ul className="m-0 grid list-none gap-2 p-0">
+                <section key={role} aria-labelledby={`quick-${role}`} className="min-w-0">
+                  <h3 id={`quick-${role}`} className="m-0 flex items-center gap-2 text-lg font-semibold text-ink">
+                    <Icon className="size-5 shrink-0 text-brand" aria-hidden /> {ROLE_LABEL[lang][role]}
+                  </h3>
+                  <p className="m-0 mt-1 text-sm text-muted">{c.roleHint[role]}</p>
+                  <ul className="surface m-0 mt-3 list-none divide-y divide-line overflow-hidden p-0">
                     {accounts.filter((a) => a.role === role).map((account) => (
-                      <li key={account.user_id}>
-                        <button type="button" onClick={() => void enter(account.user_id, account.user_id)} disabled={busy !== null}
-                          className={cn("group flex min-h-14 w-full items-center gap-3 rounded-xl bg-white px-3 py-2 text-left ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50 hover:ring-slate-300 disabled:opacity-60",
-                            user?.user_id === account.user_id && "ring-emerald-700/40")}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-900">{account.name}</span>
-                            <span className="block truncate text-xs text-slate-600">
-                              <span className="font-mono">{account.user_id}</span>{account.district ? ` · ${account.district}` : ""}
-                            </span>
-                          </span>
-                          {busy === account.user_id ? <Spinner className="text-emerald-700" />
-                            : <Badge tone={ROLE_TONE[role]}>{c.login} <ArrowRight className="size-3 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden /></Badge>}
-                        </button>
+                      <li key={account.user_id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", user?.user_id === account.user_id && "bg-emerald-50")}>
+                        <div className="min-w-0 flex-1 basis-40">
+                          <div className="break-words text-base font-semibold text-ink">{account.name}</div>
+                          <div className="break-words text-sm text-muted">
+                            <span className="font-mono">{account.user_id}</span>{account.district ? ` · ${account.district}` : ""}
+                          </div>
+                        </div>
+                        <Button variant="ghost" aria-label={`${c.login}: ${account.name}`} onClick={() => void enter(account.user_id, account.user_id)} disabled={busy !== null}>
+                          {busy === account.user_id && <Spinner />} {c.login}
+                        </Button>
                       </li>
                     ))}
                   </ul>
-                </Panel>
+                </section>
               );
             })}
           </div>
         )}
       </section>
     </main>
-    </div>
   );
 }
 
