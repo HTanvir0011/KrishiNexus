@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import re
+import time
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
@@ -37,6 +38,9 @@ CANDIDATE_POOL = 20
 # Share of the final score given to the trained dialect retriever when it is installed; 0.5 was chosen on dev. On 13 Nov
 # 2026 the project owner switched it on despite its missed curated-eval target (docs/training-plan.md 7b); 0 turns it off.
 DIALECT_WEIGHT = 0.5
+# After the model server fails (asleep or slow), questions rank without it this long instead of each waiting out the
+# timeout; /edge/warm wakes the server meanwhile.
+DIALECT_RETRY_S = 60.0
 # Passages per local embedding call. Small batches keep onnxruntime's memory arena small: embedding the 64 documents
 # locally adds about 0.7 GB of RSS at 8, 1.8 GB at 32 (measured 3 Dec 2026). A model server's /embed takes up to 64 per
 # call, so a remote encoder embeds the library in one request instead of eight.
@@ -326,6 +330,7 @@ class HybridRetriever:
         self.chunks: list[ContextualChunk] = [c for doc in docs for c in self.chunker.chunk(doc)]
         self.reranker = BGEReranker()
         self.dialect = get_dialect_encoder() if DIALECT_WEIGHT > 0 else None
+        self._dialect_retry_at = 0.0
         self._build_indexes()
 
     def _build_indexes(self) -> None:
@@ -375,14 +380,15 @@ class HybridRetriever:
     def _dialect_probabilities(self, question: str | None) -> dict[str, float] | None:
         """The dialect model's probability per document, or None when there is none or it cannot answer now (a model
         server asleep or slow): the search then ranks as it would without the model."""
-        if not (question and self.dialect):
+        if not (question and self.dialect) or time.monotonic() < self._dialect_retry_at:
             return None
         try:
             if self.doc_passages is None:
                 self.doc_passages = self._embed_passages()
             return dict(zip(self.doc_ids, self.dialect.doc_probabilities(question, self.doc_passages)))
         except model_server.ModelServerError as exc:
-            logger.warning("Dialect retriever skipped for this question: %s", exc)
+            self._dialect_retry_at = time.monotonic() + DIALECT_RETRY_S
+            logger.warning("Dialect retriever skipped for %.0f s: %s", DIALECT_RETRY_S, exc)
             return None
 
     def search(self, query: str, top_k: int = 5, crop: str | None = None, district: str | None = None,
