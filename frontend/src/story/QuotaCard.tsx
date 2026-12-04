@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { mcpCall } from "../api/client";
-import { SourceChip } from "../components/ui";
+import { Callout, INPUT, SourceChip } from "../components/ui";
 import { cn, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { RANGPUR_QUOTA_SNAPSHOT, SNAPSHOT_DATE } from "./data";
@@ -99,8 +99,8 @@ export function QuotaCard({ className }: { className?: string }) {
     ? [
         { label: c.traders, pct: q.quota_capture.traders_pct, t: q.facilities.reduce((s, f) => s + f.trader_quota_mt, 0), color: "bg-slate-400" },
         { label: c.owners, pct: q.quota_capture.plant_owners_pct, t: q.facilities.reduce((s, f) => s + f.owner_quota_mt, 0), color: "bg-sky-600" },
-        { label: c.booked, pct: (booked / Math.max(1, capacity)) * 100, t: booked, color: "bg-amber-300" },
-        { label: c.open, pct: (q.total_open_smallholder_quota_mt / Math.max(1, capacity)) * 100, t: q.total_open_smallholder_quota_mt, color: "bg-amber-600" },
+        { label: c.booked, pct: (booked / Math.max(1, capacity)) * 100, t: booked, color: "bg-emerald-300" },
+        { label: c.open, pct: (q.total_open_smallholder_quota_mt / Math.max(1, capacity)) * 100, t: q.total_open_smallholder_quota_mt, color: "bg-emerald-600" },
       ]
     : [];
   const names = new Map(q?.facilities.map((f) => [f.facility_id, f.name]) ?? []);
@@ -109,15 +109,15 @@ export function QuotaCard({ className }: { className?: string }) {
   return (
     <article className={cn("surface flex min-w-0 flex-col p-5", className)}>
       <header>
-        <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+        <h3 className="m-0 text-lg font-semibold tracking-tight text-ink">{c.title}</h3>
         <p className="m-0 text-xs text-slate-500">{c.sub}</p>
       </header>
       <div className="mt-4 flex flex-wrap gap-2">
         <Select label={c.district} value={district} onChange={setDistrict} options={DISTRICTS.map((d) => ({ value: d, label: d }))} />
-        <label className="flex flex-col gap-0.5 text-xs text-slate-500">
+        <label className="flex flex-col gap-0.5 text-xs text-slate-600">
           {c.tons}
           <input type="number" min={1} max={2000} step={10} value={draft} onChange={(e) => setDraft(e.target.value)}
-            className="num min-h-9 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-900 shadow-sm max-sm:min-h-11" />
+            className={cn(INPUT, "num w-28 px-2.5 text-sm font-medium sm:min-h-10")} />
         </label>
       </div>
 
@@ -146,11 +146,12 @@ export function QuotaCard({ className }: { className?: string }) {
             ))}
           </ul>
 
-          <div className={cn("mt-4 rounded-lg px-3 py-2.5 text-xs ring-1 ring-inset",
-            fits ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-rose-100/60 text-rose-700 ring-rose-600/15")}>
-            {fits
-              ? c.fits(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), q.facilities_found)
-              : c.short(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), tonnes(q.unallocated_tons))}
+          <Callout tone={fits ? "emerald" : "red"} className="mt-4 text-xs">
+            <span className={fits ? "text-emerald-800" : "text-rose-800"}>
+              {fits
+                ? c.fits(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), q.facilities_found)
+                : c.short(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), tonnes(q.unallocated_tons))}
+            </span>
             {q.recommended_allocation.length > 0 && (
               <ul className="m-0 mt-2 list-none space-y-0.5 p-0 text-xs text-slate-700">
                 {q.recommended_allocation.slice(0, 3).map((leg) => (
@@ -161,7 +162,7 @@ export function QuotaCard({ className }: { className?: string }) {
                 ))}
               </ul>
             )}
-          </div>
+          </Callout>
           {q.district_gap && (
             <p className="m-0 mt-3 text-xs text-slate-500">{c.coverage(q.district, `${q.district_gap.storage_coverage_pct.toFixed(0)}%`)}</p>
           )}

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, ApiError, type AnswerMeta } from "../api/client";
 import { AnswerProvenance, ElapsedSeconds } from "../components/AnswerCard";
-import { Badge, Button, Segmented, SourceChip, Spinner } from "../components/ui";
+import { Badge, Button, Callout, Segmented, SourceChip, Spinner } from "../components/ui";
 import { cn, pct, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { Link } from "../lib/router";
@@ -89,9 +89,10 @@ const COPY = {
 
 const ALERT_TONE: Record<string, "emerald" | "amber" | "red"> = { GREEN: "emerald", YELLOW: "amber", ORANGE: "amber", RED: "red" };
 
-export function LiveDecisionCard({ onRahim }: {
+export function LiveDecisionCard({ onRahim, className }: {
   /** Called with Rahim's facts after each of his runs (live or the cached snapshot). */
   onRahim?: (facts: RahimFacts) => void;
+  className?: string;
 } = {}) {
   const c = useCopy(COPY);
   const lang = useAppState((s) => s.lang);
@@ -141,9 +142,9 @@ export function LiveDecisionCard({ onRahim }: {
   // The furthest node the live trace has reached: waiting shows which agent is working, not just a spinner.
   const reached = PIPELINE.reduce<number>((at, node, i) => (seen.has(node.id) ? i : at), -1);
   return (
-    <section className="surface overflow-hidden shadow-lift" aria-label={c.title}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <h2 className="m-0 text-base font-semibold text-slate-900">{c.title}</h2>
+    <section className={cn("surface overflow-hidden", className)} aria-label={c.title}>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <h2 className="m-0 text-base font-semibold text-ink">{c.title}</h2>
         <Segmented label="Persona" value={persona} onChange={setPersona}
           options={[{ value: "rahim", label: c.persona.rahim }, { value: "abdul", label: c.persona.abdul }]} />
       </header>
@@ -161,7 +162,7 @@ export function LiveDecisionCard({ onRahim }: {
           <Badge tone="sky" className="ml-auto">{preset.dialect}</Badge>
         </div>
 
-        <blockquote className="m-0 rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200">
+        <blockquote className="m-0 rounded-xl bg-slate-50 px-4 py-3">
           <p lang="bn" className="voice m-0 text-3xl leading-snug text-slate-900">{preset.question}</p>
           <p className="m-0 mt-1 text-sm text-slate-600">“{preset.english}”</p>
         </blockquote>
@@ -192,13 +193,9 @@ export function LiveDecisionCard({ onRahim }: {
         {run?.rahim && !running && (
           <div className="grid animate-rise grid-cols-1 gap-4">
             {run.rahim.blocked && (
-              <div className="flex animate-stamp gap-3 rounded-xl bg-rose-100/70 p-3 ring-1 ring-inset ring-rose-600/15">
-                <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" aria-hidden />
-                <div>
-                  <div className="text-sm font-semibold text-rose-700">{c.blocked}</div>
-                  <div className="text-xs text-rose-700/90">{c.blockedWhy(tk(run.rahim.offer), tk(run.rahim.floor, 0))}</div>
-                </div>
-              </div>
+              <Callout tone="red" icon={ShieldAlert} title={c.blocked} className="animate-stamp">
+                <div className="text-xs text-rose-800">{c.blockedWhy(tk(run.rahim.offer), tk(run.rahim.floor, 0))}</div>
+              </Callout>
             )}
             <Payouts facts={run.rahim} copy={c} />
             {run.rahim.credit?.eligible && (
@@ -230,9 +227,9 @@ export function LiveDecisionCard({ onRahim }: {
       </div>
 
       {run && !running && (
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-slate-50 px-5 py-3">
           <SourceChip status={run.status === "live" ? "live" : "cached"} tool={run.status === "live" ? "POST /edge/voice-interact" : `run of ${SNAPSHOT_DATE}`} ms={run.ms} />
-          <Link to="/os" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+          <Link to="/os" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand no-underline hover:text-emerald-800 sm:min-h-0">
             {c.trace} <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </footer>
@@ -292,19 +289,19 @@ function Answer({ text, listen, label, answer, lang }: {
   lang: "bn" | "en";
 }) {
   return (
-    <div className="rounded-xl bg-emerald-50/70 p-3 ring-1 ring-inset ring-emerald-700/10">
-      <p lang="bn" className="voice m-0 line-clamp-3 text-base leading-relaxed text-slate-900">{text}</p>
-      <button type="button" onClick={() => listen(text)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-900">
+    <div className="rounded-xl bg-emerald-50 p-3">
+      <p lang="bn" className="voice m-0 line-clamp-3 text-base leading-relaxed text-ink">{text}</p>
+      <button type="button" onClick={() => listen(text)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-900 sm:min-h-9">
         <Volume2 className="size-4" aria-hidden /> {label}
       </button>
-      <AnswerProvenance answer={answer} lang={lang} className="mt-2.5 border-t border-emerald-700/10 pt-2.5" />
+      <AnswerProvenance answer={answer} lang={lang} className="mt-1.5 border-t border-emerald-200 pt-2.5" />
     </div>
   );
 }
 
 function Fact({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+    <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
       <dt className="flex items-center gap-1 truncate text-xs text-slate-500">{icon}{label}</dt>
       <dd className="num m-0 text-lg text-slate-900">{value}</dd>
       {hint && <div className="truncate text-xs text-slate-500">{hint}</div>}

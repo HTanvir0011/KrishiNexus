@@ -43,8 +43,8 @@ export function PipelineSection() {
 
   return (
     <section aria-labelledby="pipeline-title">
-      <h2 id="pipeline-title" className="m-0 text-3xl font-semibold tracking-tight text-slate-900">{c.title}</h2>
-      <p className="m-0 mt-2 max-w-[44rem] text-base text-slate-600">{c.lede.split("`").map((part, i) => (i % 2 ? <code key={i} className="font-mono text-xs text-slate-800">{part}</code> : part))}</p>
+      <h3 id="pipeline-title" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.title}</h3>
+      <p className="m-0 mt-2 max-w-[44rem] text-base text-muted max-sm:line-clamp-3">{c.lede.split("`").map((part, i) => (i % 2 ? <code key={i} className="font-mono text-xs text-slate-800">{part}</code> : part))}</p>
 
       <div className="scroll-thin mt-6 overflow-x-auto pb-2">
         <ol className="m-0 flex min-w-max list-none items-center gap-1 p-0" aria-label={c.nodesAria}>
@@ -52,9 +52,9 @@ export function PipelineSection() {
             <Fragment key={n.id}>
               <li>
                 <button type="button" onClick={() => setSelected(n.id)} aria-pressed={selected === n.id}
-                  className={cn("flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium ring-1 ring-inset transition-colors",
-                    selected === n.id ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-slate-800 ring-slate-200 hover:bg-slate-50")}>
-                  <span className={cn("num grid size-5 place-items-center rounded-full text-xs",
+                  className={cn("flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors",
+                    selected === n.id ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50")}>
+                  <span className={cn("num grid size-5 place-items-center rounded-md text-xs",
                     selected === n.id ? "bg-white text-emerald-800" : timings[n.id] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>{i + 1}</span>
                   {lang === "bn" ? n.short_bn : n.short}
                 </button>
@@ -67,7 +67,7 @@ export function PipelineSection() {
 
       <div className="surface mt-3 grid gap-6 p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h3 className="m-0 text-lg font-semibold text-slate-900">{lang === "bn" ? node.title_bn : node.title}</h3>
+          <h4 className="m-0 text-lg font-semibold text-ink">{lang === "bn" ? node.title_bn : node.title}</h4>
           <p className="m-0 mt-1 text-sm text-slate-700">{lang === "bn" ? node.does_bn : node.does}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Fields label={c.reads} items={node.reads} />
@@ -77,13 +77,13 @@ export function PipelineSection() {
             <div className="mb-1.5 text-xs font-medium text-slate-500">{c.tools}</div>
             {node.tools.length ? (
               <div className="flex flex-wrap gap-1.5">
-                {node.tools.map((tool) => <code key={tool} className="rounded-md bg-sky-50 px-2 py-0.5 font-mono text-xs text-sky-800 ring-1 ring-inset ring-sky-600/15">{tool}</code>)}
+                {node.tools.map((tool) => <code key={tool} className="rounded-md bg-sky-50 px-2 py-0.5 font-mono text-xs text-sky-800">{tool}</code>)}
               </div>
             ) : <p className="m-0 text-xs text-slate-500">{c.noTools}</p>}
           </div>
           {node.id === "supervisor_review" && <p className="m-0 mt-4 text-xs text-slate-600">{c.replan}</p>}
         </div>
-        <div className="min-w-0 space-y-4 lg:border-l lg:border-slate-200 lg:pl-6">
+        <div className="min-w-0 space-y-4 lg:border-l lg:border-line lg:pl-6">
           <div>
             <div className="mb-1.5 text-xs font-medium text-slate-500">{c.timing}</div>
             {t ? (
@@ -94,7 +94,7 @@ export function PipelineSection() {
               </dl>
             ) : <p className="m-0 text-xs text-slate-500">{c.notYet}</p>}
           </div>
-          <div>
+          <div className="max-sm:hidden">
             <div className="mb-1.5 text-xs font-medium text-slate-500">{c.files}</div>
             <ul className="m-0 list-none space-y-1 p-0">
               {node.files.map((file) => (
@@ -116,8 +116,8 @@ function Fields({ label, items, accent = false }: { label: string; items: string
       <div className="mb-1.5 text-xs font-medium text-slate-500">{label}</div>
       <div className="flex flex-wrap gap-1.5">
         {items.map((item) => (
-          <code key={item} className={cn("rounded-md px-2 py-0.5 font-mono text-xs ring-1 ring-inset",
-            accent ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-slate-50 text-slate-700 ring-slate-200")}>{item}</code>
+          <code key={item} className={cn("rounded-md px-2 py-0.5 font-mono text-xs",
+            accent ? "bg-emerald-50 text-emerald-800" : "bg-slate-50 text-slate-700")}>{item}</code>
         ))}
       </div>
     </div>
@@ -126,7 +126,7 @@ function Fields({ label, items, accent = false }: { label: string; items: string
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+    <div className="rounded-xl bg-slate-50 px-3 py-2">
       <dt className="text-xs text-slate-500">{label}</dt>
       <dd className="num m-0 text-lg text-slate-900">{value}</dd>
     </div>

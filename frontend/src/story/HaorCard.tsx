@@ -125,13 +125,13 @@ export function HaorCard({ className }: { className?: string }) {
   const flow = mode === "today" ? riverLine(river, lang) : null;
 
   return (
-    <article className={cn("surface grid min-w-0 gap-5 p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]", className)}>
+    <article className={cn("surface grid min-w-0 gap-5 p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]", className)}>
       <SarMap flood={flood} water={c.water} hills={c.hills} sar={shown?.sar_water_backscatter_db ?? (cached ? ABDUL_SNAPSHOT.sarDb : null)} />
 
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+            <h3 className="m-0 text-lg font-semibold tracking-tight text-ink">{c.title}</h3>
             <p className="m-0 text-xs text-slate-500">{c.sub}</p>
           </div>
           <Segmented label="Scenario" value={mode} onChange={(v) => void choose(v)}
@@ -147,7 +147,7 @@ export function HaorCard({ className }: { className?: string }) {
         </div>
 
         {shown && (
-          <dl className="m-0 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="m-0 mt-4 grid grid-cols-2 gap-2">
             <Fact label={c.harvest} value={`${Math.round(shown.recommended_harvest_within_hours)} h`} alert={shown.recommended_harvest_within_hours <= 24} />
             <Fact label={c.atRisk} value={`${Math.round(shown.boro_at_risk_tons).toLocaleString("en-IN")} t`} alert={level === "RED"} />
             <Fact label={c.rain} value={`${Math.round(shown.upstream_rainfall_72h_mm)} mm`} />
@@ -157,7 +157,7 @@ export function HaorCard({ className }: { className?: string }) {
         {shown && <p lang="bn" className="voice m-0 mt-4 text-base leading-relaxed text-slate-900">{shown.voice_alert_bn}</p>}
         {!shown && cached && <p lang="bn" className="voice m-0 mt-4 text-base leading-relaxed text-slate-900">{ABDUL_SNAPSHOT.advice}</p>}
         {flow && (
-          <div className="mt-4 rounded-lg bg-sky-50 px-3 py-2.5 ring-1 ring-inset ring-sky-600/15">
+          <div className="mt-4 rounded-xl bg-sky-50 px-3 py-2.5">
             <div className="text-xs font-medium text-sky-800">{c.river}</div>
             <p lang={lang} className="m-0 mt-0.5 text-xs leading-relaxed text-slate-800">{flow}</p>
             {(river?.data_source || river?.note) && (
@@ -193,7 +193,7 @@ export function HaorCard({ className }: { className?: string }) {
 
 function Fact({ label, value, alert = false }: { label: string; value: string; alert?: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+    <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
       <dt className="truncate text-xs text-slate-500">{label}</dt>
       <dd className={cn("num m-0 text-lg", alert ? "text-rose-600" : "text-slate-900")}>{value}</dd>
     </div>
@@ -209,7 +209,7 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
     { cx: 214, cy: 226, d: "M184 214c14-14 44-14 58 0s8 30-12 34-42 0-48-12 0-14 2-22z" },
   ];
   return (
-    <figure className="well relative m-0 min-h-[300px] overflow-hidden">
+    <figure className="well relative m-0 min-h-[220px] overflow-hidden sm:min-h-[260px]">
       <svg viewBox="0 0 420 320" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" role="img"
         aria-label={`Simulated Sentinel-1 radar scene of Tahirpur; open water ${flood ? "spreading across the haor" : "inside the haor basins"}`}>
         <defs>
@@ -236,7 +236,7 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
           <path key={b.d} d={b.d} fill="#03050a" filter="url(#shore)" style={{ transform: `scale(${grow})`, transformOrigin: `${b.cx}px ${b.cy}px`, transition: "transform 0.9s cubic-bezier(0.2,0.8,0.2,1)" }} />
         ))}
         {flood > 0 && (
-          <g stroke="#f43f5e" strokeWidth="2" fill="none" className="">
+          <g style={{ stroke: "var(--color-rose-500)" }} strokeWidth="2" fill="none">
             <path d="M120 30 L 132 70" /><path d="M126 62 L 132 70 L 136 61" />
             <path d="M300 30 L 292 70" /><path d="M287 62 L 292 70 L 297 62" />
           </g>
@@ -246,7 +246,7 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
       <figcaption className="pointer-events-none absolute inset-0 p-3 font-mono text-xs text-slate-300">
         <div className="flex items-start justify-between gap-2">
           <span>S1 IW · VV · {sar !== null ? `${sar.toFixed(1)} dB` : "…"}</span>
-          <span className="text-slate-500">{hills}</span>
+          <span className="text-slate-300">{hills}</span>
         </div>
         <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-amber-300">Abdul's fields</span>
         <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-slate-200">Tanguar haor</span>

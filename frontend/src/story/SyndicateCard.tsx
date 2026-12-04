@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { mcpCall, type Crop } from "../api/client";
-import { Badge, SourceChip } from "../components/ui";
+import { Badge, INPUT, SourceChip } from "../components/ui";
 import { cn, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { LADDER_SNAPSHOT, ladderFrom, SNAPSHOT_DATE, type DetectOutput, type Ladder } from "./data";
@@ -74,7 +74,7 @@ export function SyndicateCard({ className }: { className?: string }) {
     <article className={cn("surface flex min-w-0 flex-col p-5", className)}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+          <h3 className="m-0 text-lg font-semibold tracking-tight text-ink">{c.title}</h3>
           <p className="m-0 text-xs text-slate-500">{c.sub}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -103,10 +103,10 @@ export function SyndicateCard({ className }: { className?: string }) {
             aria-label={`Price ladder: farm gate ${tk(l.grower)}, retail ${tk(l.retail)}; ${l.tiers.map((t) => `${t.tier} adds ${tk(t.margin)}`).join(", ")}`}>
             {bars.map((bar) => (
               <div key={bar.key} className="flex min-w-0 flex-col">
-                <div className="relative h-44 border-b border-slate-300">
+                <div className="relative h-36 border-b border-slate-300 sm:h-44">
                   <div className={cn("absolute inset-x-0 rounded-t-[4px]",
                     bar.kind === "farmer" && "bg-emerald-600",
-                    bar.kind === "tier" && "bg-rose-400",
+                    bar.kind === "tier" && "bg-[#9A8F72]",
                     bar.kind === "aratdar" && "bg-rose-600",
                     bar.kind === "retail" && "bg-slate-300")}
                     style={{ bottom: `${(bar.from / max) * 100}%`, height: `${Math.max(1.5, ((bar.to - bar.from) / max) * 100)}%` }}>
@@ -114,22 +114,22 @@ export function SyndicateCard({ className }: { className?: string }) {
                       <div className="absolute inset-x-0 bottom-0 bg-emerald-600" style={{ height: `${(l.grower / l.retail) * 100}%` }} />
                     )}
                   </div>
-                  <div className={cn("num absolute inset-x-0 text-center text-xs sm:text-xs",
-                    bar.kind === "farmer" ? "text-emerald-700" : bar.kind === "retail" ? "text-slate-900" : "text-rose-600")}
+                  <div className={cn("num absolute inset-x-0 text-center text-xs",
+                    bar.kind === "farmer" ? "text-emerald-700" : bar.kind === "retail" ? "text-ink" : "text-rose-600")}
                     style={{ bottom: `calc(${(bar.to / max) * 100}% + 4px)` }}>
                     {bar.label}
                   </div>
                 </div>
-                <div className={cn("mt-1.5 text-center text-xs leading-tight sm:text-xs", bar.kind === "aratdar" ? "font-semibold text-rose-700" : "text-slate-600")}>{bar.key}</div>
+                <div className={cn("mt-1.5 text-center text-xs leading-tight", bar.kind === "aratdar" ? "font-semibold text-rose-700" : "text-slate-600")}>{bar.key}</div>
               </div>
             ))}
           </div>
 
           <div className="mt-5 grid gap-2 text-xs text-slate-700 sm:grid-cols-2">
-            <p className="m-0 rounded-lg bg-rose-100/60 px-3 py-2 ring-1 ring-inset ring-rose-600/10">
+            <p className="m-0 rounded-xl bg-rose-50 px-3 py-2">
               {c.aratdar(`${l.aratdarSharePct.toFixed(2)}%`, tk(l.aratdarTake), tk(l.gradingSpend, 0))}
             </p>
-            <p className="m-0 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+            <p className="m-0 rounded-xl bg-slate-50 px-3 py-2">
               {c.fair(`${l.fairMarkupPct.toFixed(0)}%`, tk(l.excessTkPerKg))}
             </p>
           </div>
@@ -150,10 +150,9 @@ export function Select({ label, value, onChange, options }: {
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-0.5 text-xs text-slate-500">
+    <label className="flex flex-col gap-0.5 text-xs text-slate-600">
       {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 shadow-sm max-sm:min-h-11">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={cn(INPUT, "w-auto px-2.5 text-sm sm:min-h-10")}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
