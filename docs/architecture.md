@@ -484,16 +484,15 @@ versions `v1.0` → `v1.2-dspy-optimized`; agents read decision parameters from 
 - **Navbar** (`components/Navbar.tsx`) is rendered once in `App.tsx`. Its toggles write the store:
   - `lang` (`en` | `bn`; components read their copy through `useCopy` from `lib/i18n.ts`);
   - `offlineMode` (sent as `offline_mode` with every voice request).
-- **Colour:** Tailwind's default palette, used with its real meaning; there are no remapped scales.
-  - emerald-700 is the brand, growth and the recommended option;
-  - amber-600 is action and the farmer quota;
-  - rose-600 is danger, the circuit breaker and the syndicate;
-  - sky-600 is cold chain and telemetry (sky-400 inside wells);
-  - slate is text and hairlines.
-  - Surfaces: `--color-canvas` #F6F8F5, `.surface` white cards (`--shadow-card`), `.well` obsidian #090D16.
+- **Colour:** the ramps in the `@theme` block of `index.css` are remapped on purpose to the Krishi Wallet palette of `docs/design/mobile.md`.
+  - emerald is the brand green #006A4E (700), slate a warm neutral, amber the mustard, rose the danger red, sky a blue-grey for info, violet the same as sky until it is removed;
+  - new code uses the semantic aliases: `brand`, `accent`, `ink`, `muted`, `line`, `canvas`, `danger`;
+  - mustard (`accent`, amber-400) is a fill for primary actions only, never text; amber text uses 700;
+  - the `/guide` and `/team` prerender (`scripts/prerender.mjs`) copies the `--color-*` tokens from `index.css`.
+  - Surfaces: `--color-canvas` #F7F5EE, `.surface` white cards (`--shadow-card`, no border), `.well` obsidian #090D16.
   - `.well` is used only for the agent trace, the CAD twin and the SAR map.
   - Quota shares: traders slate, plant owners sky, farmers amber, everywhere.
-- **Type:** Anek Bangla Variable, self-hosted, base 15px.
+- **Type:** Anek Bangla Variable, self-hosted, base 16px; sizes come from the `text-xs`..`text-4xl` scale, Bangla scaled 6.25% by `--script-scale`.
   - `tabular-nums` is set on `body`; `.num` adds weight to figures.
   - Tiro Bangla (`.voice`) is only for words a farmer says or hears.
   - The monospace face is for IDs, code and logs.

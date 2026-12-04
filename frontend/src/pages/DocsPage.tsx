@@ -32,12 +32,13 @@ export function DocsPage() {
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
+    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 64;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]) setActive(visible[0].target.id);
       },
-      { rootMargin: "-80px 0px -60% 0px" },
+      { rootMargin: `-${navH + 16}px 0px -60% 0px` },
     );
     Object.values(refs.current).forEach((el) => el && observer.observe(el));
     // /docs#id deep link: this page is a lazy chunk, so the browser's own fragment scroll ran before the section existed.
@@ -60,7 +61,7 @@ export function DocsPage() {
         <ModelStatusStrip className="mt-5" />
       </header>
 
-      <aside className="min-w-0 lg:sticky lg:top-[88px] lg:col-start-1 lg:row-[1/span_2] lg:self-start">
+      <aside className="min-w-0 lg:sticky lg:top-[calc(var(--nav-h)+24px)] lg:col-start-1 lg:row-[1/span_2] lg:self-start">
         <nav aria-label="Whitepaper sections">
           <div className="mb-3 hidden items-center gap-2 text-[13px] font-semibold text-slate-900 lg:flex">
             <BookOpen className="size-4 text-emerald-700" /> Whitepaper
@@ -95,7 +96,7 @@ export function DocsPage() {
 
       <div className="min-w-0 max-w-[980px] space-y-16 lg:col-start-2 lg:row-start-2">
         {SECTIONS.map((s) => (
-          <section key={s.id} id={s.id} ref={(el) => { refs.current[s.id] = el; }} className="scroll-mt-[88px]">
+          <section key={s.id} id={s.id} ref={(el) => { refs.current[s.id] = el; }} className="scroll-mt-[calc(var(--nav-h)+24px)]">
             <div className="mb-5 flex items-start gap-3">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-700/15 ring-inset">{s.icon}</span>
               <h2 className="text-[22px] font-semibold leading-snug tracking-[-0.01em] text-slate-900">{s.title}</h2>
