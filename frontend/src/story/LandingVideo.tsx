@@ -38,7 +38,7 @@ export function LandingVideo({ name, label, title, children, className }: {
         <source src={src} type="video/mp4" />
         <track kind="captions" src={`/video/${name}.en.vtt`} srcLang="en" label="English" default />
       </video>
-      {children && <figcaption className="mt-2 text-[13px] text-slate-600">{children}</figcaption>}
+      {children && <figcaption className="mt-2 text-xs text-slate-600">{children}</figcaption>}
     </figure>
   );
 }

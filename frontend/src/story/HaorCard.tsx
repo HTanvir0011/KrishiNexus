@@ -131,19 +131,19 @@ export function HaorCard({ className }: { className?: string }) {
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="m-0 text-[17px] font-semibold tracking-[-0.01em] text-slate-900">{c.title}</h3>
-            <p className="m-0 text-[13px] text-slate-500">{c.sub}</p>
+            <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+            <p className="m-0 text-xs text-slate-500">{c.sub}</p>
           </div>
           <Segmented label="Scenario" value={mode} onChange={(v) => void choose(v)}
             options={[{ value: "today", label: c.today }, { value: "surge", label: <>{busy && mode === "today" ? <Spinner /> : null}{c.surge}</> }]} />
         </header>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Badge tone={ALERT_TONE[level] ?? "amber"} className="text-[13px]">Alert {level.toLowerCase()}</Badge>
-          <span className={cn("num text-[44px] leading-none", level === "RED" ? "text-rose-600" : "text-slate-900")}>
+          <Badge tone={ALERT_TONE[level] ?? "amber"} className="text-xs">Alert {level.toLowerCase()}</Badge>
+          <span className={cn("num text-4xl leading-none", level === "RED" ? "text-rose-600" : "text-slate-900")}>
             {breach !== null && breach !== undefined ? `${breach.toFixed(1)}%` : "…"}
           </span>
-          <span className="text-[13px] text-slate-600">{c.breach}</span>
+          <span className="text-xs text-slate-600">{c.breach}</span>
         </div>
 
         {shown && (
@@ -154,15 +154,15 @@ export function HaorCard({ className }: { className?: string }) {
             <Fact label={c.backscatter} value={`${shown.sar_water_backscatter_db.toFixed(1)} dB`} />
           </dl>
         )}
-        {shown && <p lang="bn" className="voice m-0 mt-4 text-[16px] leading-relaxed text-slate-900">{shown.voice_alert_bn}</p>}
-        {!shown && cached && <p lang="bn" className="voice m-0 mt-4 text-[16px] leading-relaxed text-slate-900">{ABDUL_SNAPSHOT.advice}</p>}
+        {shown && <p lang="bn" className="voice m-0 mt-4 text-base leading-relaxed text-slate-900">{shown.voice_alert_bn}</p>}
+        {!shown && cached && <p lang="bn" className="voice m-0 mt-4 text-base leading-relaxed text-slate-900">{ABDUL_SNAPSHOT.advice}</p>}
         {flow && (
           <div className="mt-4 rounded-lg bg-sky-50 px-3 py-2.5 ring-1 ring-inset ring-sky-600/15">
-            <div className="text-[12px] font-medium text-sky-800">{c.river}</div>
-            <p lang={lang} className="m-0 mt-0.5 text-[13.5px] leading-relaxed text-slate-800">{flow}</p>
+            <div className="text-xs font-medium text-sky-800">{c.river}</div>
+            <p lang={lang} className="m-0 mt-0.5 text-xs leading-relaxed text-slate-800">{flow}</p>
             {(river?.data_source || river?.note) && (
-              <p className="m-0 mt-1 text-[12px] leading-relaxed text-slate-500">
-                {river.data_source && <span className="font-mono text-[11px] text-slate-600">{river.data_source}</span>}
+              <p className="m-0 mt-1 text-xs leading-relaxed text-slate-500">
+                {river.data_source && <span className="font-mono text-xs text-slate-600">{river.data_source}</span>}
                 {river.data_source && river.note ? " · " : null}{river.note}
               </p>
             )}
@@ -170,10 +170,10 @@ export function HaorCard({ className }: { className?: string }) {
         )}
 
         <div className="mt-5">
-          <div className="mb-2 text-[12.5px] font-medium text-slate-600">{c.history}</div>
+          <div className="mb-2 text-xs font-medium text-slate-600">{c.history}</div>
           <ul className="m-0 list-none space-y-1.5 p-0">
             {HISTORY.map((h) => (
-              <li key={h.district} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-2 text-[12.5px]">
+              <li key={h.district} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-2 text-xs">
                 <span className="text-slate-700">{h.district}</span>
                 <span className="h-2 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-rose-500" style={{ width: `${h.loss}%` }} /></span>
                 <span className="num text-right text-slate-900">{h.loss}%</span>
@@ -182,7 +182,7 @@ export function HaorCard({ className }: { className?: string }) {
           </ul>
         </div>
 
-        <p className="m-0 mt-4 text-[12px] leading-relaxed text-slate-500">{c.note}</p>
+        <p className="m-0 mt-4 text-xs leading-relaxed text-slate-500">{c.note}</p>
         <footer className="mt-auto pt-3">
           <SourceChip status={status} tool={cached ? `voice preset · run of ${SNAPSHOT_DATE}` : "calculate_haor_flash_flood_risk"} ms={ms} />
         </footer>
@@ -194,8 +194,8 @@ export function HaorCard({ className }: { className?: string }) {
 function Fact({ label, value, alert = false }: { label: string; value: string; alert?: boolean }) {
   return (
     <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
-      <dt className="truncate text-[12px] text-slate-500">{label}</dt>
-      <dd className={cn("num m-0 text-[18px]", alert ? "text-rose-600" : "text-slate-900")}>{value}</dd>
+      <dt className="truncate text-xs text-slate-500">{label}</dt>
+      <dd className={cn("num m-0 text-lg", alert ? "text-rose-600" : "text-slate-900")}>{value}</dd>
     </div>
   );
 }
@@ -236,21 +236,21 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
           <path key={b.d} d={b.d} fill="#03050a" filter="url(#shore)" style={{ transform: `scale(${grow})`, transformOrigin: `${b.cx}px ${b.cy}px`, transition: "transform 0.9s cubic-bezier(0.2,0.8,0.2,1)" }} />
         ))}
         {flood > 0 && (
-          <g stroke="#f43f5e" strokeWidth="2" fill="none" className="animate-pulse-soft">
+          <g stroke="#f43f5e" strokeWidth="2" fill="none" className="">
             <path d="M120 30 L 132 70" /><path d="M126 62 L 132 70 L 136 61" />
             <path d="M300 30 L 292 70" /><path d="M287 62 L 292 70 L 297 62" />
           </g>
         )}
         <circle cx="176" cy="156" r="5" fill="#f59e0b" stroke="#090d16" strokeWidth="2" />
       </svg>
-      <figcaption className="pointer-events-none absolute inset-0 p-3 font-mono text-[11px] text-slate-300">
+      <figcaption className="pointer-events-none absolute inset-0 p-3 font-mono text-xs text-slate-300">
         <div className="flex items-start justify-between gap-2">
           <span>S1 IW · VV · {sar !== null ? `${sar.toFixed(1)} dB` : "…"}</span>
-          <span className="text-slate-400">{hills}</span>
+          <span className="text-slate-500">{hills}</span>
         </div>
-        <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-[11.5px] text-amber-300">Abdul's fields</span>
-        <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-[11.5px] text-slate-200">Tanguar haor</span>
-        <span className="absolute bottom-3 left-3 flex items-center gap-1.5 font-sans text-[11.5px] text-slate-300">
+        <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-amber-300">Abdul's fields</span>
+        <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-slate-200">Tanguar haor</span>
+        <span className="absolute bottom-3 left-3 flex items-center gap-1.5 font-sans text-xs text-slate-300">
           <span className="size-2.5 rounded-sm bg-[#03050a] ring-1 ring-slate-500" /> {water}
         </span>
       </figcaption>

@@ -24,6 +24,6 @@ export const ROLE_LABEL: Record<"en" | "bn", Record<Role, string>> = {
   bn: { farmer: "কৃষক", coop: "সমবায় / কোল্ড চেইন", storage: "হিমাগার", buyer: "ক্রেতা / ব্যবসায়ী", bank: "ব্যাংক", driver: "ট্রাক চালক", judge: "বিচারক", admin: "অ্যাডমিন" },
 };
 
-export const ROLE_TONE: Record<Role, "emerald" | "sky" | "amber" | "violet" | "slate" | "red"> = {
-  farmer: "emerald", coop: "sky", storage: "sky", buyer: "amber", bank: "violet", driver: "amber", judge: "slate", admin: "red",
+export const ROLE_TONE: Record<Role, "emerald" | "sky" | "amber" | "slate" | "red"> = {
+  farmer: "emerald", coop: "sky", storage: "sky", buyer: "amber", bank: "sky", driver: "amber", judge: "slate", admin: "red",
 };

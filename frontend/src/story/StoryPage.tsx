@@ -76,8 +76,8 @@ const COPY = {
 
 function MetricPill({ value, label, live }: { value: string; label: string; live: boolean }) {
   return (
-    <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[13px] text-slate-700 shadow-sm ring-1 ring-inset ring-slate-200">
-      <CheckCircle2 className={live ? "size-4 text-emerald-700" : "size-4 text-slate-400"} aria-hidden />
+    <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs text-slate-700 shadow-sm ring-1 ring-inset ring-slate-200">
+      <CheckCircle2 className={live ? "size-4 text-emerald-700" : "size-4 text-slate-500"} aria-hidden />
       <span className="num text-slate-900">{value}</span> {label}
     </li>
   );
@@ -95,14 +95,14 @@ function HeroMetrics() {
           value={faithfulness ? faithfulness.value.toFixed(2) : metrics.status === "loading" ? c.computing : "-"} />
         <MetricPill live={regression.status === "live"} label={c.regression}
           value={regression.data ? `${regression.data.passed}/${regression.data.total_cases}` : regression.status === "loading" ? c.computing : "-"} />
-        <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[13px] text-slate-700 shadow-sm ring-1 ring-inset ring-slate-200">
+        <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs text-slate-700 shadow-sm ring-1 ring-inset ring-slate-200">
           <KeyRound className="size-4 text-emerald-700" aria-hidden /><span className="num text-slate-900">0</span> {c.keys}
         </li>
-        <li className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[13px] font-medium text-emerald-800 ring-1 ring-inset ring-emerald-700/15">
+        <li className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-700/15">
           <Award className="size-4" aria-hidden /> {c.track}
         </li>
       </ul>
-      <p className="m-0 mt-2 text-[12.5px] text-slate-600">{c.measured}</p>
+      <p className="m-0 mt-2 text-xs text-slate-600">{c.measured}</p>
     </div>
   );
 }
@@ -118,10 +118,10 @@ export default function StoryPage() {
   // rendered twice (one hidden per width) rather than reordered with CSS, so the tab order always matches what is seen.
   const ctas = (className: string) => (
     <div className={cn("flex flex-wrap gap-3", className)}>
-      <Link to="/os" className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-5 text-[15px] font-semibold text-white no-underline shadow-sm transition-colors hover:bg-emerald-800">
+      <Link to="/os" className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-5 text-base font-semibold text-white no-underline shadow-sm transition-colors hover:bg-emerald-800">
         {c.os} <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
       </Link>
-      <Link to="/docs" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-[15px] font-semibold text-slate-800 no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50">
+      <Link to="/docs" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-base font-semibold text-slate-800 no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50">
         {c.docs}
       </Link>
     </div>
@@ -133,10 +133,10 @@ export default function StoryPage() {
         <div className="mx-auto grid max-w-[1280px] items-start gap-10 px-4 pt-7 pb-16 sm:px-6 sm:pt-16 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-7 lg:pt-6">
           {/* Bangla conjuncts need more room between lines than Latin capitals. */}
-          <h1 className={`m-0 max-w-[22ch] text-[clamp(30px,4.6vw,56px)] font-semibold text-balance text-slate-900 sm:mt-2 ${lang === "bn" ? "leading-[1.32]" : "leading-[1.08] tracking-[-0.025em]"}`}>
+          <h1 className={`m-0 max-w-[22ch] display font-semibold text-balance text-slate-900 sm:mt-2`}>
             {c.title}
           </h1>
-          <p className="m-0 mt-4 max-w-[60ch] text-[16px] leading-relaxed text-pretty text-slate-600 sm:mt-5 sm:text-[17px]">{c.lede}</p>
+          <p className="m-0 mt-4 max-w-[60ch] text-base leading-relaxed text-pretty text-slate-600 sm:mt-5 sm:text-lg">{c.lede}</p>
           {ctas("mt-8 max-sm:hidden")}
           <AskBox className="mt-6 sm:mt-8" />
           {ctas("mt-6 sm:hidden")}
@@ -148,7 +148,7 @@ export default function StoryPage() {
           <LiveDecisionCard onRahim={(facts) => setRahim((prev) => ({ facts, run: (prev?.run ?? 0) + 1 }))} />
           <RouteGraphic decision={rahim?.facts ?? null} runId={rahim?.run ?? 0} />
           <LandingVideo name="problem-30s" label={c.problemLabel} className="max-w-[640px] pt-4 lg:pt-6"
-            title={<h2 className="m-0 mb-2 text-[15px] font-semibold text-slate-900">{c.problem}</h2>}>
+            title={<h2 className="m-0 mb-2 text-base font-semibold text-slate-900">{c.problem}</h2>}>
             {c.captions}
           </LandingVideo>
         </div>
@@ -157,8 +157,8 @@ export default function StoryPage() {
 
       <section className="border-y border-slate-200 bg-white/60">
         <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6">
-          <h2 className="m-0 text-[28px] font-semibold tracking-[-0.02em] text-slate-900">{c.leakTitle}</h2>
-          <p className="m-0 mt-2 max-w-[44rem] text-[15px] text-slate-600">{c.leakLede}</p>
+          <h2 className="m-0 text-3xl font-semibold tracking-tight text-slate-900">{c.leakTitle}</h2>
+          <p className="m-0 mt-2 max-w-[44rem] text-base text-slate-600">{c.leakLede}</p>
           <div className="mt-8 grid gap-5 lg:grid-cols-3">
             <SyndicateCard className="lg:col-span-2" />
             <QuotaCard />
@@ -169,8 +169,8 @@ export default function StoryPage() {
 
       <LandingVideo name="krishinexus-demo" label={c.demoLabel} className="mx-auto max-w-[960px] px-4 pt-16 sm:px-6"
         title={<>
-          <h2 className="m-0 text-[28px] font-semibold tracking-[-0.02em] text-slate-900">{c.demoTitle}</h2>
-          <p className="m-0 mt-2 mb-6 max-w-[44rem] text-[15px] text-slate-600">{c.demoLede}</p>
+          <h2 className="m-0 text-3xl font-semibold tracking-tight text-slate-900">{c.demoTitle}</h2>
+          <p className="m-0 mt-2 mb-6 max-w-[44rem] text-base text-slate-600">{c.demoLede}</p>
         </>}>
         {c.captions}
       </LandingVideo>
@@ -185,10 +185,10 @@ export default function StoryPage() {
             <Smartphone className="size-7" />
           </span>
           <div className="min-w-0">
-            <h2 id="app-heading" className="m-0 text-[24px] font-semibold tracking-[-0.02em] text-slate-900">{c.appTitle}</h2>
-            <p className="m-0 mt-1.5 max-w-[48rem] text-[15px] text-slate-600">{c.appLede}</p>
+            <h2 id="app-heading" className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.appTitle}</h2>
+            <p className="m-0 mt-1.5 max-w-[48rem] text-base text-slate-600">{c.appLede}</p>
             <AppDownload className="mt-4" />
-            <Link to="/guide#app" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+            <Link to="/guide#app" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald-700 no-underline hover:text-emerald-800">
               {c.guide} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
@@ -198,7 +198,7 @@ export default function StoryPage() {
       <TeamSection />
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-slate-500 sm:px-6">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-xs text-slate-500 sm:px-6">
           <p className="m-0 max-w-[60rem]">{c.congress}</p>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5">
             {/* /team/ is a static page written at build time, so it is a normal link, not a client route. */}

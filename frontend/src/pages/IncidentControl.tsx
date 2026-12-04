@@ -63,7 +63,7 @@ const COPY = {
 };
 
 const mt = (t: number) => `${Math.round(t).toLocaleString("en-IN")} t`;
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 
 /**
  * The cold store's incident desk: what is wrong right now (grid, generator, warming chambers), the drills that cause it,
@@ -120,15 +120,15 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
   return (
     <Panel title={c.title} icon={<Siren className={cn("size-4", incident ? "text-rose-600" : "text-sky-700")} aria-hidden />}
       actions={incident ? <Badge tone={out.length ? "red" : "amber"}>{out.length ? c.genState.failed : c.genState.running}</Badge> : <Badge tone="emerald">{c.gridState.ok}</Badge>}>
-      <div role="status" aria-live="polite" className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium ring-1 ring-inset",
+      <div role="status" aria-live="polite" className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium ring-1 ring-inset",
         out.length ? "bg-rose-50 text-rose-800 ring-rose-600/25" : onGen.length ? "bg-amber-50 text-amber-900 ring-amber-600/25" : "bg-emerald-50 text-emerald-900 ring-emerald-700/15")}>
-        <span className={cn("size-2.5 shrink-0 rounded-full", out.length ? "animate-pulse-soft bg-rose-600" : onGen.length ? "animate-pulse-soft bg-amber-500" : "bg-emerald-600")} aria-hidden />
+        <span className={cn("size-2.5 shrink-0 rounded-full", out.length ? " bg-rose-600" : onGen.length ? " bg-amber-500" : "bg-emerald-600")} aria-hidden />
         {out.length ? c.blackout(out.length) : onGen.length ? c.backup(onGen.length) : c.calm}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <section aria-label={c.board} className="grid content-start gap-2">
-          <h3 className="m-0 text-[13px] font-semibold text-slate-700">{c.board}</h3>
+          <h3 className="m-0 text-xs font-semibold text-slate-700">{c.board}</h3>
           <PowerRow icon={incident ? <ZapOff className="size-4" /> : <Zap className="size-4" />} label={c.grid}
             value={incident ? c.gridState.lost : c.gridState.ok} tone={incident ? "red" : "emerald"} />
           <PowerRow icon={<PlugZap className="size-4" />} label={c.generator} value={c.genState[gen]}
@@ -140,8 +140,8 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
         </section>
 
         <section aria-label={c.drills} className="grid content-start gap-2">
-          <h3 className="m-0 text-[13px] font-semibold text-slate-700">{c.drills}</h3>
-          <label className="grid gap-1 text-[12.5px] font-medium text-slate-700">{c.target}
+          <h3 className="m-0 text-xs font-semibold text-slate-700">{c.drills}</h3>
+          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.target}
             <select value={target} onChange={(e) => setTarget(e.target.value)} className={FIELD}>
               <option value="ALL">{c.whole}</option>
               {Array.from({ length: facility.chambers }, (_, i) => `CH-${String(i + 1).padStart(2, "0")}`).map((id) => <option key={id}>{id}</option>)}
@@ -162,8 +162,8 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
         </section>
 
         <section aria-label={c.playbook} className="grid content-start gap-2">
-          <h3 className="m-0 text-[13px] font-semibold text-slate-700">{c.playbook}</h3>
-          <ol className="m-0 grid list-none gap-1.5 p-0 text-[13px]">
+          <h3 className="m-0 text-xs font-semibold text-slate-700">{c.playbook}</h3>
+          <ol className="m-0 grid list-none gap-1.5 p-0 text-xs">
             <Step done={incident}>{c.steps.alarm}</Step>
             <Step done={incident} bad={out.length > 0}>{out.length ? c.steps.genFailed : onGen.length ? c.steps.genOk : c.steps.gen}</Step>
             <Step done={incident}>{c.steps.seal}</Step>
@@ -177,12 +177,12 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
       </div>
 
       {flood && (
-        <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-3 py-2.5 text-[13px] text-sky-900 ring-1 ring-inset ring-sky-600/20">
+        <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-3 py-2.5 text-xs text-sky-900 ring-1 ring-inset ring-sky-600/20">
           <CloudRain className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span><span className="font-semibold">{c.floodTitle}.</span> {c.floodBody(red, flood.early_harvest_dispatches.length, mt(facility.open_smallholder_quota_mt))}</span>
         </div>
       )}
-      <p className="m-0 mt-3 text-[12px] text-slate-500">{c.simulated}</p>
+      <p className="m-0 mt-3 text-xs text-slate-500">{c.simulated}</p>
     </Panel>
   );
 }
@@ -190,7 +190,7 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
 function PowerRow({ icon, label, value, tone }: { icon?: ReactNode; label: string; value: string; tone: "red" | "amber" | "emerald" | "slate" }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
-      <span className="flex min-w-0 items-center gap-2 text-[13px] text-slate-700">{icon && <span className="text-slate-500" aria-hidden>{icon}</span>}{label}</span>
+      <span className="flex min-w-0 items-center gap-2 text-xs text-slate-700">{icon && <span className="text-slate-500" aria-hidden>{icon}</span>}{label}</span>
       <Badge tone={tone === "red" ? "red" : tone}>{value}</Badge>
     </div>
   );
@@ -200,7 +200,7 @@ function Step({ done, bad, children }: { done: boolean; bad?: boolean; children:
   return (
     <li className={cn("flex gap-2 rounded-lg px-2 py-1.5", bad ? "bg-rose-50 text-rose-800" : done ? "text-slate-800" : "text-slate-500")}>
       {done && !bad ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
-        : <CircleDashed className={cn("mt-0.5 size-4 shrink-0", bad ? "text-rose-600" : "text-slate-400")} aria-hidden />}
+        : <CircleDashed className={cn("mt-0.5 size-4 shrink-0", bad ? "text-rose-600" : "text-slate-500")} aria-hidden />}
       <span>{children}</span>
     </li>
   );

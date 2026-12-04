@@ -28,7 +28,7 @@ const COPY = {
         failed: "অনুরোধ ব্যর্থ", open: "ব্যাংকের কাছে খোলা", resolved: "সমাধান হয়েছে", by: "" },
 };
 
-const FIELD = "min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
+const FIELD = "min-h-9 w-full rounded-lg bg-white px-2.5 text-xs text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 
 /** A sale's disputes, and (for its farmer, buyer or driver) a way to report one to the bank desk. */
 export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: string; lang: "en" | "bn"; onChange?: () => Promise<void> }) {
@@ -62,13 +62,13 @@ export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: st
   return (
     <div className="mt-2 grid gap-1.5">
       {disputes.map((d) => (
-        <div key={d.dispute_id} className={cn("rounded-lg px-2.5 py-1.5 text-[12.5px] ring-1 ring-inset",
-          d.status === "OPEN" ? "bg-violet-50 text-violet-900 ring-violet-600/20" : "bg-slate-50 text-slate-700 ring-slate-200")}>
+        <div key={d.dispute_id} className={cn("rounded-lg px-2.5 py-1.5 text-xs ring-1 ring-inset",
+          d.status === "OPEN" ? "bg-sky-50 text-sky-900 ring-sky-600/20" : "bg-slate-50 text-slate-700 ring-slate-200")}>
           <div className="flex flex-wrap items-center gap-1.5">
             <MessageSquareWarning className="size-3.5" aria-hidden />
             <span className="font-semibold">{KIND_LABEL[lang][d.kind]}</span>
-            <Badge tone={d.status === "OPEN" ? "violet" : "slate"}>{d.status === "OPEN" ? c.open : c.resolved}</Badge>
-            <span className="text-[12px] opacity-80">· {d.raised_by_name}</span>
+            <Badge tone={d.status === "OPEN" ? "sky" : "slate"}>{d.status === "OPEN" ? c.open : c.resolved}</Badge>
+            <span className="text-xs opacity-80">· {d.raised_by_name}</span>
           </div>
           {d.note && <div className="mt-0.5">“{d.note}”</div>}
           {d.resolution && <div className="mt-0.5 font-medium">{RESOLUTION_LABEL[lang][d.resolution]}{d.resolution_note ? `: ${d.resolution_note}` : ""}</div>}
@@ -76,19 +76,19 @@ export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: st
       ))}
       {party && !open && (
         <div>
-          <Button variant="quiet" className="min-h-8 px-2 text-[12.5px] text-violet-800" onClick={() => setOpen(true)}>
+          <Button variant="quiet" className="min-h-8 px-2 text-xs text-sky-800" onClick={() => setOpen(true)}>
             <MessageSquareWarning className="size-3.5" aria-hidden /> {c.report}
           </Button>
         </div>
       )}
       {party && open && (
-        <form onSubmit={(e) => void send(e)} className="grid gap-2 rounded-lg bg-violet-50/60 p-2.5 ring-1 ring-inset ring-violet-600/15 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
-          <label className="grid gap-1 text-[12px] font-medium text-slate-700">{c.kind}
+        <form onSubmit={(e) => void send(e)} className="grid gap-2 rounded-lg bg-sky-50/60 p-2.5 ring-1 ring-inset ring-sky-600/15 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
+          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.kind}
             <select value={kind} onChange={(e) => setKind(e.target.value as DisputeKind)} className={FIELD}>
               {(Object.keys(KIND_LABEL.en) as DisputeKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[lang][k]}</option>)}
             </select>
           </label>
-          <label className="grid gap-1 text-[12px] font-medium text-slate-700">{c.note}
+          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.note}
             <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD} />
           </label>
           <div className="flex items-end gap-1">

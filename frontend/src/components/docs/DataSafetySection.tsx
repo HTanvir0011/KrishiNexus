@@ -45,22 +45,22 @@ export function DataSafetySection() {
   return (
     <div className="space-y-5">
       <div className="surface min-w-0 p-4 sm:p-5">
-        <h3 className="text-[15px] font-semibold text-slate-900">What the node keeps about a farmer</h3>
+        <h3 className="text-base font-semibold text-slate-900">What the node keeps about a farmer</h3>
         {/* Phones get the rows as a list: a four-column table of sentences would be read through a sideways scroll. */}
         <dl className="m-0 mt-2 divide-y divide-slate-100 sm:hidden">
           {DATA.map((row) => (
             <div key={row.item} className="py-3">
-              <dt className="text-[13.5px] font-semibold text-slate-900">{row.item}</dt>
-              <dd className="m-0 mt-1 text-[13px] leading-relaxed text-slate-700">{row.handling}</dd>
-              <dd className="m-0 mt-1.5 text-[12.5px] text-slate-700"><span className="text-slate-500">How long: </span>{row.kept}</dd>
-              <dd className="m-0 mt-0.5 font-mono text-[12px] wrap-anywhere text-slate-600"><span className="font-sans text-slate-500">Where: </span>{row.where}</dd>
+              <dt className="text-xs font-semibold text-slate-900">{row.item}</dt>
+              <dd className="m-0 mt-1 text-xs leading-relaxed text-slate-700">{row.handling}</dd>
+              <dd className="m-0 mt-1.5 text-xs text-slate-700"><span className="text-slate-500">How long: </span>{row.kept}</dd>
+              <dd className="m-0 mt-0.5 font-mono text-xs wrap-anywhere text-slate-600"><span className="font-sans text-slate-500">Where: </span>{row.where}</dd>
             </div>
           ))}
         </dl>
         <div className="scroll-thin mt-3 -mx-1 overflow-x-auto max-sm:hidden">
-          <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[12px] text-slate-500">
+              <tr className="border-b border-slate-200 text-xs text-slate-500">
                 {["Data", "How it is handled", "How long", "Where"].map((h) => <th key={h} scope="col" className="px-2 py-2 font-medium">{h}</th>)}
               </tr>
             </thead>
@@ -70,7 +70,7 @@ export function DataSafetySection() {
                   <th scope="row" className="px-2 py-2 font-semibold text-slate-900">{row.item}</th>
                   <td className="px-2 py-2 text-slate-700">{row.handling}</td>
                   <td className="px-2 py-2 text-slate-700">{row.kept}</td>
-                  <td className="px-2 py-2 font-mono text-[12px] text-slate-600">{row.where}</td>
+                  <td className="px-2 py-2 font-mono text-xs text-slate-600">{row.where}</td>
                 </tr>
               ))}
             </tbody>
@@ -80,20 +80,20 @@ export function DataSafetySection() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="surface p-4 sm:p-5">
-          <h3 className="text-[15px] font-semibold text-slate-900">Safeguards built in</h3>
+          <h3 className="text-base font-semibold text-slate-900">Safeguards built in</h3>
           <ul className="m-0 mt-3 grid list-none gap-2.5 p-0">
             {SAFEGUARDS.map((text) => (
-              <li key={text} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-700">
+              <li key={text} className="flex gap-2 text-xs leading-relaxed text-slate-700">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden /> {text}
               </li>
             ))}
           </ul>
         </div>
         <div className="surface p-4 sm:p-5">
-          <h3 className="text-[15px] font-semibold text-slate-900">Known limits, stated plainly</h3>
+          <h3 className="text-base font-semibold text-slate-900">Known limits, stated plainly</h3>
           <ul className="m-0 mt-3 grid list-none gap-2.5 p-0">
             {LIMITS.map((text) => (
-              <li key={text} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-700">
+              <li key={text} className="flex gap-2 text-xs leading-relaxed text-slate-700">
                 <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden /> {text}
               </li>
             ))}

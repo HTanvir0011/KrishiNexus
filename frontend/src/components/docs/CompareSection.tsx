@@ -59,7 +59,7 @@ export function CompareSection() {
   return (
     // A grid gap, not space-y: the paragraph's m-0 would cancel space-y's margin and butt it against the table.
     <div className="grid min-w-0 grid-cols-1 gap-5">
-      <p className="m-0 max-w-[44rem] text-[14.5px] leading-relaxed text-slate-600">
+      <p className="m-0 max-w-[44rem] text-sm leading-relaxed text-slate-600">
         Capabilities only, as each product describes itself in public. We have not tested the other four, and we quote no figures about them.
         A mark says a capability is described, not how well it works; their products change, so check their own material before relying on a cell.
       </p>
@@ -67,10 +67,10 @@ export function CompareSection() {
       <div className="surface min-w-0 p-4 sm:p-5">
         {/* relative: the sr-only cell labels are absolutely positioned and would otherwise widen the page. */}
         <div className="scroll-thin relative -mx-1 overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <caption className="sr-only">Feature comparison of KrishiNexus with Farmer.Chat, Plantix, KissanAI and DeHaat</caption>
             <thead>
-              <tr className="border-b border-slate-200 text-[12px] text-slate-500">
+              <tr className="border-b border-slate-200 text-xs text-slate-500">
                 <th scope="col" className="w-[26%] px-2 py-2 font-medium">Capability</th>
                 {PRODUCTS.map((p, i) => (
                   <th key={p} scope="col" className={i === 0 ? "bg-emerald-50 px-2 py-2 font-semibold text-emerald-800" : "px-2 py-2 font-medium"}>{p}</th>
@@ -96,7 +96,7 @@ export function CompareSection() {
             </tbody>
           </table>
         </div>
-        <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[12px] text-slate-500">
+        <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-slate-500">
           {(Object.keys(MARKS) as Mark[]).map((mark) => (
             <li key={mark} className="flex items-center gap-1.5"><MarkIcon mark={mark} /> {MARKS[mark].label}</li>
           ))}
@@ -105,20 +105,20 @@ export function CompareSection() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="surface p-4 sm:p-5">
-          <h3 className="text-[15px] font-semibold text-slate-900">Where they are ahead</h3>
+          <h3 className="text-base font-semibold text-slate-900">Where they are ahead</h3>
           <ul className="m-0 mt-3 grid list-none gap-2.5 p-0">
             {AHEAD.map((text) => (
-              <li key={text} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-700">
+              <li key={text} className="flex gap-2 text-xs leading-relaxed text-slate-700">
                 <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden /> {text}
               </li>
             ))}
           </ul>
         </div>
         <div className="surface p-4 sm:p-5">
-          <h3 className="text-[15px] font-semibold text-slate-900">Where KrishiNexus is different</h3>
+          <h3 className="text-base font-semibold text-slate-900">Where KrishiNexus is different</h3>
           <ul className="m-0 mt-3 grid list-none gap-2.5 p-0">
             {DIFFERENT.map((text) => (
-              <li key={text} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-700">
+              <li key={text} className="flex gap-2 text-xs leading-relaxed text-slate-700">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden /> {text}
               </li>
             ))}

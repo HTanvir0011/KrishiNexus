@@ -13,7 +13,7 @@ import { useMarketRefresh } from "../state/marketStream";
 import { pushAlert, useAppState } from "../state/store";
 
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-[14px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
+const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 const STATUS_TONE = { OPEN: "emerald", SOLD: "amber", IN_TRANSIT: "sky", DELIVERED: "slate", CANCELLED: "red" } as const;
 
 const COPY = {
@@ -86,7 +86,7 @@ export function MarketplaceSeat() {
 
   return (
     <div className="grid gap-4">
-      <p className="m-0 text-[12.5px] text-slate-600">{c.simulated}</p>
+      <p className="m-0 text-xs text-slate-600">{c.simulated}</p>
       {role === "farmer" && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <SellForm onListed={load} />
@@ -102,7 +102,7 @@ export function MarketplaceSeat() {
       )}
       {role !== "farmer" && role !== "buyer" && (
         <>
-          <p className="m-0 text-[13px] text-slate-600">{c.readOnly}</p>
+          <p className="m-0 text-xs text-slate-600">{c.readOnly}</p>
           <LotList title={c.allLots} lots={lots} render={(lot) => <LotCard lot={lot} />} />
         </>
       )}
@@ -114,7 +114,7 @@ function LotList({ title, lots, render }: { title: string; lots: MarketLot[]; re
   const c = useCopy(COPY);
   return (
     <Panel title={`${title} (${lots.length})`} icon={<Gavel className="size-4 text-emerald-700" aria-hidden />}>
-      {lots.length === 0 ? <p className="m-0 text-[14px] text-slate-600">{c.none}</p> : <div className="grid gap-3">{lots.map((lot) => <div key={lot.lot_id}>{render(lot)}</div>)}</div>}
+      {lots.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.none}</p> : <div className="grid gap-3">{lots.map((lot) => <div key={lot.lot_id}>{render(lot)}</div>)}</div>}
     </Panel>
   );
 }
@@ -135,12 +135,12 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
     <article className="rounded-xl bg-white p-3 ring-1 ring-inset ring-slate-200">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold text-slate-900">{lot.crop} · Grade {lot.grade} · {Math.round(lot.weight_kg).toLocaleString("en-IN")} kg</div>
-          <div className="text-[12.5px] text-slate-600">
+          <div className="text-base font-semibold text-slate-900">{lot.crop} · Grade {lot.grade} · {Math.round(lot.weight_kg).toLocaleString("en-IN")} kg</div>
+          <div className="text-xs text-slate-600">
             {lot.farmer_name} · {lot.district}{lot.upazila ? `, ${lot.upazila}` : ""}
             {lot.asking_price_tk_per_kg ? ` · ${c.asking2} Tk ${lot.asking_price_tk_per_kg}/kg` : ""} · {c.floor} Tk {lot.floor_tk_per_kg}/kg
           </div>
-          <div className="font-mono text-[11px] text-slate-500">{lot.lot_id}</div>
+          <div className="font-mono text-xs text-slate-500">{lot.lot_id}</div>
         </div>
         <Badge tone={STATUS_TONE[lot.status]}>{lot.status.replace("_", " ")}</Badge>
       </div>
@@ -148,21 +148,21 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
         <RouteSteps className="mt-3" steps={c.steps} at={STAGE[lot.status]} label={c.stepsLabel}
           icon={lot.status === "IN_TRANSIT" ? <Truck className="size-3" aria-hidden /> : undefined} />
       )}
-      {lot.note && <p className="m-0 mt-2 text-[13px] text-slate-700">“{lot.note}”</p>}
-      <div className="mt-2 text-[12px] font-medium text-slate-500">{c.bids}</div>
-      {live.length === 0 ? <p className="m-0 text-[13px] text-slate-500">{c.noBids}</p> : (
+      {lot.note && <p className="m-0 mt-2 text-xs text-slate-700">“{lot.note}”</p>}
+      <div className="mt-2 text-xs font-medium text-slate-500">{c.bids}</div>
+      {live.length === 0 ? <p className="m-0 text-xs text-slate-500">{c.noBids}</p> : (
         <ol className="m-0 mt-1 grid list-none gap-1 p-0">
           {live.map((b, i) => (
-            <li key={b.bid_id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px]", fresh.has(b.bid_id) && "animate-flash",
+            <li key={b.bid_id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs", fresh.has(b.bid_id) && "animate-flash",
               b.status === "ACCEPTED" ? "bg-emerald-50 ring-1 ring-inset ring-emerald-700/20" : b.buyer_id === me ? "bg-amber-50 ring-1 ring-inset ring-amber-600/25" : "bg-slate-50")}>
               <span className="flex min-w-0 items-start gap-2">
-                <span className="num mt-px w-5 shrink-0 text-right text-[12px] text-slate-500">{i + 1}</span>
+                <span className="num mt-px w-5 shrink-0 text-right text-xs text-slate-500">{i + 1}</span>
                 <span className="min-w-0">
                   <span className="num font-semibold">Tk {b.price_tk_per_kg}/kg</span> · {b.buyer_name}, {b.buyer_district}
                   {i === 0 && b.status === "ACTIVE" && <Badge tone="emerald" className="ml-1.5">{c.top}</Badge>}
                   {b.buyer_id === me && <Badge tone="amber" className="ml-1.5">{c.you}</Badge>}
                   {b.price_tk_per_kg < lot.floor_tk_per_kg && b.status === "ACTIVE" && <Badge tone="red" className="ml-1.5">{c.floor}</Badge>}
-                  {b.note && <span className="block text-[12px] text-slate-500">“{b.note}”</span>}
+                  {b.note && <span className="block text-xs text-slate-500">“{b.note}”</span>}
                 </span>
               </span>
               {b.status === "ACTIVE" && bidAction?.(b)}
@@ -172,17 +172,17 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
         </ol>
       )}
       {earlier.length > 0 && (
-        <details className="mt-1 text-[12.5px] text-slate-500">
+        <details className="mt-1 text-xs text-slate-500">
           <summary className="cursor-pointer select-none py-0.5 hover:text-slate-700">{c.earlier(earlier.length)}</summary>
           <ul className="m-0 mt-1 grid list-none gap-0.5 p-0 pl-7">
             {earlier.map((b) => (
-              <li key={b.bid_id} className="text-slate-400"><span className="num line-through">Tk {b.price_tk_per_kg}/kg</span> · {b.buyer_name}</li>
+              <li key={b.bid_id} className="text-slate-500"><span className="num line-through">Tk {b.price_tk_per_kg}/kg</span> · {b.buyer_name}</li>
             ))}
           </ul>
         </details>
       )}
       {lot.escrow && (
-        <div className={cn("mt-2 rounded-lg px-2 py-1.5 text-[12.5px] ring-1 ring-inset", released && "animate-flash",
+        <div className={cn("mt-2 rounded-lg px-2 py-1.5 text-xs ring-1 ring-inset", released && "animate-flash",
           lot.escrow.status === "RELEASED" ? "bg-emerald-50 text-emerald-900 ring-emerald-700/20"
             : lot.escrow.status === "REFUNDED" ? "bg-slate-50 text-slate-700 ring-slate-300" : "bg-amber-50/70 text-amber-900 ring-amber-600/20")}>
           {lot.escrow.status === "RELEASED"
@@ -194,7 +194,7 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
       {me && <DisputeBox lot={lot} me={me} lang={lang} onChange={onChange} />}
       {lot.delivery && lot.status !== "CANCELLED" && (
         <>
-          <div className="mt-2 text-[12.5px] text-slate-700">
+          <div className="mt-2 text-xs text-slate-700">
             <Truck className="mr-1 inline size-3.5 text-amber-600" aria-hidden />
             <span className="font-medium">{c.delivery}: {c.states[lot.delivery.status]}</span>
             {lot.delivery.driver_name ? ` · ${lot.delivery.driver_name}` : ""}
@@ -244,31 +244,31 @@ function SellForm({ onListed }: { onListed: () => Promise<void> }) {
 
   return (
     <Panel title={c.sellTitle} icon={<PackagePlus className="size-4 text-emerald-700" aria-hidden />} className="content-start">
-      <p className="m-0 mb-3 text-[13px] text-slate-600">{c.sellLede}</p>
+      <p className="m-0 mb-3 text-xs text-slate-600">{c.sellLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 grid gap-1 text-[13px] font-medium text-slate-700">{c.crop}
+        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.crop}
           <select value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={FIELD}>
             {CROPS.map((crop) => <option key={crop}>{crop}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.grade}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.grade}
           <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={FIELD}>
             {(["A", "B", "C"] as const).map((g) => <option key={g}>{g}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.kg}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.kg}
           <input required type="number" min={50} max={20000} step={10} value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: Number(e.target.value) })} className={FIELD} />
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.district}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.district}
           <input required minLength={2} maxLength={40} value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className={FIELD} />
         </label>
-        <label className="grid gap-1 text-[13px] font-medium text-slate-700">{c.upazila}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.upazila}
           <input maxLength={40} value={form.upazila} onChange={(e) => setForm({ ...form, upazila: e.target.value })} className={FIELD} />
         </label>
-        <label className="col-span-2 grid gap-1 text-[13px] font-medium text-slate-700">{c.asking}
+        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.asking}
           <input type="number" min={1} max={500} step={0.25} value={form.asking} onChange={(e) => setForm({ ...form, asking: e.target.value })} className={FIELD} />
         </label>
-        <label className="col-span-2 grid gap-1 text-[13px] font-medium text-slate-700">{c.note}
+        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.note}
           <input maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={FIELD} />
         </label>
         <Button variant="primary" type="submit" className="col-span-2 min-h-11" disabled={busy}>{busy ? <Spinner /> : <PackagePlus className="size-4" aria-hidden />} {c.list}</Button>
@@ -317,26 +317,26 @@ function FarmerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange
 
   return (
     <LotCard lot={lot} me={me} onChange={onChange}
-      bidAction={lot.status === "OPEN" ? (bid) => <Button variant="primary" className="min-h-8 px-3 text-[13px]" onClick={() => setChoosing(bid)}>{c.accept}</Button> : undefined}
+      bidAction={lot.status === "OPEN" ? (bid) => <Button variant="primary" className="min-h-8 px-3 text-xs" onClick={() => setChoosing(bid)}>{c.accept}</Button> : undefined}
       footer={lot.status === "OPEN" && (
         <>
           {choosing && (
             <form onSubmit={(e) => void accept(e)} className="mt-3 grid gap-2 rounded-lg bg-emerald-50/60 p-3 ring-1 ring-inset ring-emerald-700/15 sm:grid-cols-[120px_minmax(0,1fr)_auto]">
-              <div className="text-[13px] text-slate-700 sm:col-span-3">
+              <div className="text-xs text-slate-700 sm:col-span-3">
                 {c.accept}: <span className="num font-semibold">Tk {choosing.price_tk_per_kg}/kg</span> × {lot.weight_kg} kg = <span className="num font-semibold">{tk(choosing.price_tk_per_kg * lot.weight_kg, 0)}</span> · {choosing.buyer_name}
               </div>
               {kyc && (
-                <p className="m-0 flex gap-1.5 text-[12.5px] text-emerald-900 sm:col-span-3">
+                <p className="m-0 flex gap-1.5 text-xs text-emerald-900 sm:col-span-3">
                   <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-700" aria-hidden /> {c.registered(`${kyc.wallet_provider} ${kyc.wallet_masked}`)}
                 </p>
               )}
-              <label className="grid gap-1 text-[12.5px] font-medium text-slate-700">{c.wallet}
+              <label className="grid gap-1 text-xs font-medium text-slate-700">{c.wallet}
                 <select value={wallet} onChange={(e) => setWallet(e.target.value as Wallet)} disabled={Boolean(kyc)} className={cn(FIELD, "disabled:bg-slate-50 disabled:text-slate-700")}>
                   {WALLET_PROVIDERS.map((w) => <option key={w}>{w}</option>)}
                 </select>
               </label>
               {/* Bangla digits are turned into 0-9 as they are typed; the number is never stored on this device. */}
-              <label className="grid gap-1 text-[12.5px] font-medium text-slate-700">{c.walletNo}
+              <label className="grid gap-1 text-xs font-medium text-slate-700">{c.walletNo}
                 <input required inputMode="numeric" autoComplete="off" pattern="01[3-9][0-9]{8}" maxLength={11} placeholder="01XXXXXXXXX" value={walletNumber}
                   onChange={(e) => setWalletNumber(latinDigits(e.target.value).replace(/[\s-]/g, ""))} className={FIELD} />
               </label>
@@ -347,7 +347,7 @@ function FarmerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange
             </form>
           )}
           <div className="mt-2 text-right">
-            <Button variant="quiet" className="min-h-8 text-[12.5px] text-rose-700" onClick={() => void cancel()}>{c.cancel}</Button>
+            <Button variant="quiet" className="min-h-8 text-xs text-rose-700" onClick={() => void cancel()}>{c.cancel}</Button>
           </div>
         </>
       )} />
@@ -387,20 +387,20 @@ function BuyerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange:
   return (
     <LotCard lot={lot} me={me} footer={
       <form onSubmit={(e) => void submit(e)} className="mt-3 grid gap-2 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
-        <p className={cn("m-0 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium sm:col-span-3",
+        <p className={cn("m-0 rounded-lg px-2.5 py-1.5 text-xs font-medium sm:col-span-3",
           leading ? "bg-emerald-50 text-emerald-800" : myBid ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-700")} role="status">
           {leading && myBid ? c.leading(myBid.price_tk_per_kg) : myBid && highest ? c.outbid(highest.price_tk_per_kg, myBid.price_tk_per_kg) : highest ? `${c.highest}: Tk ${highest.price_tk_per_kg}/kg` : c.first}
         </p>
-        <label className="grid gap-1 text-[12.5px] font-medium text-slate-700">{c.bidPrice}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.bidPrice}
           <input required type="number" min={0.25} max={500} step={0.25} value={price} onChange={(e) => setTyped(e.target.value)} className={FIELD} />
         </label>
-        <label className="grid gap-1 text-[12.5px] font-medium text-slate-700">{c.note}
+        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.note}
           <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD} />
         </label>
         <div className="flex items-end">
           <Button variant="amber" type="submit" className="min-h-10 w-full" disabled={busy}>{busy ? <Spinner /> : null} {myBid ? c.raise : c.placeBid}</Button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500 sm:col-span-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:col-span-3">
           {highest && [0.25, 0.5, 1].map((step) => (
             <button key={step} type="button" onClick={() => setTyped(String(highest.price_tk_per_kg + step))}
               className="rounded-full bg-white px-2 py-0.5 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/30 transition-colors hover:bg-amber-50">

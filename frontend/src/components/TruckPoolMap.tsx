@@ -92,7 +92,7 @@ function LotDot({ lot, radiusKm }: { lot: PoolLot; radiusKm: number }) {
   return (
     <g>
       <line x1={C} y1={C} x2={x} y2={y} stroke={fill} strokeOpacity={0.25} strokeDasharray="2 3" />
-      {lot.source === "farmer" && <circle cx={x} cy={y} r={size + 6} fill="none" stroke="#047857" strokeWidth={1.5} className="animate-pulse-soft" />}
+      {lot.source === "farmer" && <circle cx={x} cy={y} r={size + 6} fill="none" stroke="#047857" strokeWidth={1.5} className="" />}
       <circle cx={x} cy={y} r={size} fill={fill} stroke="#ffffff" strokeWidth={1.5}>
         <title>{`${lot.farmer_id}: ${lot.weight_kg} kg ${c.grade}-${lot.grade}, ${lot.distance_km} km`}</title>
       </circle>
@@ -132,13 +132,13 @@ export function TruckPoolMap({ className }: { className?: string }) {
       title={pool ? `${c.title} · ${pool.upazila}, ${pool.district}` : c.title}
       actions={
         <select value={pool?.pool_id ?? ""} onChange={(e) => setState({ focusPoolId: e.target.value })} aria-label={c.selectPool}
-          className="min-h-8 rounded-lg border border-slate-300 bg-white px-2 text-[12.5px] text-slate-800">
+          className="min-h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800">
           {pools.map((p) => <option key={p.pool_id} value={p.pool_id}>{p.pool_id}</option>)}
         </select>
       }
       bodyClassName="flex flex-col gap-3">
       {!pool ? (
-        <div className="py-10 text-center text-[13px] text-slate-500">{c.loading}</div>
+        <div className="py-10 text-center text-xs text-slate-500">{c.loading}</div>
       ) : (
         <>
           <div className="relative mx-auto w-full max-w-[280px]">
@@ -161,16 +161,16 @@ export function TruckPoolMap({ className }: { className?: string }) {
               <text x={C} y={C + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#ffffff">5T</text>
               <text x={C + R - 4} y={C - 5} textAnchor="end" fontSize="10" fill="#64748b">{pool.union_radius_km} km</text>
             </svg>
-            <div className="absolute top-0 left-0 flex items-center gap-1 text-[12px] text-slate-600"><MapPin className="size-3.5" aria-hidden /> {pool.union}</div>
+            <div className="absolute top-0 left-0 flex items-center gap-1 text-xs text-slate-600"><MapPin className="size-3.5" aria-hidden /> {pool.union}</div>
           </div>
-          <div className="flex justify-center gap-3 text-[12px] text-slate-600">
+          <div className="flex justify-center gap-3 text-xs text-slate-600">
             {(["A", "B", "C"] as const).map((g) => (
               <span key={g} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: GRADE_FILL[g] }} /> {c.grade}-{g}</span>
             ))}
           </div>
 
           <div>
-            <div className="mb-1 flex items-baseline justify-between text-[13px]">
+            <div className="mb-1 flex items-baseline justify-between text-xs">
               <span className="num text-slate-900">{kg(pool.loaded_kg)} / {kg(pool.capacity_kg)}</span>
               {pool.status === "DISPATCHED"
                 ? <Badge tone="amber"><Lock className="size-3" aria-hidden /> {c.dispatchLocked}</Badge>
@@ -184,7 +184,7 @@ export function TruckPoolMap({ className }: { className?: string }) {
             </div>
           </div>
 
-          <dl className="m-0 grid gap-2 rounded-lg bg-slate-50 p-3 text-[12.5px] ring-1 ring-inset ring-slate-200">
+          <dl className="m-0 grid gap-2 rounded-lg bg-slate-50 p-3 text-xs ring-1 ring-inset ring-slate-200">
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">{c.freight}</dt>
               <dd className="m-0 text-right text-slate-800">{c.freightDetail}</dd>
@@ -202,7 +202,7 @@ export function TruckPoolMap({ className }: { className?: string }) {
           </dl>
 
           {pool.dispatch && (
-            <div className="rounded-lg bg-amber-100/60 p-3 text-[12.5px] text-amber-900 ring-1 ring-inset ring-amber-600/25">
+            <div className="rounded-lg bg-amber-100/60 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-600/25">
               <div className="font-semibold">{c.truck} {pool.dispatch.truck_booking_id} → {pool.dispatch.buyer_name}</div>
               <div className="num font-medium text-amber-800">
                 {fmt(c.dispatchLine, { price: tk(pool.dispatch.contract_price_tk_per_kg), escrow: pool.dispatch.escrow_id, amount: tk(pool.dispatch.escrow_amount_tk, 0), eta: pool.dispatch.eta_hours.toFixed(1) })}

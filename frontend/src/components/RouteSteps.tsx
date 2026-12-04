@@ -28,11 +28,11 @@ export function RouteSteps({ steps, at, label, icon, className }: {
         {steps.map((step, i) => (
           <li key={step} aria-current={i === at ? "step" : undefined} className="flex min-w-0 flex-col items-center gap-1 text-center">
             <span className={cn("grid size-5 place-items-center rounded-full ring-2 ring-white transition-colors duration-300",
-              i < at || (i === at && done) ? "bg-emerald-600 text-white" : i === at ? "bg-emerald-700 text-white shadow-sm" : "bg-slate-200 text-slate-400")}>
+              i < at || (i === at && done) ? "bg-emerald-600 text-white" : i === at ? "bg-emerald-700 text-white shadow-sm" : "bg-slate-200 text-slate-500")}>
               {i < at || (i === at && done) ? <Check className="size-3" strokeWidth={3} aria-hidden />
                 : i === at ? (icon ?? <span className="size-1.5 rounded-full bg-white" />) : null}
             </span>
-            <span className={cn("max-w-full truncate text-[11.5px] leading-tight", i <= at ? "font-medium text-slate-800" : "text-slate-500")}>{step}</span>
+            <span className={cn("max-w-full truncate text-xs leading-tight", i <= at ? "font-medium text-slate-800" : "text-slate-500")}>{step}</span>
           </li>
         ))}
       </ol>

@@ -109,34 +109,34 @@ export function QuotaCard({ className }: { className?: string }) {
   return (
     <article className={cn("surface flex min-w-0 flex-col p-5", className)}>
       <header>
-        <h3 className="m-0 text-[17px] font-semibold tracking-[-0.01em] text-slate-900">{c.title}</h3>
-        <p className="m-0 text-[13px] text-slate-500">{c.sub}</p>
+        <h3 className="m-0 text-lg font-semibold tracking-tight text-slate-900">{c.title}</h3>
+        <p className="m-0 text-xs text-slate-500">{c.sub}</p>
       </header>
       <div className="mt-4 flex flex-wrap gap-2">
         <Select label={c.district} value={district} onChange={setDistrict} options={DISTRICTS.map((d) => ({ value: d, label: d }))} />
-        <label className="flex flex-col gap-0.5 text-[12px] text-slate-500">
+        <label className="flex flex-col gap-0.5 text-xs text-slate-500">
           {c.tons}
           <input type="number" min={1} max={2000} step={10} value={draft} onChange={(e) => setDraft(e.target.value)}
-            className="num min-h-9 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-[14px] font-medium text-slate-900 shadow-sm max-sm:min-h-11" />
+            className="num min-h-9 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-900 shadow-sm max-sm:min-h-11" />
         </label>
       </div>
 
-      {live.error && <p className="mt-4 text-[13px] text-rose-600">{live.error}</p>}
+      {live.error && <p className="mt-4 text-xs text-rose-600">{live.error}</p>}
       {!q && !live.error && (
-        <p className="mt-4 text-[13px] text-slate-500">{live.status === "loading" ? "Calling query_cold_storage_quota…" : c.noServer(district)}</p>
+        <p className="mt-4 text-xs text-slate-500">{live.status === "loading" ? "Calling query_cold_storage_quota…" : c.noServer(district)}</p>
       )}
 
       {q && (
         <>
           <div className="mt-5">
-            <div className="num text-[40px] leading-none text-slate-900">{q.quota_capture.non_farmer_capture_pct.toFixed(2)}%</div>
-            <div className="text-[13px] text-slate-600">{c.held}</div>
+            <div className="num text-4xl leading-none text-slate-900">{q.quota_capture.non_farmer_capture_pct.toFixed(2)}%</div>
+            <div className="text-xs text-slate-600">{c.held}</div>
           </div>
           <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-slate-100" role="img"
             aria-label={segments.map((s) => `${s.label} ${s.pct.toFixed(2)}%`).join(", ")}>
             {segments.map((s) => <div key={s.label} className={s.color} style={{ width: `${s.pct}%` }} />)}
           </div>
-          <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 text-[12.5px]">
+          <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 text-xs">
             {segments.map((s) => (
               <li key={s.label} className="flex min-w-0 items-center gap-1.5 text-slate-600">
                 <span className={cn("size-2.5 shrink-0 rounded-sm", s.color)} />
@@ -146,13 +146,13 @@ export function QuotaCard({ className }: { className?: string }) {
             ))}
           </ul>
 
-          <div className={cn("mt-4 rounded-lg px-3 py-2.5 text-[13px] ring-1 ring-inset",
+          <div className={cn("mt-4 rounded-lg px-3 py-2.5 text-xs ring-1 ring-inset",
             fits ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-rose-100/60 text-rose-700 ring-rose-600/15")}>
             {fits
               ? c.fits(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), q.facilities_found)
               : c.short(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), tonnes(q.unallocated_tons))}
             {q.recommended_allocation.length > 0 && (
-              <ul className="m-0 mt-2 list-none space-y-0.5 p-0 text-[12.5px] text-slate-700">
+              <ul className="m-0 mt-2 list-none space-y-0.5 p-0 text-xs text-slate-700">
                 {q.recommended_allocation.slice(0, 3).map((leg) => (
                   <li key={leg.facility_id} className="flex justify-between gap-2">
                     <span className="truncate">{names.get(leg.facility_id) ?? leg.facility_id}</span>
@@ -163,7 +163,7 @@ export function QuotaCard({ className }: { className?: string }) {
             )}
           </div>
           {q.district_gap && (
-            <p className="m-0 mt-3 text-[12.5px] text-slate-500">{c.coverage(q.district, `${q.district_gap.storage_coverage_pct.toFixed(0)}%`)}</p>
+            <p className="m-0 mt-3 text-xs text-slate-500">{c.coverage(q.district, `${q.district_gap.storage_coverage_pct.toFixed(0)}%`)}</p>
           )}
         </>
       )}

@@ -102,8 +102,8 @@ export function BankDesk() {
     <div className="grid gap-4">
       <section className="surface p-4" aria-labelledby="duties-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="duties-title" className="m-0 text-[15px] font-semibold text-slate-900">{c.dutiesTitle}</h2>
-          <Link to="/os/market" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+          <h2 id="duties-title" className="m-0 text-base font-semibold text-slate-900">{c.dutiesTitle}</h2>
+          <Link to="/os/market" className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 no-underline hover:text-emerald-800">
             <FileSearch className="size-4" aria-hidden /> {c.creditLink}
           </Link>
         </div>
@@ -112,10 +112,10 @@ export function BankDesk() {
             const Icon = DUTY_ICON[i];
             return (
               <li key={title} className="flex gap-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-600/15"><Icon className="size-4" aria-hidden /></span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/15"><Icon className="size-4" aria-hidden /></span>
                 <span className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold text-slate-900">{title}</span>
-                  <span className="block text-[12.5px] text-slate-600">{text}</span>
+                  <span className="block text-xs font-semibold text-slate-900">{title}</span>
+                  <span className="block text-xs text-slate-600">{text}</span>
                 </span>
               </li>
             );
@@ -127,23 +127,23 @@ export function BankDesk() {
         <Stat label={c.stats.held} value={tk(sum("HELD"), 0)} hint={c.hints.payments(count("HELD"))} tone="amber" />
         <Stat label={c.stats.released} value={tk(sum("RELEASED"), 0)} hint={c.hints.payments(count("RELEASED"))} tone="emerald" />
         <Stat label={c.stats.refunded} value={tk(sum("REFUNDED"), 0)} hint={c.hints.payments(count("REFUNDED"))} tone="slate" />
-        <Stat label={c.stats.open} value={open.length} hint={c.hints.open} tone={open.length ? "violet" : "slate"} />
+        <Stat label={c.stats.open} value={open.length} hint={c.hints.open} tone={open.length ? "sky" : "slate"} />
       </section>
 
-      {!canAct && <p className="m-0 text-[13px] text-slate-600">{c.readOnly}</p>}
+      {!canAct && <p className="m-0 text-xs text-slate-600">{c.readOnly}</p>}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Panel title={`${c.queue} (${open.length})`} icon={<MessageSquareWarning className="size-4 text-violet-600" aria-hidden />}>
-          {disputes.length === 0 ? <p className="m-0 text-[14px] text-slate-600">{c.none}</p> : (
+        <Panel title={`${c.queue} (${open.length})`} icon={<MessageSquareWarning className="size-4 text-sky-600" aria-hidden />}>
+          {disputes.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.none}</p> : (
             <div className="grid gap-3">
               {disputes.map((d) => <DisputeCard key={d.dispute_id} d={d} row={byLot.get(d.lot_id)} lang={lang} canAct={canAct} fresh={fresh.has(d.dispute_id)} onChange={load} />)}
             </div>
           )}
         </Panel>
-        <Panel title={c.history} icon={<ReceiptText className="size-4 text-violet-600" aria-hidden />} bodyClassName="p-0">
+        <Panel title={c.history} icon={<ReceiptText className="size-4 text-sky-600" aria-hidden />} bodyClassName="p-0">
           <div className="scroll-thin overflow-x-auto">
-            <table className="w-full min-w-[620px] border-collapse text-[13px]">
+            <table className="w-full min-w-[620px] border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[12px] text-slate-500">
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-xs text-slate-500">
                   <th className="px-4 py-2 font-medium">{c.cols.when}</th><th className="px-2 py-2 font-medium">{c.cols.sale}</th>
                   <th className="px-2 py-2 font-medium">{c.cols.parties}</th><th className="px-2 py-2 text-right font-medium">{c.cols.amount}</th>
                   <th className="px-4 py-2 font-medium">{c.cols.status}</th>
@@ -155,25 +155,25 @@ export function BankDesk() {
                     <td className="num px-4 py-2.5 whitespace-nowrap text-slate-600">{when(r.locked_at)}</td>
                     <td className="px-2 py-2.5">
                       <div className="font-medium text-slate-900">{r.crop} · {Math.round(r.weight_kg).toLocaleString("en-IN")} kg</div>
-                      <div className="font-mono text-[11px] text-slate-500">{r.lot_id ?? r.escrow_id} · {r.kind}</div>
+                      <div className="font-mono text-xs text-slate-500">{r.lot_id ?? r.escrow_id} · {r.kind}</div>
                     </td>
-                    <td className="px-2 py-2.5 text-slate-700">{r.farmer} → {r.buyer}<div className="text-[12px] text-slate-500">{r.wallet} {r.wallet_masked}</div></td>
+                    <td className="px-2 py-2.5 text-slate-700">{r.farmer} → {r.buyer}<div className="text-xs text-slate-500">{r.wallet} {r.wallet_masked}</div></td>
                     <td className="num px-2 py-2.5 text-right font-semibold whitespace-nowrap text-slate-900">{tk(r.amount_tk, 0)}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex flex-wrap gap-1">
                         <Badge tone={STATUS_TONE[r.status]}>{c.status[r.status]}</Badge>
-                        {r.open_disputes > 0 && <Badge tone="violet">{c.flags.dispute}</Badge>}
+                        {r.open_disputes > 0 && <Badge tone="sky">{c.flags.dispute}</Badge>}
                         {r.at_risk && <Badge tone="red">{c.flags.risk}</Badge>}
                         {r.below_floor && <Badge tone="red">{c.flags.floor}</Badge>}
                       </div>
-                      {r.settled_at && <div className="num mt-0.5 text-[11.5px] text-slate-500">{when(r.settled_at)}</div>}
+                      {r.settled_at && <div className="num mt-0.5 text-xs text-slate-500">{when(r.settled_at)}</div>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="m-0 border-t border-slate-200 px-4 py-2.5 text-[12px] text-slate-500">{c.simulated}</p>
+          <p className="m-0 border-t border-slate-200 px-4 py-2.5 text-xs text-slate-500">{c.simulated}</p>
         </Panel>
       </div>
     </div>
@@ -202,24 +202,24 @@ function DisputeCard({ d, row, lang, canAct, fresh, onChange }: {
   };
 
   const action = (resolution: Resolution, label: string, variant: "primary" | "ghost" | "danger", icon?: ReactNode) => (
-    <Button variant={variant} className="min-h-9 px-3 text-[13px]" disabled={busy !== null} onClick={() => void resolve(resolution)}>
+    <Button variant={variant} className="min-h-9 px-3 text-xs" disabled={busy !== null} onClick={() => void resolve(resolution)}>
       {busy === resolution ? <Spinner /> : icon} {label}
     </Button>
   );
 
   return (
-    <article className={cn("rounded-xl bg-white p-3 ring-1 ring-inset", d.status === "OPEN" ? "ring-violet-600/25" : "ring-slate-200", fresh && "animate-flash")}>
+    <article className={cn("rounded-xl bg-white p-3 ring-1 ring-inset", d.status === "OPEN" ? "ring-sky-600/25" : "ring-slate-200", fresh && "animate-flash")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[14.5px] font-semibold text-slate-900">{KIND_LABEL[lang][d.kind]}</div>
-          <div className="text-[12.5px] text-slate-600">{c.raised(d.raised_by_name, d.raised_by_role)} · {when(d.opened_at)}</div>
-          {row && <div className="text-[12.5px] text-slate-600">{row.crop} · {Math.round(row.weight_kg).toLocaleString("en-IN")} kg · {row.farmer} → {row.buyer} · <span className="num font-semibold text-slate-800">{tk(row.amount_tk, 0)}</span> <Badge tone={STATUS_TONE[row.status]}>{c.status[row.status]}</Badge></div>}
+          <div className="text-sm font-semibold text-slate-900">{KIND_LABEL[lang][d.kind]}</div>
+          <div className="text-xs text-slate-600">{c.raised(d.raised_by_name, d.raised_by_role)} · {when(d.opened_at)}</div>
+          {row && <div className="text-xs text-slate-600">{row.crop} · {Math.round(row.weight_kg).toLocaleString("en-IN")} kg · {row.farmer} → {row.buyer} · <span className="num font-semibold text-slate-800">{tk(row.amount_tk, 0)}</span> <Badge tone={STATUS_TONE[row.status]}>{c.status[row.status]}</Badge></div>}
         </div>
-        <Badge tone={d.status === "OPEN" ? "violet" : "slate"}>{d.status === "OPEN" ? "Open" : "Resolved"}</Badge>
+        <Badge tone={d.status === "OPEN" ? "sky" : "slate"}>{d.status === "OPEN" ? "Open" : "Resolved"}</Badge>
       </div>
-      {d.note && <p className="m-0 mt-2 text-[13px] text-slate-700">“{d.note}”</p>}
+      {d.note && <p className="m-0 mt-2 text-xs text-slate-700">“{d.note}”</p>}
       {d.status === "RESOLVED" && d.resolution && (
-        <p className="m-0 mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[12.5px] text-slate-700 ring-1 ring-inset ring-slate-200">
+        <p className="m-0 mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-inset ring-slate-200">
           <BadgeCheck className="mr-1 inline size-3.5 text-emerald-700" aria-hidden />
           {RESOLUTION_LABEL[lang][d.resolution]}{d.resolution_note ? `: ${d.resolution_note}` : ""}{d.resolved_at ? ` · ${when(d.resolved_at)}` : ""}
         </p>
@@ -227,7 +227,7 @@ function DisputeCard({ d, row, lang, canAct, fresh, onChange }: {
       {d.status === "OPEN" && canAct && (
         <div className="mt-3 grid gap-2">
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={c.notePlaceholder}
-            className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
+            className="min-h-9 w-full rounded-lg bg-white px-2.5 text-xs text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
           <div className="flex flex-wrap gap-1.5">
             {held && action("RELEASE_TO_FARMER", c.release, "primary", <BadgeCheck className="size-4" aria-hidden />)}
             {held && action("KEEP_HOLDING", c.keep, "ghost", <Vault className="size-4" aria-hidden />)}

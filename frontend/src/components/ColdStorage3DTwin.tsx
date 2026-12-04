@@ -339,7 +339,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
           {busy === "reset" ? <Spinner /> : <RotateCcw className="size-4" aria-hidden />} {c.buttons.reset}
         </Button>
         {flood && (
-          <span className="text-[12.5px] text-amber-800">
+          <span className="text-xs text-amber-800">
             {fmt(c.floodLine, { red: flood.rows.filter((r) => r.alert_level === "RED").length, trucks: flood.early_harvest_dispatches.length })}
           </span>
         )}
@@ -352,15 +352,15 @@ function TelemetryChip({ icon, label, value, alert }: { icon: ReactNode; label: 
   return (
     <div className={cn("rounded-md px-2 py-1 ring-1 ring-inset backdrop-blur-sm",
       alert ? "bg-rose-950/70 text-rose-200 ring-rose-400/50" : "bg-slate-900/70 text-slate-100 ring-white/10")}>
-      <div className="flex items-center gap-1 text-[10.5px] text-slate-400">{icon}{label}</div>
-      <div className="font-mono text-[11.5px] font-semibold tabular-nums">{value}</div>
+      <div className="flex items-center gap-1 text-xs text-slate-500">{icon}{label}</div>
+      <div className="font-mono text-xs font-semibold tabular-nums">{value}</div>
     </div>
   );
 }
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
-    <span className="flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[11px] text-slate-200 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
+    <span className="flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs text-slate-200 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
       <span className={cn("size-2.5 rounded-sm", color)} /> {label}
     </span>
   );
