@@ -5,6 +5,17 @@ Newest first. Trained-model results are in [`README.md`](README.md#trained-model
 - **Cold-start resilience** (`frontend/src`). Login now waits for the server to wake, sessions survive a wake-up, expired sessions return to the login page, and a failed page load shows a reload prompt instead of a blank page.
 - **Honest data, phone fixes and a lighter workspace** (`frontend/src`). A banner says when sample data is showing because the server is not answering (admin truck-pool reset is disabled then), log out is reachable at every width, the language choice is remembered (Bangla by default on a Bangla browser), each seat and the 3D twin load only when needed and pause when hidden, hidden tabs stop polling, and screen readers and keyboard users get a skip link, page focus and arrow-key toggles.
 
+## Backend hardening (4 December 2026)
+
+- **Security-audit fixes** (`SECURITY.md` #19, #20, #29 to #34). `POST /market/bids/lock`, the truck-pool join and the
+  transit check now need a session, and a farmer's session may name only its own farmer ID (403); other roles keep
+  acting for a farmer, as the buyer and bank bid screen and the mobile app do. Password hashing is limited to two at a
+  time node-wide (503 with `Retry-After`), and sign-up checks duplicates before it hashes. A sign-up may hold 3 open
+  lots, the node 20 overflow truck pools, 50 injected anomalies; a JSON-RPC batch has at most 10 requests. `serve.py`
+  gains an `mcp` bucket (400 a minute) and a stricter `tts` one (10 a minute); uvicorn takes WebSocket frames of 8 KB at
+  most; the compose stack's ports bind to `127.0.0.1`. Checks: `check_security.py`, `check_auth.py`,
+  `check_marketplace.py`, `check_serve.py`.
+
 ## Answer engine, advisor language model, wider knowledge library and hardening (3 December 2026)
 
 - **Answer engine** (`backend/agents/answer_engine.py`). The agents still decide; a language model now words the

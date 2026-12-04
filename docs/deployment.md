@@ -11,6 +11,10 @@ Hardening for a public URL, all in `serve.py`:
   - `POST /automation/*` (truck-pool joins, resets and transit checks, and the n8n jobs);
   - `POST /mcp/simulate-anomaly` and `DELETE /mcp/anomalies`;
   - `POST /feedback`.
+- Two more per-visitor buckets: `POST /mcp`, `/mcp/call` and `/mcp/servers/*` at 400 a minute (the pages poll telemetry
+  through them: 10 a minute per workspace, up to 52 with the Himagar console open), and `POST /edge/tts` (the online
+  Bangla voice, which relays text to a third-party service) at 10 a minute.
+- The container starts uvicorn with `--ws-max-size 8192`, so an oversized WebSocket frame is refused before it is buffered.
 - The visitor is the rightmost public address in `X-Forwarded-For`, which the host's proxy saw; addresses the client
   writes before it are ignored.
 - CORS admits no other origin (`KNX_CORS_ORIGINS` is empty), because the page and the API share the service's origin.
@@ -200,7 +204,7 @@ curl -s $URL/api/docs | grep -c swagger-ui
 for i in $(seq 31); do curl -s -o /dev/null -w "%{http_code} " -X POST $URL/market/bids/lock -H "Content-Type: application/json" -d "{}"; done; echo
 ```
 
-Expect `"status":"ok"`, `200`, `1`, then thirty `422` and one `429`. The last check blocks your own writes for a
+Expect `"status":"ok"`, `200`, `1`, then thirty `401` (the lock needs a session; the limiter counts the request first) and one `429`. The last check blocks your own writes for a
 minute. If no `429` appears, the limiter is not seeing one address per visitor; report it before judging starts.
 While you are blocked, a write from another network (a phone hotspot) should still get `422`; if it gets `429`,
 the limit is shared by every visitor, which is safe but stricter. Then open `/os`, run a farmer request, and watch

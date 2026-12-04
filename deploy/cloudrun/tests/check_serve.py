@@ -72,15 +72,17 @@ with TestClient(serve.app) as client:
     assert client.post("/os").status_code == 405
 
     visitor = {"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}  # the client wrote 1.2.3.4; the edge proxy appended 5.6.7.8
+    # 401: the lock route needs a session, and the limiter counts the request before the route answers.
     for _ in range(serve.WRITES_PER_MINUTE):
-        assert client.post("/market/bids/lock", json={}, headers=visitor).status_code == 422
+        assert client.post("/market/bids/lock", json={}, headers=visitor).status_code == 401
     # The same visitor stays limited: through /api/, whatever the client writes first, and behind an internal hop.
     assert client.post("/api/market/bids/lock", json={}, headers={"X-Forwarded-For": "9.9.9.9, 5.6.7.8"}).status_code == 429
     assert client.delete("/mcp/anomalies", headers={"X-Forwarded-For": "5.6.7.8, 169.254.1.1"}).status_code == 429
-    assert client.post("/market/bids/lock", json={}, headers={"X-Forwarded-For": "5.6.7.9"}).status_code == 422
+    assert client.post("/market/bids/lock", json={}, headers={"X-Forwarded-For": "5.6.7.9"}).status_code == 401
     assert client.get("/mcp/anomalies", headers=visitor).status_code == 200  # reads stay open
 
-    # Logins and the heavy AI calls have their own buckets; the MCP calls the pages poll are never limited.
+    # Logins, MCP calls, the online voice and the heavy AI calls have their own buckets; the MCP one is roomy, because
+    # the pages poll telemetry through it.
     other = {"X-Forwarded-For": "7.7.7.7"}
     assert client.post("/auth/login", json={"user_id": "ADMIN-01"}, headers=other).status_code == 401  # admin needs the host password
     for _ in range(19):
@@ -89,6 +91,18 @@ with TestClient(serve.app) as client:
     assert client.post("/edge/grade-crop", json={}, headers=other).status_code == 422  # a separate bucket
     for _ in range(40):
         assert client.post("/mcp/call", json={}, headers=other).status_code != 429
+    mcp_limit = next(count for name, _, count, _ in serve.LIMITS if name == "mcp")
+    assert mcp_limit >= 400  # one workspace polls 10 to 52 times a minute; a room of pages shares the address
+    poller = {"X-Forwarded-For": "6.6.6.7"}
+    for _ in range(mcp_limit):
+        assert client.post("/mcp", json={}, headers=poller).status_code != 429
+    assert client.post("/mcp/call", json={}, headers=poller).status_code == 429
+    assert client.get("/mcp/tools", headers=poller).status_code == 200  # reads stay open
+    voice = {"X-Forwarded-For": "6.6.6.6"}  # /edge/tts has its own bucket, counted before the generic AI one
+    for _ in range(10):
+        assert client.post("/edge/tts", json={}, headers=voice).status_code == 422
+    assert client.post("/edge/tts", json={}, headers=voice).status_code == 429
+    assert client.post("/edge/grade-crop", json={}, headers=voice).status_code == 422  # the AI bucket is untouched
 
     page = client.get("/")
     assert page.headers["x-frame-options"] == "DENY" and page.headers["x-content-type-options"] == "nosniff"
@@ -105,7 +119,7 @@ with TestClient(serve.app) as client:
     # Request bodies: 413 over 512 KB (8 MB for a crop photo), by Content-Length or counted when streamed without one.
     big, kb = {"Content-Type": "application/json", "X-Forwarded-For": "8.8.4.4"}, 1024
     assert client.post("/market/bids/lock", content=b" " * (512 * kb + 1), headers=big).status_code == 413
-    assert client.post("/market/bids/lock", content=b"{}" + b" " * (512 * kb - 2), headers=big).status_code == 422  # at the limit
+    assert client.post("/market/bids/lock", content=b"{}" + b" " * (512 * kb - 2), headers=big).status_code == 401  # at the limit
     assert client.post("/edge/grade-crop", content=b"{}" + b" " * (2 * kb * kb), headers=big).status_code == 422  # a photo fits
     assert client.post("/api/edge/grade-crop", content=b" " * (8 * kb * kb + 1), headers=big).status_code == 413
     assert client.post("/edge/verify-certificate", content=b" " * (600 * kb), headers=big).status_code == 413

@@ -173,4 +173,21 @@ with TestClient(app) as client:
     assert len(after_reset) == len(auth.SEED_USERS) and not any(u["self_registered"] for u in after_reset)
     assert client.get("/auth/me", headers=bearer(farmer_token)).status_code == 401 and signup(1).status_code == 201
 
+    # Password hashing takes at most HASH_SLOTS at once. With none free, a password login or a new sign-up is turned away
+    # (503, Retry-After); quick login hashes nothing, and a duplicate sign-up is refused (409) before it needs a slot.
+    auth.HASH_WAIT_S = 0.05
+    held = [auth.HASH_SLOTS.acquire() for _ in range(2)]
+    try:
+        busy = client.post("/auth/login", json={"user_id": "FARM-RAN-001", "password": auth.DEMO_PASSWORD})
+        assert busy.status_code == 503 and busy.headers["retry-after"] == "3", busy.text
+        assert client.post("/auth/login", json={"user_id": "FARM-RAN-001"}).status_code == 200
+        assert signup(1).status_code == 409
+        assert signup(3).status_code == 503
+    finally:
+        for _ in held:
+            auth.HASH_SLOTS.release()
+        auth.HASH_WAIT_S = 2.0
+    assert signup(3).status_code == 201 and client.post(
+        "/auth/login", json={"user_id": "FARM-RAN-001", "password": auth.DEMO_PASSWORD}).status_code == 200
+
 print("auth.py: all checks passed")

@@ -47,7 +47,11 @@ jobs:
           hub=$(jq -r '.bids[0].hub_id' <<<"$bids")
           body=$(jq -n --arg hub "$hub" '{crop: "Cardinal Potato", origin_district: "Bogura", weight_kg: 400, grade: "B",
                  hub_id: $hub, wallet: "bKash", wallet_number: "01711223344", farmer_id: "FARM-CI-001"}')
-          lock() { curl -fsS -X POST http://localhost:8000/market/bids/lock -H 'Content-Type: application/json' -d "$body"; }
+          # The lock needs a session; the token outlives the restart (same signing key, accounts kept in the state volume).
+          token=$(curl -fsS -X POST http://localhost:8000/auth/login -H 'Content-Type: application/json' \
+            -d '{"user_id": "BUY-DHK-01"}' | jq -r '.token')
+          lock() { curl -fsS -X POST http://localhost:8000/market/bids/lock -H 'Content-Type: application/json' \
+            -H "Authorization: Bearer $token" -d "$body"; }
           first=$(lock | jq -r '.escrow_id')
           docker compose restart backend
           for i in $(seq 1 60); do curl -fsS http://localhost:8000/health >/dev/null 2>&1 && break; sleep 2; done

@@ -21,6 +21,8 @@ import re
 import secrets
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -208,6 +210,22 @@ def password_matches(password: str, stored: str) -> bool:
     return hmac.compare_digest(candidate.hex(), digest)
 
 
+HASH_SLOTS = threading.BoundedSemaphore(2)  # PBKDF2 runs on this node at most twice at once: it has a fraction of a CPU
+HASH_WAIT_S = 2.0  # how long a login or sign-up waits for a slot before it is turned away
+
+
+@contextmanager
+def hash_slot() -> Iterator[None]:
+    """One of the node's password-hashing slots, or HTTP 503 with Retry-After when none frees up within HASH_WAIT_S."""
+    if not HASH_SLOTS.acquire(timeout=HASH_WAIT_S):
+        raise HTTPException(status_code=503, headers={"Retry-After": "3"},
+                            detail="The node is busy checking passwords; try again in a few seconds.")
+    try:
+        yield
+    finally:
+        HASH_SLOTS.release()
+
+
 class UserBook:
     """Accounts, their password hashes and sign-ups' KYC digests, kept in .state/users.json and written atomically on
     every change. Hashes and digests never leave this class: the API returns `User`, which has neither."""
@@ -289,25 +307,35 @@ class UserBook:
         if admin_password and user.role is Role.ADMIN:
             if not hmac.compare_digest(password.encode(), admin_password.encode()):
                 raise HTTPException(status_code=401, detail="Admin accounts need the admin password on this server.")
-        elif not password_matches(password, self.password_hashes[user.user_id]):
-            raise HTTPException(status_code=401, detail="Wrong account ID or password.")
+        else:
+            with hash_slot():
+                matches = password_matches(password, self.password_hashes[user.user_id])
+            if not matches:
+                raise HTTPException(status_code=401, detail="Wrong account ID or password.")
+
+    def _refuse_if_taken(self, digests: dict[str, str]) -> None:
+        """The sign-up cap and the duplicate national ID and phone checks; the caller holds the lock."""
+        if sum(u.self_registered for u in self.users.values()) >= MAX_SELF_REGISTERED:
+            raise HTTPException(status_code=429, detail="Sign-ups are paused on this demo node.")
+        if any(d["nid"] == digests["nid"] for d in self.kyc_digests.values()):
+            raise HTTPException(status_code=409, detail="An account with this national ID already exists.")
+        if any(d["phone"] == digests["phone"] for d in self.kyc_digests.values()):
+            raise HTTPException(status_code=409, detail="An account with this phone number already exists.")
 
     def register(self, body: Registration) -> User:
         """A self-registered account: active for farmers, buyers and drivers, waiting for an admin for the others."""
         role = Role(body.role)
         digests = {"nid": kyc_digest("nid", body.nid), "phone": kyc_digest("phone", body.phone),
                    "wallet": kyc_digest("wallet", body.wallet_number)}
-        password_hash = hash_password(body.password)  # slow on purpose, so outside the lock
         letters = re.sub(r"[^A-Z]", "", body.district.upper())
         district_code = "DHK" if letters.startswith("DHAKA") else letters[:3] if len(letters) >= 3 else "BGD"
         pending = role in REVIEWED_ROLES
         with self._lock:
-            if sum(u.self_registered for u in self.users.values()) >= MAX_SELF_REGISTERED:
-                raise HTTPException(status_code=429, detail="Sign-ups are paused on this demo node.")
-            if any(d["nid"] == digests["nid"] for d in self.kyc_digests.values()):
-                raise HTTPException(status_code=409, detail="An account with this national ID already exists.")
-            if any(d["phone"] == digests["phone"] for d in self.kyc_digests.values()):
-                raise HTTPException(status_code=409, detail="An account with this phone number already exists.")
+            self._refuse_if_taken(digests)  # cheap, so before the hash: a refused sign-up costs the node no PBKDF2
+        with hash_slot():
+            password_hash = hash_password(body.password)  # slow on purpose, so outside the lock
+        with self._lock:
+            self._refuse_if_taken(digests)  # again: another sign-up may have taken them while this one hashed
             user_id = ""
             while not user_id or user_id in self.users:
                 user_id = f"{ID_PREFIX[role]}-{district_code}-{''.join(secrets.choice(ID_ALPHABET) for _ in range(4))}"
@@ -415,6 +443,13 @@ def admin_user(user: Annotated[User, Depends(current_user)]) -> User:
     if user.role is not Role.ADMIN:
         raise HTTPException(status_code=403, detail="Admin accounts only.")
     return user
+
+
+def own_farmer_id(user: User, farmer_id: str) -> None:
+    """A farmer session may act only for its own account. Every other role passes: buyers' and banks' bid screens, co-op
+    desks and the mobile app's non-farmer seats name a seeded farmer (a default or a typed ID) on that farmer's behalf."""
+    if user.role is Role.FARMER and farmer_id.strip().upper() != user.user_id:
+        raise HTTPException(status_code=403, detail="A farmer account can act only for its own farmer ID.")
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])

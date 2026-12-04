@@ -32,6 +32,7 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
+MAX_BATCH = 10  # requests in one JSON-RPC batch: each runs in turn on the node's one small CPU
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -226,6 +227,8 @@ class JsonRpcDispatcher:
         if isinstance(payload, list):
             if not payload:
                 return _error_response(None, INVALID_REQUEST, "Empty JSON-RPC batch")
+            if len(payload) > MAX_BATCH:
+                return _error_response(None, INVALID_REQUEST, f"JSON-RPC batch too large: at most {MAX_BATCH} requests")
             replies = [reply for item in payload if (reply := await self._dispatch_one(item)) is not None]
             return replies or None
         return await self._dispatch_one(payload)

@@ -18,6 +18,7 @@ from typing import Any, Literal
 from config import now_bdt
 
 AnomalyType = Literal["cold_chamber_power_cut", "haor_flash_flood"]
+MAX_ANOMALIES = 50  # injected anomalies kept at once (each lives up to 72 h and /health reads them); past it the oldest go
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,8 @@ class AnomalyStore:
             expires_at=activated + timedelta(minutes=duration_minutes),
         )
         with self._lock:
+            while len(self._items) >= MAX_ANOMALIES:
+                del self._items[next(iter(self._items))]  # dicts keep insertion order: the oldest goes first
             self._items[anomaly.anomaly_id] = anomaly
         return anomaly
 
