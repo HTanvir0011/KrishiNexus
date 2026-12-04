@@ -174,7 +174,7 @@ export function LoginPage() {
     <div className="relative isolate overflow-hidden">
     <div className="hero-ground" aria-hidden />
     <RouteLines />
-    <main className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
+    <main id="main" className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
       <section aria-labelledby="login-heading" className="flex min-h-[calc(100vh_-_var(--nav-h)_-_86px)] items-center justify-center py-10">
         <div className="w-full max-w-[400px] animate-rise">
           <div className="surface rounded-2xl p-6 sm:p-7">

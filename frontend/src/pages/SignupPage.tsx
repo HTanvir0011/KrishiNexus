@@ -400,7 +400,7 @@ function Shell({ wide = false, children }: { wide?: boolean; children: ReactNode
   return (
     <div className="relative isolate overflow-hidden">
       <div className="hero-ground" aria-hidden />
-      <main className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
+      <main id="main" className={cn("mx-auto px-4 pt-8 pb-16 sm:px-6", wide ? "max-w-[760px]" : "max-w-[480px]")}>
         <div className="animate-rise">{children}</div>
       </main>
     </div>
