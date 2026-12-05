@@ -2,7 +2,7 @@ import { CircleCheck, CircleDashed, CloudRain, PlugZap, Power, RotateCcw, Siren,
 import { useState, type ReactNode } from "react";
 
 import { api, ApiError, type ChamberTelemetry, type QuotaFacility } from "../api/client";
-import { Badge, Button, Panel, Spinner } from "../components/ui";
+import { Badge, Button, Field, INPUT, Panel, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { getState, pushAlert, setState, useAppState } from "../state/store";
@@ -63,7 +63,6 @@ const COPY = {
 };
 
 const mt = (t: number) => `${Math.round(t).toLocaleString("en-IN")} t`;
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 
 /**
  * The cold store's incident desk: what is wrong right now (grid, generator, warming chambers), the drills that cause it,
@@ -141,22 +140,22 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
 
         <section aria-label={c.drills} className="grid content-start gap-2">
           <h3 className="m-0 text-xs font-semibold text-slate-700">{c.drills}</h3>
-          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.target}
-            <select value={target} onChange={(e) => setTarget(e.target.value)} className={FIELD}>
+          <Field id="incident-target" label={c.target}>
+            <select id="incident-target" value={target} onChange={(e) => setTarget(e.target.value)} className={INPUT}>
               <option value="ALL">{c.whole}</option>
               {Array.from({ length: facility.chambers }, (_, i) => `CH-${String(i + 1).padStart(2, "0")}`).map((id) => <option key={id}>{id}</option>)}
             </select>
-          </label>
-          <Button variant="amber" className="min-h-10 justify-start" disabled={busy !== null} onClick={() => void cut(false)}>
+          </Field>
+          <Button variant="accent" className="justify-start" disabled={busy !== null} onClick={() => void cut(false)}>
             {busy === "grid" ? <Spinner /> : <ZapOff className="size-4" aria-hidden />} {c.gridFail}
           </Button>
-          <Button variant="danger" className="min-h-10 justify-start" disabled={busy !== null} onClick={() => void cut(true)}>
+          <Button variant="danger" className="justify-start" disabled={busy !== null} onClick={() => void cut(true)}>
             {busy === "total" ? <Spinner /> : <Siren className="size-4" aria-hidden />} {c.total}
           </Button>
-          <Button variant="ghost" className="min-h-10 justify-start" disabled={busy !== null} onClick={() => void floodDrill()}>
+          <Button variant="ghost" className="justify-start" disabled={busy !== null} onClick={() => void floodDrill()}>
             {busy === "flood" ? <Spinner /> : <CloudRain className="size-4 text-sky-700" aria-hidden />} {c.flood}
           </Button>
-          <Button variant="primary" className="min-h-10 justify-start" disabled={busy !== null} onClick={() => void restore()}>
+          <Button variant="primary" className="justify-start" disabled={busy !== null} onClick={() => void restore()}>
             {busy === "restore" ? <Spinner /> : <RotateCcw className="size-4" aria-hidden />} {c.restore}
           </Button>
         </section>

@@ -5,7 +5,7 @@ import { api, ApiError, type PoolLot, type PoolView } from "../api/client";
 import { cn, kg, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { refreshPools, setState, useAppState } from "../state/store";
-import { Badge, Button, Panel, ProgressBar, Spinner } from "./ui";
+import { Badge, Button, Field, INPUT, Panel, ProgressBar, Spinner } from "./ui";
 
 const R = 128;
 const C = 150;
@@ -128,11 +128,11 @@ export function TruckPoolMap({ className }: { className?: string }) {
   };
 
   return (
-    <Panel className={className} icon={<Truck className="size-4 text-amber-600" aria-hidden />}
+    <Panel className={className} icon={<Truck className="size-4" aria-hidden />}
       title={pool ? `${c.title} · ${pool.upazila}, ${pool.district}` : c.title}
       actions={
         <select value={pool?.pool_id ?? ""} onChange={(e) => setState({ focusPoolId: e.target.value })} aria-label={c.selectPool}
-          className="min-h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800">
+          className={cn(INPUT, "w-auto text-sm")}>
           {pools.map((p) => <option key={p.pool_id} value={p.pool_id}>{p.pool_id}</option>)}
         </select>
       }
@@ -161,9 +161,9 @@ export function TruckPoolMap({ className }: { className?: string }) {
               <text x={C} y={C + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#ffffff">5T</text>
               <text x={C + R - 4} y={C - 5} textAnchor="end" fontSize="10" fill="#64748b">{pool.union_radius_km} km</text>
             </svg>
-            <div className="absolute top-0 left-0 flex items-center gap-1 text-xs text-slate-600"><MapPin className="size-3.5" aria-hidden /> {pool.union}</div>
+            <div className="absolute top-0 left-0 flex items-center gap-1 text-xs text-muted"><MapPin className="size-3.5" aria-hidden /> {pool.union}</div>
           </div>
-          <div className="flex justify-center gap-3 text-xs text-slate-600">
+          <div className="flex justify-center gap-3 text-xs text-muted">
             {(["A", "B", "C"] as const).map((g) => (
               <span key={g} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: GRADE_FILL[g] }} /> {c.grade}-{g}</span>
             ))}
@@ -171,10 +171,10 @@ export function TruckPoolMap({ className }: { className?: string }) {
 
           <div>
             <div className="mb-1 flex items-baseline justify-between text-xs">
-              <span className="num text-slate-900">{kg(pool.loaded_kg)} / {kg(pool.capacity_kg)}</span>
+              <span className="num text-ink">{kg(pool.loaded_kg)} / {kg(pool.capacity_kg)}</span>
               {pool.status === "DISPATCHED"
-                ? <Badge tone="amber"><Lock className="size-3" aria-hidden /> {c.dispatchLocked}</Badge>
-                : <span className="text-slate-600">{fmt(c.toFill, { kg: kg(pool.remaining_kg) })}</span>}
+                ? <Badge tone="amber" icon={Lock}>{c.dispatchLocked}</Badge>
+                : <span className="text-muted">{fmt(c.toFill, { kg: kg(pool.remaining_kg) })}</span>}
             </div>
             <ProgressBar value={pool.loaded_kg} max={pool.capacity_kg} tone={pool.status === "DISPATCHED" ? "amber" : "emerald"} />
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -184,20 +184,20 @@ export function TruckPoolMap({ className }: { className?: string }) {
             </div>
           </div>
 
-          <dl className="m-0 grid gap-2 rounded-lg bg-slate-50 p-3 text-xs ring-1 ring-inset ring-slate-200">
+          <dl className="m-0 grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs">
             <div className="flex justify-between gap-3">
-              <dt className="text-slate-500">{c.freight}</dt>
-              <dd className="m-0 text-right text-slate-800">{c.freightDetail}</dd>
+              <dt className="text-muted">{c.freight}</dt>
+              <dd className="m-0 text-right text-ink">{c.freightDetail}</dd>
             </div>
             {leg && (
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">{c.thisLot}</dt>
-                <dd className="num m-0 text-right text-slate-900">{fmt(c.lotNumbers, { freight: tk(leg.pooled_transport_tk_per_kg), net: tk(leg.b2b_net_tk_per_kg) })}</dd>
+                <dt className="text-muted">{c.thisLot}</dt>
+                <dd className="num m-0 text-right text-ink">{fmt(c.lotNumbers, { freight: tk(leg.pooled_transport_tk_per_kg), net: tk(leg.b2b_net_tk_per_kg) })}</dd>
               </div>
             )}
             <div className="flex justify-between gap-3">
-              <dt className="text-slate-500">{c.destination}</dt>
-              <dd className={cn("m-0 text-right", destination ? "text-slate-900" : "text-slate-500")}>{destination ?? c.destinationPending}</dd>
+              <dt className="text-muted">{c.destination}</dt>
+              <dd className={cn("m-0 text-right", destination ? "text-ink" : "text-muted")}>{destination ?? c.destinationPending}</dd>
             </div>
           </dl>
 
@@ -207,11 +207,11 @@ export function TruckPoolMap({ className }: { className?: string }) {
               <div className="num font-medium text-amber-800">
                 {fmt(c.dispatchLine, { price: tk(pool.dispatch.contract_price_tk_per_kg), escrow: pool.dispatch.escrow_id, amount: tk(pool.dispatch.escrow_amount_tk, 0), eta: pool.dispatch.eta_hours.toFixed(1) })}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <label className="flex items-center gap-1.5"><Thermometer className="size-3.5" aria-hidden /> {c.heat}
-                  <input type="number" min={-5} max={55} value={heatC} onChange={(e) => setHeatC(Number(e.target.value))}
-                    className="num w-16 rounded-md bg-white px-1.5 py-0.5 text-slate-900 ring-1 ring-inset ring-amber-600/30" /> °C
-                </label>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <Field id="truck-heat" label={<span className="inline-flex items-center gap-1.5"><Thermometer className="size-3.5" aria-hidden /> {c.heat} (°C)</span>}>
+                  <input id="truck-heat" type="number" min={-5} max={55} value={heatC} onChange={(e) => setHeatC(Number(e.target.value))}
+                    className={cn(INPUT, "num w-28")} />
+                </Field>
                 <Button onClick={() => void checkHeat()} disabled={checking}>{checking ? <Spinner /> : null} {c.heatCheck}</Button>
               </div>
               {check && <p role="status" className="m-0 mt-1.5">{transitLine(c[check.event_type as keyof typeof TRANSIT_EVENTS], check.data)}</p>}

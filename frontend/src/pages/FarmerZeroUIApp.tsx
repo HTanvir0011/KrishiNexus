@@ -1,11 +1,11 @@
-import { Ban, Camera, Check, CloudRain, ImageUp, Landmark, Mic, ScanLine, ShieldCheck, Snowflake, ThumbsDown, ThumbsUp, Truck, Volume2, WifiOff } from "lucide-react";
+import { Ban, Camera, Check, CloudRain, ImageUp, Landmark, Mic, ScanLine, ShieldCheck, Snowflake, ThumbsDown, ThumbsUp, Truck, Volume2, Wifi, WifiOff } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, ApiError, type Crop, type GradeableCrop, type SamplePreset, type VoiceInteractBody } from "../api/client";
 import { AnswerCard, AnswerPending } from "../components/AnswerCard";
 import { CameraDialog, downscalePhoto } from "../components/CameraCapture";
 import { CertificateCard, OpticalGraderCanvas, SCAN_DURATION_MS, WarningNote } from "../components/OpticalGraderCanvas";
-import { Badge, Button, Spinner } from "../components/ui";
+import { Badge, Button, Field, INPUT, Spinner } from "../components/ui";
 import { isUnanswered, refusalOf } from "../lib/answer";
 import { bnDigits, cn, kg, tk } from "../lib/format";
 import { riverLine } from "../lib/river";
@@ -57,8 +57,6 @@ function storedConsent(): boolean {
     return false;
   }
 }
-
-const SELECT_CLASS = "min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900";
 
 export function FarmerZeroUIApp({ className }: { className?: string }) {
   const offline = useAppState((s) => s.offlineMode);
@@ -328,14 +326,14 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
   return (
     <div className={cn("flex justify-center", className)}>
       <div className="flex w-full max-w-[400px] flex-col overflow-hidden rounded-[2.25rem] border-[10px] border-slate-900 bg-white shadow-lift max-sm:max-w-none max-sm:rounded-2xl max-sm:border max-sm:border-slate-200 max-sm:shadow-card">
-        <div className="flex items-center justify-between bg-emerald-700 px-4 py-3 text-white">
+        <div className="flex items-center justify-between bg-brand px-4 py-3 text-white">
           <div>
             <div lang="bn" className="text-lg font-semibold">কৃষিনেক্সাস কৃষক</div>
             <div className="text-xs text-emerald-100">{me ? `${me.name}${me.district ? ` · ${me.district}` : ""}` : "Farmer companion · voice and camera"}</div>
           </div>
           {offline
             ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"><WifiOff className="size-3" /> Offline kiosk</span>
-            : <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2 py-0.5 text-xs font-medium text-white">Online</span>}
+            : <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2 py-0.5 text-xs font-medium text-white"><Wifi className="size-3" aria-hidden /> Online</span>}
         </div>
 
         <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -346,10 +344,10 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               {PRESETS.map((p) => (
                 <button key={p.id} type="button" onClick={() => void runVoice(p)} disabled={busy !== null || cooling}
                   className={cn("flex min-h-14 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-inset transition-colors disabled:opacity-60",
-                    selected.id === p.id ? "bg-emerald-50 ring-2 ring-emerald-700" : "bg-white ring-slate-300 hover:bg-slate-50")}>
+                    selected.id === p.id ? "bg-emerald-50 ring-2 ring-brand" : "bg-white ring-slate-300 hover:bg-canvas")}>
                   <span className="min-w-0">
-                    <span lang="bn" className="voice block truncate text-lg leading-tight text-slate-900">{p.title}</span>
-                    <span className="block truncate text-xs text-slate-600">{p.subtitle}</span>
+                    <span lang="bn" className="voice block truncate text-lg leading-tight text-ink">{p.title}</span>
+                    <span className="block truncate text-xs text-muted">{p.subtitle}</span>
                   </span>
                   {busy === "voice" && selected.id === p.id && <Spinner className="shrink-0 text-emerald-700" />}
                 </button>
@@ -358,13 +356,13 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             <button type="button" onClick={toggleMic} disabled={(busy !== null && !listening) || cooling}
               title={offline || !speechRecognitionSupported() ? "Speak in Bangla; the kiosk transcribes it with its own Whisper model" : "Speak in Bangla"}
               className={cn("mt-2 flex w-full min-h-14 items-center gap-3 rounded-xl px-3.5 text-left ring-1 ring-inset transition-colors",
-                listening ? "bg-rose-50 ring-rose-600/40" : "bg-slate-50 ring-slate-300 hover:bg-slate-100")}>
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-white shadow-sm", listening ? "bg-rose-600" : "bg-emerald-700")}>
+                listening ? "bg-rose-50 ring-rose-600/40" : "bg-canvas ring-slate-300 hover:bg-slate-100")}>
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-white shadow-sm", listening ? "bg-rose-600" : "bg-brand")}>
                 <Mic className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span lang="bn" className="block text-base font-semibold text-slate-900">{listening ? "শুনছি…" : "নিজের প্রশ্ন বলুন"}</span>
-                <span className="block text-xs text-slate-600">{listening ? "Listening, tap to stop" : "Speak your own question in Bangla"}</span>
+                <span lang="bn" className="block text-base font-semibold text-ink">{listening ? "শুনছি…" : "নিজের প্রশ্ন বলুন"}</span>
+                <span className="block text-xs text-muted">{listening ? "Listening, tap to stop" : "Speak your own question in Bangla"}</span>
               </span>
               <span className="flex h-6 items-end gap-0.5" aria-hidden>
                 {Array.from({ length: 7 }, (_, i) => (
@@ -381,18 +379,18 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               <label className="sr-only" htmlFor="farmer-typed">Type your question</label>
               <input id="farmer-typed" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={600} lang="bn"
                 placeholder="অথবা লিখুন · or type your question"
-                className="min-h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-base text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
+                className={cn(INPUT, "min-w-0 flex-1")} />
               <Button variant="primary" type="submit" className="min-h-11" disabled={busy !== null || cooling || !typed.trim()}>
                 <span lang="bn">পাঠান</span>
               </Button>
             </form>
-            <div className="mt-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+            <div className="mt-2 rounded-xl bg-canvas p-3 ring-1 ring-inset ring-line">
               {transcript === null
                 ? <>
-                  {heard && <p lang="bn" className="voice m-0 mb-2 text-base leading-relaxed text-slate-900">{heard}</p>}
+                  {heard && <p lang="bn" className="voice m-0 mb-2 text-base leading-relaxed text-ink">{heard}</p>}
                   <AnswerPending since={asked.at} lang="both" />
                 </>
-                : <p lang="bn" className="voice m-0 text-base leading-relaxed text-slate-900">{transcript}</p>}
+                : <p lang="bn" className="voice m-0 text-base leading-relaxed text-ink">{transcript}</p>}
               {result && busy !== "voice" && (
                 <div className="mt-2 flex flex-wrap gap-1">
                   <Badge tone="sky">{result.transcription.dialect}</Badge>
@@ -426,7 +424,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
           <section aria-labelledby="farmer-step-2">
             <StepTitle id="farmer-step-2" n={2} bn="ফসল স্ক্যান" en="Scan the harvest" />
             <select value={scanCrop} onChange={(e) => setScanCrop(e.target.value as GradeableCrop)} aria-label="Crop to scan"
-              className={cn(SELECT_CLASS, "mb-2 w-full")}>
+              className={cn(INPUT, "mb-2 text-sm")}>
               {SCAN_CROPS.map((crop) => <option key={crop}>{crop}</option>)}
             </select>
             <OpticalGraderCanvas result={grade} crop={grade?.crop ?? scanCrop} scanStartedAt={scanStartedAt} photo={photo} />
@@ -436,7 +434,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             <div className="mt-2 flex flex-wrap gap-2">
               <div className="grid min-w-0 grow basis-48 gap-2">
                 <select value={scanQuality} onChange={(e) => setScanQuality(e.target.value as SamplePreset)} aria-label="Sample lot"
-                  className={SELECT_CLASS}>
+                  className={cn(INPUT, "text-sm")}>
                   {SCAN_QUALITIES.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
                 </select>
                 <Button variant="ghost" className="min-h-11" onClick={() => void scan()} disabled={busy !== null}>
@@ -445,7 +443,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               </div>
               <div className="grid min-w-0 grow basis-48 gap-2">
                 <select value={photoWidthMm} onChange={(e) => setPhotoWidthMm(Number(e.target.value))} aria-label="How wide the photo is"
-                  className={SELECT_CLASS}>
+                  className={cn(INPUT, "text-sm")}>
                   {PHOTO_WIDTHS.map((w) => <option key={w.mm} value={w.mm}>{w.label}</option>)}
                 </select>
                 <Button variant="ghost" className="min-h-11" onClick={() => withConsent(() => photoInput.current?.click())} disabled={busy !== null}>
@@ -483,7 +481,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             <div className="rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
               <p lang="bn" className="voice m-0 text-base text-amber-900">{result.follow_up_question_bn}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button variant="ghost" className="min-h-10" onClick={() => void listen("bn-BD")}>
+                <Button variant="ghost" onClick={() => void listen("bn-BD")}>
                   <Volume2 className="size-4" aria-hidden /> <span lang="bn">শুনুন</span>
                 </Button>
                 <span className="text-xs text-amber-900/80">
@@ -499,13 +497,6 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               {state
                 ? <StepTitle id="farmer-step-3" n={3} bn="সিদ্ধান্ত" en="Your decision" />
                 : <StepTitle id="farmer-step-3" n={3} bn="উত্তর" en="Your answer" />}
-
-              {flood && (
-                <DecisionCard tone={flood.flood_alert_level === "RED" ? "rose" : flood.flood_alert_level === "GREEN" ? "emerald" : "amber"}
-                  icon={<CloudRain className="size-5" aria-hidden />} bn="হাওর বন্যার সতর্কতা" en="Haor flood alert (Sentinel-1)"
-                  value={`${flood.flood_breach_probability_pct?.toFixed(1)}%`}
-                  detail={`Chance the embankment breaks in 72 hours · ${flood.flood_alert_level?.toLowerCase()} · SAR ${flood.sar_backscatter_db} dB${river ? `. ${river}` : ""}`} />
-              )}
 
               {offer !== null && spotValue !== null && (
                 <DecisionCard tone="rose" icon={<Ban className="size-5" aria-hidden />} bn="ফড়িয়ার দাম" en="Faria's offer"
@@ -533,6 +524,13 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                   value={tk(pooledValue, 0)} detail={`${tk(syn.b2b_net_tk_per_kg)}/kg to ${syn.best_hub_name}`} />
               )}
 
+              {flood && (
+                <DecisionCard tone={flood.flood_alert_level === "RED" ? "rose" : flood.flood_alert_level === "GREEN" ? "emerald" : "amber"}
+                  icon={<CloudRain className="size-5" aria-hidden />} bn="হাওর বন্যার সতর্কতা" en="Haor flood alert (Sentinel-1)"
+                  value={`${flood.flood_breach_probability_pct?.toFixed(1)}%`}
+                  detail={`Chance the embankment breaks in 72 hours · ${flood.flood_alert_level?.toLowerCase()} · SAR ${flood.sar_backscatter_db} dB${river ? `. ${river}` : ""}`} />
+              )}
+
               {!cold?.circuit_breaker && credit?.loan_eligible && (
                 <p className="m-0 flex items-center gap-2 text-xs text-slate-700">
                   <Landmark className="size-4 text-sky-600" aria-hidden /> Credit score {credit.credit_score}: {tk(credit.loan_amount_tk, 0)} at {credit.annual_rate_pct}% pre-approved
@@ -547,7 +545,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 {notice && <p className="m-0 mt-1 text-xs text-slate-600" role="status">{notice}</p>}
               </AnswerCard>
               {me && state && (
-                <Link to="/os/trade" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-3 text-base font-semibold text-white no-underline shadow-sm hover:bg-amber-700">
+                <Link to="/os/trade" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-base font-semibold text-on-accent no-underline shadow-sm hover:bg-amber-300">
                   <span lang="bn">সরাসরি ক্রেতাদের কাছে বেচুন</span> · Sell directly to buyers →
                 </Link>
               )}
@@ -562,9 +560,9 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
 
 function StepTitle({ id, n, bn, en }: { id: string; n: number; bn: string; en: string }) {
   return (
-    <h3 id={id} className="m-0 mb-2 flex items-baseline gap-2 text-sm font-semibold text-slate-900">
-      <span className="num grid size-6 shrink-0 place-items-center self-center rounded-full bg-slate-900 text-xs text-white">{bnDigits(n)}</span>
-      <span lang="bn">{bn}</span><span className="font-normal text-slate-500">{en}</span>
+    <h3 id={id} className="m-0 mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink">
+      <span className="num grid size-6 shrink-0 place-items-center self-center rounded-full bg-ink text-xs text-white">{bnDigits(n)}</span>
+      <span lang="bn">{bn}</span><span className="font-normal text-muted">{en}</span>
     </h3>
   );
 }
@@ -593,8 +591,8 @@ function DecisionCard({ tone, icon, bn, en, value, detail, struck = false, recom
       <div className="flex items-start gap-2.5">
         <span className={cn("mt-0.5", t.icon)}>{icon}</span>
         <div className="min-w-0 flex-1">
-          <div lang="bn" className="text-base font-semibold text-slate-900">{bn}</div>
-          <div className="text-xs text-slate-600">{en}{recommended && <Badge tone="emerald" className="ml-1.5">Recommended</Badge>}</div>
+          <div lang="bn" className="text-base font-semibold text-ink">{bn}</div>
+          <div className="text-xs text-muted">{en}{recommended && <Badge tone="emerald" className="ml-1.5">Recommended</Badge>}</div>
         </div>
         <div className={cn("num shrink-0 text-xl", t.value, struck && "line-through decoration-2")}>{value}</div>
       </div>
@@ -616,7 +614,7 @@ function RecommendedTruck({ value, perKg, hub, freight, pool, dispatched, busy, 
   onJoin: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-emerald-700 p-4 text-white shadow-lift">
+    <div className="rounded-2xl bg-brand p-4 text-white shadow-lift">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-100"><Truck className="size-4" aria-hidden /> Recommended · 5-ton pooled truck</div>
@@ -693,13 +691,13 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
     return <p className="m-0 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 ring-1 ring-inset ring-slate-200" role="status"><span lang="bn">ধন্যবাদ!</span> Thank you, your answer helps us improve.</p>;
   }
   return (
-    <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
-      <div className="text-sm font-semibold text-slate-900"><span lang="bn">পরামর্শটি কি কাজে লাগল?</span> <span className="font-normal text-slate-600">Was this advice useful?</span></div>
+    <div className="rounded-xl bg-canvas p-3 ring-1 ring-inset ring-line">
+      <div className="text-sm font-semibold text-ink"><span lang="bn">পরামর্শটি কি কাজে লাগল?</span> <span className="font-normal text-muted">Was this advice useful?</span></div>
       <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Was this advice useful?">
         {([true, false] as const).map((value) => (
           <button key={String(value)} type="button" aria-pressed={useful === value} onClick={() => setUseful(value)}
             className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium ring-1 ring-inset transition-colors",
-              useful === value ? (value ? "bg-emerald-700 text-white ring-emerald-700" : "bg-rose-600 text-white ring-rose-600") : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-100")}>
+              useful === value ? (value ? "bg-brand text-white ring-brand" : "bg-rose-600 text-white ring-rose-600") : "bg-white text-ink ring-slate-300 hover:bg-slate-100")}>
             {value ? <ThumbsUp className="size-4" aria-hidden /> : <ThumbsDown className="size-4" aria-hidden />}
             <span lang="bn">{value ? "হ্যাঁ" : "না"}</span> · {value ? "Yes" : "No"}
           </button>
@@ -707,11 +705,11 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
       </div>
       {useful !== null && (
         <>
-          <label className="mt-2 grid gap-1 text-xs text-slate-600">
-            <span><span lang="bn">কিছু বলতে চাইলে লিখুন</span> · Anything to add? (optional, personal details are removed)</span>
-            <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2}
-              className="rounded-lg bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden" />
-          </label>
+          <Field id="advice-comment" className="mt-2"
+            label={<span><span lang="bn">কিছু বলতে চাইলে লিখুন</span> · Anything to add? (optional, personal details are removed)</span>}>
+            <textarea id="advice-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2}
+              className={cn(INPUT, "py-2 text-sm")} />
+          </Field>
           <Button variant="primary" className="mt-2 min-h-11 w-full" onClick={() => void send()} disabled={state === "sending"}>
             {state === "sending" ? <Spinner /> : null} <span lang="bn">পাঠান</span> · Send
           </Button>

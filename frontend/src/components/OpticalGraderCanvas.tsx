@@ -177,9 +177,9 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
 
   const scanning = Boolean(result && scanStartedAt && frame < result.video_frames_analyzed);
   return (
-    <div ref={wrapRef} className="relative overflow-hidden rounded-xl ring-1 ring-inset ring-slate-300">
+    <div ref={wrapRef} className="relative overflow-hidden rounded-xl ring-1 ring-inset ring-line">
       <canvas ref={canvasRef} className="block w-full" aria-label="Optical crop grading viewport" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-white/90 to-transparent px-2.5 py-1.5 font-mono text-xs text-slate-700">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-white/90 to-transparent px-2.5 py-1.5 font-mono text-xs text-ink">
         <span className="flex items-center gap-1">
           <ScanLine className="size-3" aria-hidden /> {result?.inspector_model_version ?? "photo grader"}
         </span>
@@ -187,16 +187,16 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
       </div>
       {!result && (
         <div className="absolute inset-0 grid place-items-center text-center">
-          <div className="rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm ring-1 ring-slate-200">
-            <div lang="bn" className="text-sm font-medium text-slate-900">ফসলের দিকে ক্যামেরা ধরুন</div>
+          <div className="rounded-lg bg-white/90 px-3 py-2 text-xs text-muted shadow-sm ring-1 ring-line">
+            <div lang="bn" className="text-sm font-medium text-ink">ফসলের দিকে ক্যামেরা ধরুন</div>
             Spread the harvest on a plain sheet and tap Take a photo
           </div>
         </div>
       )}
-      {scanning && <div className="absolute bottom-2 left-2 rounded-md bg-emerald-700 px-2 py-0.5 text-xs font-semibold text-white">Scanning · 5 s sweep</div>}
+      {scanning && <div className="absolute bottom-2 left-2 rounded-md bg-white/95 px-2 py-1 shadow-sm"><Badge tone="emerald" icon={ScanLine}>Scanning · 5 s sweep</Badge></div>}
       {result && !scanning && isSample(result) && (
-        <div className="absolute bottom-2 left-2 rounded-md bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">
-          <span lang="bn">নমুনা</span> · Sample lot, not your photo
+        <div className="absolute bottom-2 left-2 rounded-md bg-white/95 px-2 py-1 shadow-sm">
+          <Badge tone="amber"><span><span lang="bn">নমুনা</span> · Sample lot, not your photo</span></Badge>
         </div>
       )}
     </div>
@@ -225,13 +225,13 @@ export function CertificateCard({ result }: { result: GradeCropResult }) {
   const cert = result.digital_certificate;
   const gradeTone = result.grade_letter === "A" ? "emerald" : result.grade_letter === "B" ? "amber" : "red";
   return (
-    <div className="rounded-xl bg-white p-3 ring-1 ring-inset ring-emerald-700/25">
+    <div className="surface p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
             <ShieldCheck className="size-4" aria-hidden /> Digital quality certificate
           </div>
-          <div className="mt-0.5 text-base font-semibold text-slate-900">{result.assigned_grade}</div>
+          <div className="mt-0.5 text-base font-semibold text-ink">{result.assigned_grade}</div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge tone={gradeTone} className="text-xs">Grade-{result.grade_letter}</Badge>
@@ -261,8 +261,8 @@ export function CertificateCard({ result }: { result: GradeCropResult }) {
           {result.grading_reasons.map((reason) => <li key={reason}>{reason}</li>)}
         </ul>
       )}
-      <div className="mt-2 space-y-0.5 rounded-lg bg-slate-50 p-2 font-mono text-xs text-slate-600 ring-1 ring-inset ring-slate-200">
-        <div className="text-slate-800">{cert.cert_id}</div>
+      <div className="mt-2 space-y-0.5 rounded-lg bg-canvas p-2 font-mono text-xs text-muted ring-1 ring-inset ring-line">
+        <div className="text-ink">{cert.cert_id}</div>
         <div>sha256 {shortHash(cert.sha256_payload_hash, 14)}</div>
         <div>hmac&nbsp;&nbsp; {shortHash(cert.verification_hash, 14)}</div>
       </div>

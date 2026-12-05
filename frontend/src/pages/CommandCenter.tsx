@@ -77,7 +77,7 @@ function CoreLine() {
   const runtimeUp = models?.runtimes.some((r) => r.reachable);
   return (
     <div className={cn("flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-xs ring-1 ring-inset",
-      offline ? "bg-amber-100/60 text-amber-900 ring-amber-600/25" : "bg-white text-slate-600 ring-slate-200")}>
+      offline ? "bg-amber-100/60 text-amber-900 ring-amber-600/25" : "bg-white text-muted ring-line")}>
       {offline ? <WifiOff className="size-4 text-amber-700" aria-hidden /> : <Server className="size-4 text-emerald-700" aria-hidden />}
       {offline
         ? <span>{c.offlinePrefix} {edge?.display_name ?? "KrishiNexus Bangla advisor (Qwen2.5-1.5B + LoRA)"} {runtimeUp ? c.onRuntime : c.onDevice}{edge ? ` · ${edge.telemetry.vram_mb} MB ${c.modelled}` : ""}{c.weatherTail}</span>
@@ -104,11 +104,11 @@ export function CommandCenter({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-4", className)}>
-      <div className="surface grid grid-cols-2 gap-4 p-4 md:grid-cols-4">
-        <Stat label={c.markup} value={markup ? `${markup.toFixed(0)}%` : "-"} hint={state ? `${state.crop}, ${state.district}` : c.markupHint} tone="red" />
-        <Stat label={c.pooled} value={kg(kpis.pooled)} hint={`${kpis.smallholders}${c.farmersSuffix} · ${pools.length}${c.poolsSuffix}`} tone="emerald" />
-        <Stat label={c.trucks} value={<span className="flex items-center gap-1"><Truck className="size-4" aria-hidden />{kpis.dispatched}</span>} hint={c.trucksHint} tone="amber" />
-        <Stat label={c.quota} value={quota ? `${Math.round(quota.total_open_smallholder_quota_mt).toLocaleString("en-IN")} t` : "-"} hint={quota ? `${c.quotaHintPre}${quota.district}${c.quotaHintPost}` : ""} tone="sky" />
+      <div className="surface grid grid-cols-2 gap-px overflow-hidden bg-line md:grid-cols-4">
+        <div className="bg-white p-4"><Stat label={c.markup} value={markup ? `${markup.toFixed(0)}%` : "-"} hint={state ? `${state.crop}, ${state.district}` : c.markupHint} tone="red" /></div>
+        <div className="bg-white p-4"><Stat label={c.pooled} value={kg(kpis.pooled)} hint={`${kpis.smallholders}${c.farmersSuffix} · ${pools.length}${c.poolsSuffix}`} tone="emerald" /></div>
+        <div className="bg-white p-4"><Stat label={c.trucks} value={<span className="flex items-center gap-1"><Truck className="size-4" aria-hidden />{kpis.dispatched}</span>} hint={c.trucksHint} tone="amber" /></div>
+        <div className="bg-white p-4"><Stat label={c.quota} value={quota ? `${Math.round(quota.total_open_smallholder_quota_mt).toLocaleString("en-IN")} t` : "-"} hint={quota ? `${c.quotaHintPre}${quota.district}${c.quotaHintPost}` : ""} tone="sky" /></div>
       </div>
       <CoreLine />
       <div className="grid min-w-0 gap-4 xl:grid-cols-5">

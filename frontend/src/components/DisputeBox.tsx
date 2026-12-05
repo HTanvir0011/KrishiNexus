@@ -5,7 +5,7 @@ import { api, ApiError, type DisputeKind, type MarketLot, type Resolution } from
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { pushAlert } from "../state/store";
-import { Badge, Button, Spinner } from "./ui";
+import { Badge, Button, Field, INPUT, Spinner } from "./ui";
 
 export const KIND_LABEL: Record<"en" | "bn", Record<DisputeKind, string>> = {
   en: { PAYMENT_NOT_RECEIVED: "Payment not received", WRONG_AMOUNT: "Wrong amount", DELIVERY_PROBLEM: "Delivery problem",
@@ -27,8 +27,6 @@ const COPY = {
   bn: { report: "সমস্যা জানান", send: "ব্যাংকে পাঠান", kind: "কী সমস্যা", note: "বিস্তারিত (ঐচ্ছিক)", sent: "ব্যাংক ডেস্কে পাঠানো হয়েছে",
         failed: "অনুরোধ ব্যর্থ", open: "ব্যাংকের কাছে খোলা", resolved: "সমাধান হয়েছে", by: "" },
 };
-
-const FIELD = "min-h-9 w-full rounded-lg bg-white px-2.5 text-xs text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 
 /** A sale's disputes, and (for its farmer, buyer or driver) a way to report one to the bank desk. */
 export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: string; lang: "en" | "bn"; onChange?: () => Promise<void> }) {
@@ -63,7 +61,7 @@ export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: st
     <div className="mt-2 grid gap-1.5">
       {disputes.map((d) => (
         <div key={d.dispute_id} className={cn("rounded-lg px-2.5 py-1.5 text-xs ring-1 ring-inset",
-          d.status === "OPEN" ? "bg-sky-50 text-sky-900 ring-sky-600/20" : "bg-slate-50 text-slate-700 ring-slate-200")}>
+          d.status === "OPEN" ? "bg-sky-50 text-sky-900 ring-sky-600/20" : "bg-canvas text-slate-700 ring-slate-200")}>
           <div className="flex flex-wrap items-center gap-1.5">
             <MessageSquareWarning className="size-3.5" aria-hidden />
             <span className="font-semibold">{KIND_LABEL[lang][d.kind]}</span>
@@ -76,24 +74,24 @@ export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: st
       ))}
       {party && !open && (
         <div>
-          <Button variant="quiet" className="min-h-8 px-2 text-xs text-sky-800" onClick={() => setOpen(true)}>
+          <Button variant="quiet" className="min-h-11 px-2 text-xs sm:min-h-9" onClick={() => setOpen(true)}>
             <MessageSquareWarning className="size-3.5" aria-hidden /> {c.report}
           </Button>
         </div>
       )}
       {party && open && (
-        <form onSubmit={(e) => void send(e)} className="grid gap-2 rounded-lg bg-sky-50/60 p-2.5 ring-1 ring-inset ring-sky-600/15 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
-          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.kind}
-            <select value={kind} onChange={(e) => setKind(e.target.value as DisputeKind)} className={FIELD}>
+        <form onSubmit={(e) => void send(e)} className="grid gap-3 rounded-lg border border-line bg-canvas p-3 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
+          <Field id={`dispute-kind-${lot.lot_id}`} label={c.kind}>
+            <select id={`dispute-kind-${lot.lot_id}`} value={kind} onChange={(e) => setKind(e.target.value as DisputeKind)} className={INPUT}>
               {(Object.keys(KIND_LABEL.en) as DisputeKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[lang][k]}</option>)}
             </select>
-          </label>
-          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.note}
-            <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD} />
-          </label>
+          </Field>
+          <Field id={`dispute-note-${lot.lot_id}`} label={c.note}>
+            <input id={`dispute-note-${lot.lot_id}`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={INPUT} />
+          </Field>
           <div className="flex items-end gap-1">
-            <Button variant="primary" type="submit" className="min-h-9" disabled={busy}>{busy ? <Spinner /> : null} {c.send}</Button>
-            <Button variant="quiet" className="min-h-9" onClick={() => setOpen(false)} aria-label="close"><X className="size-4" aria-hidden /></Button>
+            <Button variant="primary" type="submit" disabled={busy}>{busy ? <Spinner /> : null} {c.send}</Button>
+            <Button variant="quiet" className="min-w-11" onClick={() => setOpen(false)} aria-label="close"><X className="size-4" aria-hidden /></Button>
           </div>
         </form>
       )}

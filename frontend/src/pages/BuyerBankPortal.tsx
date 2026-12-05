@@ -156,19 +156,19 @@ export function BuyerBankPortal({ className }: { className?: string }) {
 
   return (
     <div className={cn("grid min-w-0 gap-4 xl:grid-cols-5", className)}>
-      <Panel className="xl:col-span-3" icon={<Truck className="size-4 text-amber-600" aria-hidden />} title={c.loadsTitle}
+      <Panel className="xl:col-span-3" icon={<Truck className="size-4 text-amber-700" aria-hidden />} title={c.loadsTitle}
         actions={<Badge tone="slate" className="whitespace-normal"><Building2 className="size-3 shrink-0" aria-hidden /> {c.network}</Badge>}
         bodyClassName="scroll-thin overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="bg-slate-50 text-xs text-slate-500">
+          <thead className="bg-canvas text-xs text-muted">
             <tr>
               <th className="px-4 py-2.5 font-medium">{c.th.load}</th><th className="px-2 font-medium">{c.th.crop}</th><th className="px-2 font-medium">{c.th.fill}</th>
               <th className="px-2 font-medium">{c.th.buyer}</th><th className="px-2 font-medium">{c.th.contract}</th><th className="px-4 font-medium">{c.th.escrow}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-line">
             {loads.map((p) => (
-              <tr key={p.pool_id} className="align-top hover:bg-slate-50/70">
+              <tr key={p.pool_id} className="align-top hover:bg-canvas">
                 <td className="px-4 py-3">
                   <div className="font-mono text-xs font-semibold text-slate-900">{p.pool_id}</div>
                   <div className="text-xs text-slate-500">{p.union}, {p.upazila}</div>
@@ -201,7 +201,7 @@ export function BuyerBankPortal({ className }: { className?: string }) {
             </div>
 
             {credit.loan_eligible && collateralValue !== null && (
-              <div className="rounded-lg bg-slate-50 p-3 text-xs ring-1 ring-inset ring-slate-200">
+              <div className="rounded-lg border border-line bg-canvas p-3 text-xs">
                 <div className="mb-1 text-xs font-medium text-slate-500">{c.ltvLabel}</div>
                 <div className="num text-slate-900">
                   {Math.round(ltv * 100)}% × {tk(collateralValue, 0)} = {tk(ltv * collateralValue, 0)} → {tk(credit.loan_amount_tk, 0)}
@@ -232,7 +232,7 @@ export function BuyerBankPortal({ className }: { className?: string }) {
               <Badge tone="sky"><ShieldCheck className="size-3" aria-hidden /> {cold?.reservation?.receipt_id ?? credit.collateral}</Badge>
             </div>
 
-            <div className="rounded-lg bg-white p-3 ring-1 ring-inset ring-slate-200">
+            <div className="rounded-lg border border-line bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-700">
                   <Fingerprint className="size-4 text-emerald-700" aria-hidden />

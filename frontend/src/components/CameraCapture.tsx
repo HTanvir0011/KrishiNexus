@@ -111,15 +111,15 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
   const problem = state === "starting" || state === "ready" ? null : PROBLEM[state];
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="camera-title"
-      className="m-auto w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-lift backdrop:bg-slate-950/70 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none">
+      className="m-auto w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-2xl bg-white p-0 text-ink shadow-lift backdrop:bg-slate-950/70 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none">
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
           <h2 id="camera-title" className="m-0 text-base font-semibold"><span lang="bn">ছবি তুলুন</span> · Take a photo</h2>
           <button type="button" onClick={onClose} aria-label="Close the camera"
-            className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"><X className="size-5" aria-hidden /></button>
+            className="grid size-11 place-items-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink"><X className="size-5" aria-hidden /></button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col justify-center bg-slate-950">
+        <div className="flex min-h-0 flex-1 flex-col justify-center bg-obsidian">
           {problem ? (
             <div role="alert" className="grid gap-3 p-6 text-center text-white">
               <p lang="bn" className="m-0 text-base">{problem.bn}</p>
@@ -147,7 +147,7 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
             <ImageUp className="size-4" aria-hidden /> <span lang="bn">গ্যালারি</span><span className="max-sm:hidden"> · Gallery</span>
           </Button>
           <button type="button" onClick={() => void shoot()} disabled={state !== "ready" || shooting} aria-label="Take the photo"
-            className="grid size-16 place-items-center rounded-full bg-emerald-700 text-white shadow-lift ring-4 ring-emerald-700/20 transition-transform enabled:active:scale-95 disabled:bg-slate-300 disabled:shadow-none">
+            className="grid size-16 place-items-center rounded-full bg-brand text-white shadow-lift ring-4 ring-brand/20 transition-transform enabled:active:scale-95 disabled:bg-slate-300 disabled:shadow-none">
             {shooting ? <Spinner className="size-5" /> : <Camera className="size-7" aria-hidden />}
           </button>
           {problem && isPhone() ? (

@@ -5,7 +5,7 @@ import { api, ApiError, WALLET_PROVIDERS, type Crop, type MarketBid, type Market
 import { DisputeBox } from "../components/DisputeBox";
 import { RouteBar } from "../components/RouteBar";
 import { RouteSteps } from "../components/RouteSteps";
-import { Badge, Button, Panel, Spinner } from "../components/ui";
+import { Badge, Button, Field, INPUT, Panel, Spinner } from "../components/ui";
 import { cn, latinDigits, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { useBecame, useFreshIds } from "../lib/motion";
@@ -13,7 +13,6 @@ import { useMarketRefresh } from "../state/marketStream";
 import { pushAlert, useAppState } from "../state/store";
 
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 const STATUS_TONE = { OPEN: "emerald", SOLD: "amber", IN_TRANSIT: "sky", DELIVERED: "slate", CANCELLED: "red" } as const;
 
 const COPY = {
@@ -246,32 +245,32 @@ function SellForm({ onListed }: { onListed: () => Promise<void> }) {
     <Panel title={c.sellTitle} icon={<PackagePlus className="size-4 text-emerald-700" aria-hidden />} className="content-start">
       <p className="m-0 mb-3 text-xs text-slate-600">{c.sellLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.crop}
-          <select value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={FIELD}>
+        <Field id="sell-crop" label={c.crop} className="col-span-2">
+          <select id="sell-crop" value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={INPUT}>
             {CROPS.map((crop) => <option key={crop}>{crop}</option>)}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.grade}
-          <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={FIELD}>
+        </Field>
+        <Field id="sell-grade" label={c.grade}>
+          <select id="sell-grade" value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={INPUT}>
             {(["A", "B", "C"] as const).map((g) => <option key={g}>{g}</option>)}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.kg}
-          <input required type="number" min={50} max={20000} step={10} value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: Number(e.target.value) })} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.district}
-          <input required minLength={2} maxLength={40} value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.upazila}
-          <input maxLength={40} value={form.upazila} onChange={(e) => setForm({ ...form, upazila: e.target.value })} className={FIELD} />
-        </label>
-        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.asking}
-          <input type="number" min={1} max={500} step={0.25} value={form.asking} onChange={(e) => setForm({ ...form, asking: e.target.value })} className={FIELD} />
-        </label>
-        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.note}
-          <input maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={FIELD} />
-        </label>
-        <Button variant="primary" type="submit" className="col-span-2 min-h-11" disabled={busy}>{busy ? <Spinner /> : <PackagePlus className="size-4" aria-hidden />} {c.list}</Button>
+        </Field>
+        <Field id="sell-kg" label={c.kg}>
+          <input id="sell-kg" required type="number" min={50} max={20000} step={10} value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: Number(e.target.value) })} className={INPUT} />
+        </Field>
+        <Field id="sell-district" label={c.district}>
+          <input id="sell-district" required minLength={2} maxLength={40} value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className={INPUT} />
+        </Field>
+        <Field id="sell-upazila" label={c.upazila}>
+          <input id="sell-upazila" maxLength={40} value={form.upazila} onChange={(e) => setForm({ ...form, upazila: e.target.value })} className={INPUT} />
+        </Field>
+        <Field id="sell-asking" label={c.asking} className="col-span-2">
+          <input id="sell-asking" type="number" min={1} max={500} step={0.25} value={form.asking} onChange={(e) => setForm({ ...form, asking: e.target.value })} className={INPUT} />
+        </Field>
+        <Field id="sell-note" label={c.note} className="col-span-2">
+          <input id="sell-note" maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={INPUT} />
+        </Field>
+        <Button variant="primary" type="submit" className="col-span-2" disabled={busy}>{busy ? <Spinner /> : <PackagePlus className="size-4" aria-hidden />} {c.list}</Button>
       </form>
     </Panel>
   );
@@ -317,7 +316,7 @@ function FarmerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange
 
   return (
     <LotCard lot={lot} me={me} onChange={onChange}
-      bidAction={lot.status === "OPEN" ? (bid) => <Button variant="primary" className="min-h-8 px-3 text-xs" onClick={() => setChoosing(bid)}>{c.accept}</Button> : undefined}
+      bidAction={lot.status === "OPEN" ? (bid) => <Button variant="primary" className="min-h-11 px-3 text-xs sm:min-h-9" onClick={() => setChoosing(bid)}>{c.accept}</Button> : undefined}
       footer={lot.status === "OPEN" && (
         <>
           {choosing && (
@@ -330,24 +329,24 @@ function FarmerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange
                   <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-700" aria-hidden /> {c.registered(`${kyc.wallet_provider} ${kyc.wallet_masked}`)}
                 </p>
               )}
-              <label className="grid gap-1 text-xs font-medium text-slate-700">{c.wallet}
-                <select value={wallet} onChange={(e) => setWallet(e.target.value as Wallet)} disabled={Boolean(kyc)} className={cn(FIELD, "disabled:bg-slate-50 disabled:text-slate-700")}>
+              <Field id={`wallet-${lot.lot_id}`} label={c.wallet}>
+                <select id={`wallet-${lot.lot_id}`} value={wallet} onChange={(e) => setWallet(e.target.value as Wallet)} disabled={Boolean(kyc)} className={cn(INPUT, "disabled:bg-slate-50 disabled:text-slate-700")}>
                   {WALLET_PROVIDERS.map((w) => <option key={w}>{w}</option>)}
                 </select>
-              </label>
+              </Field>
               {/* Bangla digits are turned into 0-9 as they are typed; the number is never stored on this device. */}
-              <label className="grid gap-1 text-xs font-medium text-slate-700">{c.walletNo}
-                <input required inputMode="numeric" autoComplete="off" pattern="01[3-9][0-9]{8}" maxLength={11} placeholder="01XXXXXXXXX" value={walletNumber}
-                  onChange={(e) => setWalletNumber(latinDigits(e.target.value).replace(/[\s-]/g, ""))} className={FIELD} />
-              </label>
+              <Field id={`wallet-number-${lot.lot_id}`} label={c.walletNo}>
+                <input id={`wallet-number-${lot.lot_id}`} required inputMode="numeric" autoComplete="off" pattern="01[3-9][0-9]{8}" maxLength={11} placeholder="01XXXXXXXXX" value={walletNumber}
+                  onChange={(e) => setWalletNumber(latinDigits(e.target.value).replace(/[\s-]/g, ""))} className={INPUT} />
+              </Field>
               <div className="flex items-end gap-1">
-                <Button variant="primary" type="submit" className="min-h-10" disabled={busy}>{busy ? <Spinner /> : null} {c.confirmAccept}</Button>
-                <Button variant="quiet" type="button" className="min-h-10" onClick={() => setChoosing(null)} aria-label="close"><X className="size-4" aria-hidden /></Button>
+                <Button variant="primary" type="submit" disabled={busy}>{busy ? <Spinner /> : null} {c.confirmAccept}</Button>
+                <Button variant="quiet" type="button" className="min-w-11" onClick={() => setChoosing(null)} aria-label="close"><X className="size-4" aria-hidden /></Button>
               </div>
             </form>
           )}
           <div className="mt-2 text-right">
-            <Button variant="quiet" className="min-h-8 text-xs text-rose-700" onClick={() => void cancel()}>{c.cancel}</Button>
+            <Button variant="quiet" className="min-h-11 text-xs text-rose-700 sm:min-h-9" onClick={() => void cancel()}>{c.cancel}</Button>
           </div>
         </>
       )} />
@@ -391,19 +390,19 @@ function BuyerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange:
           leading ? "bg-emerald-50 text-emerald-800" : myBid ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-700")} role="status">
           {leading && myBid ? c.leading(myBid.price_tk_per_kg) : myBid && highest ? c.outbid(highest.price_tk_per_kg, myBid.price_tk_per_kg) : highest ? `${c.highest}: Tk ${highest.price_tk_per_kg}/kg` : c.first}
         </p>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.bidPrice}
-          <input required type="number" min={0.25} max={500} step={0.25} value={price} onChange={(e) => setTyped(e.target.value)} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.note}
-          <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD} />
-        </label>
+        <Field id={`bid-price-${lot.lot_id}`} label={c.bidPrice}>
+          <input id={`bid-price-${lot.lot_id}`} required type="number" min={0.25} max={500} step={0.25} value={price} onChange={(e) => setTyped(e.target.value)} className={INPUT} />
+        </Field>
+        <Field id={`bid-note-${lot.lot_id}`} label={c.note}>
+          <input id={`bid-note-${lot.lot_id}`} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={INPUT} />
+        </Field>
         <div className="flex items-end">
-          <Button variant="amber" type="submit" className="min-h-10 w-full" disabled={busy}>{busy ? <Spinner /> : null} {myBid ? c.raise : c.placeBid}</Button>
+          <Button variant="accent" type="submit" className="w-full" disabled={busy}>{busy ? <Spinner /> : null} {myBid ? c.raise : c.placeBid}</Button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:col-span-3">
           {highest && [0.25, 0.5, 1].map((step) => (
             <button key={step} type="button" onClick={() => setTyped(String(highest.price_tk_per_kg + step))}
-              className="rounded-full bg-white px-2 py-0.5 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/30 transition-colors hover:bg-amber-50">
+              className="inline-flex min-h-11 items-center rounded-full bg-white px-3 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/30 transition-colors hover:bg-amber-50">
               +{step.toFixed(2)}
             </button>
           ))}

@@ -2,7 +2,7 @@ import { FileSignature, Snowflake, Timer, Warehouse } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { api, ApiError, type ChamberTelemetry, type Crop, type QuotaResult, type ShelfLifeResult, type StorageReservation } from "../api/client";
-import { Badge, Button, Panel, Spinner, Stat } from "../components/ui";
+import { Badge, Button, Field, INPUT, Panel, Spinner, Stat } from "../components/ui";
 import { cn, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { pushAlert, refreshQuota, refreshTelemetry, setState, useAppState } from "../state/store";
@@ -14,7 +14,6 @@ const ColdStorage3DTwin = lazy(() => import("../components/ColdStorage3DTwin").t
 /** The four districts with seeded BCSA facilities (coldchain_iot_mcp.FACILITIES). */
 const DISTRICTS = ["Bogura", "Munshiganj", "Rangpur", "Thakurgaon"];
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-sky-600 focus:outline-hidden";
 const mt = (value: number) => `${Math.round(value).toLocaleString("en-IN")} t`;
 
 const COPY = {
@@ -117,42 +116,44 @@ export function HimagarConsole() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <Panel title={c.facility} icon={<Warehouse className="size-4 text-sky-700" aria-hidden />}>
+      <Panel title={c.facility} icon={<Warehouse className="size-4" aria-hidden />}>
+        {facility && (
+          <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line md:grid-cols-5 max-md:[&>*:last-child]:col-span-2">
+            <div className="bg-white p-3"><Stat label={c.capacity} value={mt(facility.total_capacity_mt)} hint={`${facility.chambers} ${c.chambers.toLowerCase()}`} /></div>
+            <div className="bg-white p-3"><Stat label={c.open} value={mt(facility.open_smallholder_quota_mt)} tone="amber" /></div>
+            <div className="bg-white p-3"><Stat label={c.booked} value={mt(facility.farmer_quota_booked_mt)} /></div>
+            <div className="bg-white p-3"><Stat label={c.tariff} value={`Tk ${facility.tariff_tk_per_kg.toFixed(2)}/kg`} /></div>
+            <div className="bg-white p-3"><Stat label={c.power} value={facility.power_status} tone={facility.power_status === "OUTAGE" ? "red" : "emerald"} /></div>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.district}
-            <select value={district} onChange={(e) => setDistrict(e.target.value)} className={FIELD}>
+          <Field id="himagar-district" label={c.district}>
+            <select id="himagar-district" value={district} onChange={(e) => setDistrict(e.target.value)} className={INPUT}>
               {DISTRICTS.map((d) => <option key={d}>{d}</option>)}
             </select>
-          </label>
-          <label className="grid gap-1 text-xs font-medium text-slate-700">{c.facility}
-            <select value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className={FIELD} disabled={!facilities.length}>
+          </Field>
+          <Field id="himagar-facility" label={c.facility}>
+            <select id="himagar-facility" value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className={INPUT} disabled={!facilities.length}>
               {facilities.map((f) => <option key={f.facility_id} value={f.facility_id}>{f.name} · {f.facility_id}</option>)}
             </select>
-          </label>
+          </Field>
         </div>
         {!facility ? <div className="mt-4"><Spinner /></div> : (
           <>
-            <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-5">
-              <Stat label={c.capacity} value={mt(facility.total_capacity_mt)} hint={`${facility.chambers} ${c.chambers.toLowerCase()}`} />
-              <Stat label={c.open} value={mt(facility.open_smallholder_quota_mt)} tone="amber" />
-              <Stat label={c.booked} value={mt(facility.farmer_quota_booked_mt)} />
-              <Stat label={c.tariff} value={`Tk ${facility.tariff_tk_per_kg.toFixed(2)}/kg`} />
-              <Stat label={c.power} value={facility.power_status} tone={facility.power_status === "OUTAGE" ? "red" : "emerald"} />
-            </div>
             <figure className="m-0 mt-4">
-              <figcaption className="text-xs font-medium text-slate-700">{c.split}</figcaption>
+              <figcaption className="text-sm font-medium text-ink">{c.split}</figcaption>
               <div className="mt-2 flex h-3 overflow-hidden rounded-full" role="img"
                 aria-label={`${c.traders} ${mt(facility.trader_quota_mt)}, ${c.owners} ${mt(facility.owner_quota_mt)}, ${c.farmers} ${mt(facility.farmer_quota_mt)}`}>
                 <div className="h-full bg-slate-500" style={{ width: `${(facility.trader_quota_mt / facility.total_capacity_mt) * 100}%` }} />
                 <div className="h-full bg-sky-600" style={{ width: `${(facility.owner_quota_mt / facility.total_capacity_mt) * 100}%` }} />
                 <div className="h-full bg-amber-600" style={{ width: `${(facility.farmer_quota_booked_mt / facility.total_capacity_mt) * 100}%` }} />
-                <div className="h-full bg-amber-300" style={{ width: `${(facility.open_smallholder_quota_mt / facility.total_capacity_mt) * 100}%` }} />
+                <div className="h-full bg-amber-400" style={{ width: `${(facility.open_smallholder_quota_mt / facility.total_capacity_mt) * 100}%` }} />
               </div>
               <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-slate-600">
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-slate-500" />{c.traders} {mt(facility.trader_quota_mt)}</li>
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-sky-600" />{c.owners} {mt(facility.owner_quota_mt)}</li>
                 <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-amber-600" />{c.farmers} {mt(facility.farmer_quota_booked_mt)}</li>
-                <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-amber-300" />{c.farmersOpen} {mt(facility.open_smallholder_quota_mt)}</li>
+                <li><span className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-amber-400" />{c.farmersOpen} {mt(facility.open_smallholder_quota_mt)}</li>
               </ul>
             </figure>
           </>
@@ -168,8 +169,8 @@ export function HimagarConsole() {
         <Suspense fallback={<div className="well min-h-[420px] xl:col-span-3" aria-busy />}>
           <ColdStorage3DTwin className="xl:col-span-3" />
         </Suspense>
-        <Panel className="xl:col-span-2" title={c.chambers} icon={<Snowflake className="size-4 text-sky-700" aria-hidden />}>
-          <p className="m-0 mb-3 text-xs text-slate-600">{c.pick}</p>
+        <Panel className="xl:col-span-2" title={c.chambers} icon={<Snowflake className="size-4" aria-hidden />}>
+          <p className="m-0 mb-3 text-xs text-muted">{c.pick}</p>
           {!rows ? <Spinner /> : (
             <ul className="m-0 grid list-none gap-2 p-0">
               {rows.map((t) => {
@@ -179,8 +180,8 @@ export function HimagarConsole() {
                 return (
                   <li key={t.chamber_id}>
                     <button type="button" onClick={() => inspect(t.chamber_id)} aria-pressed={selected}
-                      className={cn("grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition-colors",
-                        selected ? "bg-sky-50 ring-2 ring-sky-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
+                      className={cn("grid min-h-11 w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition-colors",
+                        selected ? "bg-sky-50 ring-2 ring-sky-600" : "bg-white ring-line hover:bg-slate-50")}>
                       <span className="font-mono text-xs font-semibold text-slate-900">{t.chamber_id}</span>
                       <span className="min-w-0 text-xs text-slate-600">
                         <span className="num text-slate-900">{t.temperature_c.toFixed(1)} °C · {t.relative_humidity_pct.toFixed(0)}% RH</span>
@@ -227,20 +228,20 @@ function BookingDesk({ facilityId, onBooked }: { facilityId: string | null; onBo
   };
 
   return (
-    <Panel title={c.booking} icon={<FileSignature className="size-4 text-amber-600" aria-hidden />}>
-      <p className="m-0 mb-3 text-xs text-slate-600">{c.bookingLede}</p>
+    <Panel title={c.booking} icon={<FileSignature className="size-4" aria-hidden />}>
+      <p className="m-0 mb-3 text-sm text-muted">{c.bookingLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-xs font-medium text-slate-700 sm:col-span-3">{c.cluster}
-          <input required pattern="[A-Za-z0-9_\-]{3,40}" value={form.cluster_id} onChange={(e) => setForm({ ...form, cluster_id: e.target.value })} className={cn(FIELD, "font-mono")} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.tons}
-          <input required type="number" min={1} max={50} step={1} value={form.tons} onChange={(e) => setForm({ ...form, tons: Number(e.target.value) })} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.farmersCount}
-          <input required type="number" min={1} max={500} step={1} value={form.farmer_count} onChange={(e) => setForm({ ...form, farmer_count: Number(e.target.value) })} className={FIELD} />
-        </label>
+        <Field id="booking-cluster" label={c.cluster} className="sm:col-span-3">
+          <input id="booking-cluster" required pattern="[A-Za-z0-9_\-]{3,40}" value={form.cluster_id} onChange={(e) => setForm({ ...form, cluster_id: e.target.value })} className={cn(INPUT, "font-mono")} />
+        </Field>
+        <Field id="booking-tons" label={c.tons}>
+          <input id="booking-tons" required type="number" min={1} max={50} step={1} value={form.tons} onChange={(e) => setForm({ ...form, tons: Number(e.target.value) })} className={INPUT} />
+        </Field>
+        <Field id="booking-farmers" label={c.farmersCount}>
+          <input id="booking-farmers" required type="number" min={1} max={500} step={1} value={form.farmer_count} onChange={(e) => setForm({ ...form, farmer_count: Number(e.target.value) })} className={INPUT} />
+        </Field>
         <div className="flex items-end">
-          <Button variant="amber" type="submit" className="min-h-10 w-full" disabled={busy || !facilityId}>{busy ? <Spinner /> : null} {c.reserve}</Button>
+          <Button variant="accent" type="submit" className="w-full" disabled={busy || !facilityId}>{busy ? <Spinner /> : null} {c.reserve}</Button>
         </div>
       </form>
       {receipt && (
@@ -295,28 +296,28 @@ function ShelfLifeCheck({ temperature, humidity }: { temperature?: number; humid
   };
 
   return (
-    <Panel title={c.shelf} icon={<Timer className="size-4 text-sky-700" aria-hidden />}>
-      <p className="m-0 mb-3 text-xs text-slate-600">{c.shelfLede}</p>
+    <Panel title={c.shelf} icon={<Timer className="size-4" aria-hidden />}>
+      <p className="m-0 mb-3 text-sm text-muted">{c.shelfLede}</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.crop}
-          <select value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={FIELD}>
+        <Field id="shelf-crop" label={c.crop}>
+          <select id="shelf-crop" value={form.crop} onChange={(e) => setForm({ ...form, crop: e.target.value as Crop })} className={INPUT}>
             {CROPS.map((crop) => <option key={crop}>{crop}</option>)}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.grade}
-          <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={FIELD}>
+        </Field>
+        <Field id="shelf-grade" label={c.grade}>
+          <select id="shelf-grade" value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value as "A" | "B" | "C" })} className={INPUT}>
             {(["A", "B", "C"] as const).map((g) => <option key={g}>{g}</option>)}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.temp}
-          <input required type="number" min={-5} max={50} step={0.1} value={form.transit_temp_c}
-            onChange={(e) => { setEdited(true); setForm({ ...form, transit_temp_c: Number(e.target.value) }); }} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.rh}
-          <input required type="number" min={5} max={100} step={1} value={form.rh_pct}
-            onChange={(e) => { setEdited(true); setForm({ ...form, rh_pct: Number(e.target.value) }); }} className={FIELD} />
-        </label>
-        <Button variant="primary" type="submit" className="min-h-10 sm:col-span-2" disabled={busy}>{busy ? <Spinner /> : null} {c.check}</Button>
+        </Field>
+        <Field id="shelf-temp" label={c.temp}>
+          <input id="shelf-temp" required type="number" min={-5} max={50} step={0.1} value={form.transit_temp_c}
+            onChange={(e) => { setEdited(true); setForm({ ...form, transit_temp_c: Number(e.target.value) }); }} className={INPUT} />
+        </Field>
+        <Field id="shelf-rh" label={c.rh}>
+          <input id="shelf-rh" required type="number" min={5} max={100} step={1} value={form.rh_pct}
+            onChange={(e) => { setEdited(true); setForm({ ...form, rh_pct: Number(e.target.value) }); }} className={INPUT} />
+        </Field>
+        <Button variant="primary" type="submit" className="sm:col-span-2" disabled={busy}>{busy ? <Spinner /> : null} {c.check}</Button>
       </form>
       {result && (
         <div className="mt-4 rounded-xl bg-sky-50/60 p-3 ring-1 ring-inset ring-sky-600/20">
