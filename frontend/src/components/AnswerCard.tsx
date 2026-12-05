@@ -69,9 +69,9 @@ export function AnswerPending({ since, lang, className }: { since: number; lang:
     <div className={className}>
       <p className="m-0 flex items-center gap-2 text-sm font-medium text-emerald-800">
         <Spinner className="shrink-0" /> <span role="status"><T say={SAY.writing} lang={lang} /></span>
-        <span aria-hidden className="ml-auto shrink-0 tabular-nums text-slate-500">{seconds(s, lang)}</span>
+        <span aria-hidden className="ml-auto shrink-0 tabular-nums text-muted">{seconds(s, lang)}</span>
       </p>
-      {s >= 5 && <p className="m-0 mt-1.5 animate-fade-in text-xs leading-snug text-slate-600"><T say={SAY.writingSlow} lang={lang} /></p>}
+      {s >= 5 && <p className="m-0 mt-1.5 animate-fade-in text-xs leading-snug text-muted"><T say={SAY.writingSlow} lang={lang} /></p>}
     </div>
   );
 }
@@ -79,7 +79,7 @@ export function AnswerPending({ since, lang, className }: { since: number; lang:
 /** A Bangla reply as plain text (never HTML): line breaks kept, and `[DOC-ID]` markers of cited documents set apart. */
 export function AnswerText({ text, sources = [], className }: { text: string; sources?: AnswerSource[]; className?: string }) {
   return (
-    <p lang="bn" className={cn("voice m-0 text-base leading-relaxed wrap-anywhere whitespace-pre-line text-slate-900", className)}>
+    <p lang="bn" className={cn("voice m-0 text-base leading-relaxed wrap-anywhere whitespace-pre-line text-ink", className)}>
       {/* inline-block: an id moves to the next line whole, not split at its hyphens (unless wider than a line). */}
       {splitCitations(text, sources).map((part, i) => (part.cited
         ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-xs leading-[1.6] wrap-anywhere text-emerald-900 not-italic ring-1 ring-inset ring-emerald-700/20">{part.text}</cite>
@@ -104,10 +104,10 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
   if (!view && !timed) return null;
   return (
     // grid gap rather than space-y: the rows' own m-0 would cancel space-y's margins.
-    <div className={cn("grid grid-cols-1 gap-2 text-xs leading-snug text-slate-600", className)}>
+    <div className={cn("grid grid-cols-1 gap-2 text-xs leading-snug text-muted", className)}>
       {view && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
             <Cpu className="size-3.5 shrink-0 text-sky-600" aria-hidden /> <span><T say={view.wordedBy === "llm" ? SAY.llm : SAY.rules} lang={lang} /></span>
           </span>
           {view.wordedBy === "llm" && view.model && (
@@ -141,7 +141,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
           </span>
           <ul className="m-0 mt-1.5 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
             {view.sources.map((source) => (
-              <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-slate-800 ring-1 ring-inset ring-slate-200">
+              <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-ink ring-1 ring-inset ring-line">
                 {/* The id follows the title and drops below it whole, so a long title never squeezes. */}
                 <span className="wrap-anywhere">{source.title}</span>{" "}
                 <code className="inline-block max-w-full font-mono text-xs wrap-anywhere text-slate-500">{source.doc_id}</code>
@@ -151,7 +151,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
         </div>
       )}
       {timed && (
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500">
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted">
           <Timer className="size-3.5 shrink-0" aria-hidden />
           {view && view.latencyMs !== null && (
             <span><T say={SAY.modelTime} lang={lang} /> <span className="tabular-nums text-slate-700">{fmtMs(view.latencyMs)}</span>
