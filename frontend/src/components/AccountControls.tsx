@@ -71,8 +71,8 @@ export function Wordmark({ onGreen = false, compact = false }: { onGreen?: boole
   return (
     <Link to="/" className={cn("flex shrink-0 items-center gap-2 no-underline", onGreen ? "text-white" : "text-ink")} aria-label="KrishiNexus OS, overview">
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-        <rect x="2" y="2" width="20" height="20" rx="5" fill={onGreen ? "#fff" : "var(--color-brand)"} />
-        <rect x="6" y="6" width="5" height="12" rx="1.2" fill={onGreen ? "var(--color-brand)" : "#fff"} />
+        <rect x="2" y="2" width="20" height="20" rx="5" fill={onGreen ? "var(--color-white)" : "var(--color-brand)"} />
+        <rect x="6" y="6" width="5" height="12" rx="1.2" fill={onGreen ? "var(--color-brand)" : "var(--color-white)"} />
         <rect x="13" y="6" width="5" height="5" rx="1.2" fill="var(--color-accent)" />
         <rect x="13" y="13" width="5" height="5" rx="1.2" fill="var(--color-sky-400)" />
       </svg>

@@ -13,7 +13,7 @@ import {
   type RagQueryReport,
 } from "../../api/client";
 import { cn, tk } from "../../lib/format";
-import { Badge, Button, Spinner } from "../ui";
+import { Badge, Button, INPUT, Spinner } from "../ui";
 
 type Status = "Live" | "Partial";
 
@@ -46,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** Light code block shared by every JSON, diff and compressed-text view. */
-const CODE = "scroll-thin overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200 ring-inset";
+const CODE = "scroll-thin overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 border border-line";
 
 const WEATHER_JSON = JSON.stringify({
   latitude: 25.07, longitude: 91.39,
@@ -97,8 +97,8 @@ function PromptsTester() {
           <div className="flex flex-wrap gap-1.5">
             {r.data.agents.map((a) => (
               <button key={a.agent} type="button" onClick={() => setAgent(a.agent)} aria-pressed={agent === a.agent}
-                className={cn("rounded-md px-2.5 py-1 text-xs ring-1 ring-inset transition-colors max-sm:min-h-10",
-                  agent === a.agent ? "bg-emerald-50 text-emerald-800 ring-emerald-700/25" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50")}>
+                className={cn("rounded-md px-2.5 py-1 text-xs border transition-colors max-sm:min-h-11",
+                  agent === a.agent ? "bg-emerald-50 text-emerald-800 border-emerald-700/25" : "bg-white text-slate-700 border-line hover:bg-slate-50")}>
                 {a.agent} <span className="font-mono tabular-nums text-emerald-700">{a.optimization.baseline_score.toFixed(2)}→{a.optimization.optimized_score.toFixed(2)}</span>
               </button>
             ))}
@@ -158,7 +158,7 @@ function RagTester() {
     <div className="space-y-3">
       <div className="flex gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Farmer question" lang="bn"
-          className="voice min-w-0 flex-1 rounded-lg bg-white px-3 py-1.5 text-base text-slate-900 ring-1 ring-slate-300 ring-inset" />
+          className={cn(INPUT, "voice min-w-0 flex-1")} />
         <RunButton busy={r.busy} onClick={() => r.run(() => api.ragQuery(query, "Munshiganj", "Cardinal Potato"))} label="Query" />
       </div>
       {r.error && <div className="text-xs text-rose-600">{r.error}</div>}
@@ -171,7 +171,7 @@ function RagTester() {
               <Badge tone={r.data.crag.verdict === "CORRECT" ? "emerald" : "amber"}>CRAG {r.data.crag.verdict} <span className="tabular-nums">{r.data.crag.confidence.toFixed(2)}</span></Badge>
             </div>
             <div className="text-xs text-slate-600">HyDE formal query: {r.data.rewrite.formal_query}</div>
-            <div className="scroll-thin overflow-x-auto rounded-lg ring-1 ring-slate-200 ring-inset">
+            <div className="scroll-thin overflow-x-auto rounded-lg border border-line">
               <table className="w-full font-mono text-xs tabular-nums">
                 <thead className="bg-slate-50 text-slate-500 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-medium">
                   <tr><th className="text-left">chunk</th><th>BM25</th><th>vector</th><th>rerank</th></tr>
@@ -185,9 +185,9 @@ function RagTester() {
           </div>
           <div className="min-w-0 space-y-2">
             {r.data.graph?.paths.slice(0, 2).map((p) => (
-              <div key={p.narrative} className="rounded-md bg-slate-50 p-2.5 text-xs text-slate-700 ring-1 ring-slate-200 ring-inset">{p.narrative}</div>
+              <div key={p.narrative} className="rounded-md bg-slate-50 p-2.5 text-xs text-slate-700 border border-line">{p.narrative}</div>
             ))}
-            <div className="rounded-lg bg-emerald-50 p-3 leading-relaxed text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{r.data.answer_summary}</div>
+            <div className="rounded-lg bg-emerald-50 p-3 leading-relaxed text-emerald-900 border border-emerald-700/20">{r.data.answer_summary}</div>
           </div>
         </div>
       )}
@@ -200,13 +200,13 @@ function GuardrailsTester() {
   const d = r.data as { overall_verdict?: string; tripped?: string[]; pii?: { anonymized_text: string }; arbitrage?: { delta_pi_bdt: number; verdict: string; rationale: string[]; micro_credit?: { credit_limit_bdt: number } } } | null;
   return (
     <div className="space-y-3 text-xs">
-      <div lang="bn" className="voice rounded-lg bg-slate-50 p-3 text-base text-slate-800 ring-1 ring-slate-200 ring-inset">{GUARD_BODY.raw_text}</div>
+      <div lang="bn" className="voice rounded-lg bg-slate-50 p-3 text-base text-slate-800 border border-line">{GUARD_BODY.raw_text}</div>
       <RunButton busy={r.busy} onClick={() => r.run(() => api.guardrailsVerify(GUARD_BODY))} label="Verify (5,000 kg at Tk 10/kg)" />
       {r.error && <div className="text-rose-600">{r.error}</div>}
       {d && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5"><Badge tone={d.overall_verdict === "BLOCKED" ? "red" : "emerald"}>{d.overall_verdict}</Badge>{d.tripped?.map((t) => <Badge key={t} tone="amber">{t}</Badge>)}</div>
-          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{d.pii?.anonymized_text}</div>
+          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 border border-emerald-700/20">{d.pii?.anonymized_text}</div>
           {d.arbitrage && <div className="font-mono text-xs tabular-nums text-slate-800">ΔΠ = {tk(d.arbitrage.delta_pi_bdt, 0)} · {d.arbitrage.verdict} · credit {tk(d.arbitrage.micro_credit?.credit_limit_bdt ?? 0, 0)}</div>}
           {d.arbitrage?.rationale.map((line) => <div key={line} className="text-xs text-slate-600">• {line}</div>)}
         </div>
@@ -276,7 +276,7 @@ function AskFineTuned() {
       {r.data && (
         <>
           {tool && <div className="break-all font-mono text-xs text-slate-600">{"<tool_result" + tool}</div>}
-          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 ring-1 ring-emerald-700/20 ring-inset">{r.data.output_text}</div>
+          <div lang="bn" className="voice rounded-lg bg-emerald-50 p-3 text-base text-emerald-900 border border-emerald-700/20">{r.data.output_text}</div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.data.runtime === "edge-fallback" ? "amber" : "emerald"}>{r.data.generated_by}</Badge>
             <Badge tone="slate">{r.data.telemetry_source}: {r.data.tokens_per_s} tok/s · {Math.round(r.data.latency_ms)} ms</Badge>
@@ -321,7 +321,7 @@ const STEPS = [
 function AidlcSteps() {
   return (
     <div className="space-y-3 text-xs leading-relaxed text-slate-700">
-      <p className="max-w-[760px]">docs/architecture.md is the single specification the coding agent reads before every step: mission, non-negotiable rules (no placeholders, strict typing, Bangladeshi seed data) and the target file tree. Each step ends with a verification gate before the next begins.</p>
+      <p className="max-w-[66ch] text-lg leading-relaxed">docs/architecture.md is the single specification the coding agent reads before every step: mission, non-negotiable rules (no placeholders, strict typing, Bangladeshi seed data) and the target file tree. Each step ends with a verification gate before the next begins.</p>
       <ol className="space-y-1.5">{STEPS.map((s) => <li key={s} className="flex gap-2"><CheckCircle2 className="mt-[3px] size-4 shrink-0 text-emerald-600" />{s}</li>)}</ol>
     </div>
   );
@@ -331,7 +331,7 @@ export function DepthMatrixSection() {
   const [tab, setTab] = useState<Tab>("compress");
   return (
     <div className="space-y-4">
-      <p className="max-w-[760px] text-base leading-relaxed text-slate-600">
+      <p className="max-w-[66ch] text-lg leading-relaxed text-slate-600">
         The congress judges AI depth with its 110-point AI Depth Score rubric; each row below links one rubric area to an endpoint you can call live, and the testers underneath call them for you.
       </p>
       <div className="surface overflow-hidden">

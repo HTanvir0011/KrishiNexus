@@ -64,7 +64,7 @@ function Slider({ label, value, min, max, step, onChange, format, hint }: {
         <span className="num shrink-0 text-emerald-700">{format(value)}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 w-full accent-emerald-700" />
+        className="min-h-11 w-full accent-emerald-700" />
       <div className="mt-0.5 text-xs text-slate-500">{hint}</div>
     </label>
   );
@@ -227,14 +227,14 @@ export function EconomicsSection() {
           <ol className="m-0 mt-3 grid list-none gap-3 p-0">
             {PILOT.map((step, i) => (
               <li key={step.when} className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 text-xs">
-                <span className="num grid size-6 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-700/20 ring-inset">{i + 1}</span>
+                <span className="num grid size-6 place-items-center text-sm font-semibold text-brand">{i + 1}</span>
                 <span className="min-w-0"><span className="font-semibold text-slate-900">{step.when}.</span> <span className="text-slate-700">{step.what}</span></span>
               </li>
             ))}
           </ol>
         </div>
 
-        <div className="rounded-lg bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200 ring-inset">
+        <div className="rounded-lg bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 border border-line">
           <div className="mb-1 text-xs font-semibold text-slate-900">Model assumptions (illustrative, not forecasts)</div>
           Truck load {ASSUMPTIONS.truckKg.toLocaleString()} kg at Tk {ASSUMPTIONS.avgPriceTkPerKg}/kg, Tk {ASSUMPTIONS.fxTkPerUsd}/USD;
           {` ${ASSUMPTIONS.brokeredTonsPerStorage} t brokered per storage per season; credit fee over ${ASSUMPTIONS.creditSeasonsPerYear} seasons;`}

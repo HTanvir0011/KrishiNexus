@@ -162,7 +162,7 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
         </div>
       )}
       {receipt && (
-        <div role="status" className="mx-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900 ring-1 ring-inset ring-emerald-700/25">
+        <div role="status" className="mx-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900 border border-emerald-700/25">
           <div className="flex flex-wrap items-center gap-2 font-semibold">
             <Lock className="size-4" aria-hidden /> {c.held}: {tk(receipt.amount_tk, 0)} · {receipt.wallet} {receipt.wallet_masked}
             <Badge tone="amber">{c.simulated}</Badge>

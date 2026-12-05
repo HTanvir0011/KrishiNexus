@@ -100,7 +100,7 @@ function HoldoutPanel() {
         </h3>
         <Button variant="primary" onClick={run} disabled={busy}>{busy ? <Spinner /> : <Play className="size-3.5" />} Run the 66 blind probes</Button>
       </div>
-      <p className="mt-2 max-w-[75ch] text-xs leading-relaxed text-slate-600">
+      <p className="mt-2 max-w-[66ch] text-lg leading-relaxed text-slate-600">
         The curated set above was written by the same hands that wrote the retrieval rules. These 66 farmer questions were
         not: they were generated blind to the rules, across six dialects and surface forms plus paraphrase, negation and
         cross-document traps, then frozen. The rules are never tuned against this set, so this is the honest
@@ -140,7 +140,7 @@ function HoldoutPanel() {
             {showMisses && (
               <ul className="m-0 mt-2 list-none space-y-1.5 p-0">
                 {report.misses.map((m, i) => (
-                  <li key={i} className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-slate-200 ring-inset">
+                  <li key={i} className="rounded-lg bg-slate-50 px-3 py-2 border border-line">
                     <div className="font-mono text-xs tabular-nums text-slate-500">{m.kind} · gold {m.gold} → got {m.got}</div>
                     <div className="truncate text-xs text-slate-800">{m.question}</div>
                   </li>
@@ -250,7 +250,7 @@ export function EvalsSection() {
             {report.categories.map((cat) => {
               const seen = visible.filter((c) => c.category === cat.category);
               return (
-                <div key={cat.category} className="min-w-0 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200 ring-inset">
+                <div key={cat.category} className="min-w-0 rounded-lg bg-slate-50 p-3 border border-line">
                   <div className="truncate text-xs font-medium text-slate-700" title={cat.title}>{cat.title}</div>
                   <div className="num my-1 text-base text-emerald-700">{seen.filter((c) => c.passed).length}/{cat.total}</div>
                   <ProgressBar value={seen.length} max={cat.total} tone={seen.some((c) => !c.passed) ? "red" : "emerald"} className="h-1.5" />
@@ -260,7 +260,7 @@ export function EvalsSection() {
             })}
           </div>
         )}
-        <div className="scroll-thin mt-4 max-h-[420px] overflow-y-auto rounded-lg bg-white p-1 ring-1 ring-slate-200 ring-inset">
+        <div className="scroll-thin mt-4 max-h-[420px] overflow-y-auto rounded-lg bg-white p-1 border border-line">
           {!report && <div className="px-4 py-10 text-center text-xs text-slate-500">100 seeded scenarios: 5 categories × 20 cases, each checked against an independently recomputed expectation.</div>}
           {visible.map((c) => <CaseRow key={c.case_id} c={c} />)}
         </div>

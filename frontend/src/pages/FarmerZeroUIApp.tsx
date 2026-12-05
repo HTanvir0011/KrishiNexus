@@ -343,8 +343,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             <div className="grid gap-2">
               {PRESETS.map((p) => (
                 <button key={p.id} type="button" onClick={() => void runVoice(p)} disabled={busy !== null || cooling}
-                  className={cn("flex min-h-14 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-inset transition-colors disabled:opacity-60",
-                    selected.id === p.id ? "bg-emerald-50 ring-2 ring-brand" : "bg-white ring-slate-300 hover:bg-canvas")}>
+                  className={cn("flex min-h-14 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left border transition-colors disabled:opacity-60",
+                    selected.id === p.id ? "bg-emerald-50 border-brand ring-1 ring-brand" : "bg-white border-slate-300 hover:bg-canvas")}>
                   <span className="min-w-0">
                     <span lang="bn" className="voice block truncate text-lg leading-tight text-ink">{p.title}</span>
                     <span className="block truncate text-xs text-muted">{p.subtitle}</span>
@@ -355,8 +355,8 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             </div>
             <button type="button" onClick={toggleMic} disabled={(busy !== null && !listening) || cooling}
               title={offline || !speechRecognitionSupported() ? "Speak in Bangla; the kiosk transcribes it with its own Whisper model" : "Speak in Bangla"}
-              className={cn("mt-2 flex w-full min-h-14 items-center gap-3 rounded-xl px-3.5 text-left ring-1 ring-inset transition-colors",
-                listening ? "bg-rose-50 ring-rose-600/40" : "bg-canvas ring-slate-300 hover:bg-slate-100")}>
+              className={cn("mt-2 flex w-full min-h-14 items-center gap-3 rounded-xl px-3.5 text-left border transition-colors",
+                listening ? "bg-rose-50 border-rose-600/40" : "bg-canvas border-slate-300 hover:bg-slate-100")}>
               <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-white shadow-sm", listening ? "bg-rose-600" : "bg-brand")}>
                 <Mic className="size-5" aria-hidden />
               </span>
@@ -384,7 +384,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
                 <span lang="bn">পাঠান</span>
               </Button>
             </form>
-            <div className="mt-2 rounded-xl bg-canvas p-3 ring-1 ring-inset ring-line">
+            <div className="mt-2 rounded-xl bg-canvas p-3 border border-line">
               {transcript === null
                 ? <>
                   {heard && <p lang="bn" className="voice m-0 mb-2 text-base leading-relaxed text-ink">{heard}</p>}
@@ -402,7 +402,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
             </div>
             {/* The server never saw the question: a notice, not advice, so it gets no answer card and no provenance. */}
             {unanswered && busy !== "voice" && (
-              <p role="status" className="m-0 mt-2 flex gap-2 rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
+              <p role="status" className="m-0 mt-2 flex gap-2 rounded-xl bg-amber-100/70 p-3 border border-amber-600/25">
                 <WifiOff className="mt-1 size-4 shrink-0 text-amber-700" aria-hidden />
                 <span>
                   <span lang="bn" className="voice block text-base leading-relaxed text-amber-950">{result.spoken_response_bn}</span>
@@ -411,7 +411,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
               </p>
             )}
             {refused && busy !== "voice" && (
-              <p role="alert" className="m-0 mt-2 flex gap-2 rounded-xl bg-rose-50 p-3 ring-1 ring-inset ring-rose-600/20">
+              <p role="alert" className="m-0 mt-2 flex gap-2 rounded-xl bg-rose-50 p-3 border border-rose-600/20">
                 <Ban className="mt-1 size-4 shrink-0 text-rose-700" aria-hidden />
                 <span className="min-w-0">
                   <span lang="bn" className="voice block text-base leading-relaxed text-rose-950">{refused.bn}</span>
@@ -478,7 +478,7 @@ export function FarmerZeroUIApp({ className }: { className?: string }) {
           </section>
 
           {result?.status === "NEEDS_CLARIFICATION" && busy !== "voice" && (
-            <div className="rounded-xl bg-amber-100/70 p-3 ring-1 ring-inset ring-amber-600/25">
+            <div className="rounded-xl bg-amber-100/70 p-3 border border-amber-600/25">
               <p lang="bn" className="voice m-0 text-base text-amber-900">{result.follow_up_question_bn}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button variant="ghost" onClick={() => void listen("bn-BD")}>
@@ -568,10 +568,10 @@ function StepTitle({ id, n, bn, en }: { id: string; n: number; bn: string; en: s
 }
 
 const CARD_TONE = {
-  rose: { ring: "bg-rose-50/70 ring-rose-600/20", icon: "text-rose-600", value: "text-rose-600" },
-  emerald: { ring: "bg-emerald-50 ring-emerald-700/25", icon: "text-emerald-700", value: "text-emerald-700" },
-  sky: { ring: "bg-sky-50/70 ring-sky-600/20", icon: "text-sky-700", value: "text-sky-800" },
-  amber: { ring: "bg-amber-100/60 ring-amber-600/25", icon: "text-amber-700", value: "text-amber-800" },
+  rose: { ring: "bg-rose-50/70 border-rose-600/20", icon: "text-rose-600", value: "text-rose-600" },
+  emerald: { ring: "bg-emerald-50 border-emerald-700/25", icon: "text-emerald-700", value: "text-emerald-700" },
+  sky: { ring: "bg-sky-50/70 border-sky-600/20", icon: "text-sky-700", value: "text-sky-800" },
+  amber: { ring: "bg-amber-100/60 border-amber-600/25", icon: "text-amber-700", value: "text-amber-800" },
 };
 
 function DecisionCard({ tone, icon, bn, en, value, detail, struck = false, recommended = false, footer }: {
@@ -587,7 +587,7 @@ function DecisionCard({ tone, icon, bn, en, value, detail, struck = false, recom
 }) {
   const t = CARD_TONE[tone];
   return (
-    <div className={cn("rounded-xl p-3 ring-1 ring-inset", t.ring, recommended && "ring-2")}>
+    <div className={cn("rounded-xl p-3 border", t.ring, recommended && "border-2")}>
       <div className="flex items-start gap-2.5">
         <span className={cn("mt-0.5", t.icon)}>{icon}</span>
         <div className="min-w-0 flex-1">
@@ -647,7 +647,7 @@ function RecommendedTruck({ value, perKg, hub, freight, pool, dispatched, busy, 
 /** What the farmer agrees to, in plain Bangla and English; every claim here matches what the backend does (see /docs#data). */
 function ConsentCard({ onAgree, onDecline }: { onAgree: () => void; onDecline: () => void }) {
   return (
-    <div role="dialog" aria-labelledby="consent-title" className="mb-3 rounded-xl bg-sky-50 p-3.5 ring-1 ring-inset ring-sky-600/25">
+    <div role="dialog" aria-labelledby="consent-title" className="mb-3 rounded-xl bg-sky-50 p-3.5 border border-sky-600/25">
       <div id="consent-title" className="flex items-center gap-2 text-base font-semibold text-slate-900">
         <ShieldCheck className="size-4 text-sky-700" aria-hidden /> <span lang="bn">আপনার অনুমতি</span> · Your consent
       </div>
@@ -688,16 +688,16 @@ function AdviceFeedback({ sessionId }: { sessionId: string }) {
   };
 
   if (state === "sent") {
-    return <p className="m-0 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 ring-1 ring-inset ring-slate-200" role="status"><span lang="bn">ধন্যবাদ!</span> Thank you, your answer helps us improve.</p>;
+    return <p className="m-0 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 border border-slate-200" role="status"><span lang="bn">ধন্যবাদ!</span> Thank you, your answer helps us improve.</p>;
   }
   return (
-    <div className="rounded-xl bg-canvas p-3 ring-1 ring-inset ring-line">
+    <div className="rounded-xl bg-canvas p-3 border border-line">
       <div className="text-sm font-semibold text-ink"><span lang="bn">পরামর্শটি কি কাজে লাগল?</span> <span className="font-normal text-muted">Was this advice useful?</span></div>
       <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Was this advice useful?">
         {([true, false] as const).map((value) => (
           <button key={String(value)} type="button" aria-pressed={useful === value} onClick={() => setUseful(value)}
-            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium ring-1 ring-inset transition-colors",
-              useful === value ? (value ? "bg-brand text-white ring-brand" : "bg-rose-600 text-white ring-rose-600") : "bg-white text-ink ring-slate-300 hover:bg-slate-100")}>
+            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium border transition-colors",
+              useful === value ? (value ? "bg-brand text-white border-brand" : "bg-rose-600 text-white border-rose-600") : "bg-white text-ink border-slate-300 hover:bg-slate-100")}>
             {value ? <ThumbsUp className="size-4" aria-hidden /> : <ThumbsDown className="size-4" aria-hidden />}
             <span lang="bn">{value ? "হ্যাঁ" : "না"}</span> · {value ? "Yes" : "No"}
           </button>

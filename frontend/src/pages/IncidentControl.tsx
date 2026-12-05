@@ -119,8 +119,8 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
   return (
     <Panel title={c.title} icon={<Siren className={cn("size-4", incident ? "text-rose-600" : "text-sky-700")} aria-hidden />}
       actions={incident ? <Badge tone={out.length ? "red" : "amber"}>{out.length ? c.genState.failed : c.genState.running}</Badge> : <Badge tone="emerald">{c.gridState.ok}</Badge>}>
-      <div role="status" aria-live="polite" className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium ring-1 ring-inset",
-        out.length ? "bg-rose-50 text-rose-800 ring-rose-600/25" : onGen.length ? "bg-amber-50 text-amber-900 ring-amber-600/25" : "bg-emerald-50 text-emerald-900 ring-emerald-700/15")}>
+      <div role="status" aria-live="polite" className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium border",
+        out.length ? "bg-rose-50 text-rose-800 border-rose-600/25" : onGen.length ? "bg-amber-50 text-amber-900 border-amber-600/25" : "bg-emerald-50 text-emerald-900 border-emerald-700/15")}>
         <span className={cn("size-2.5 shrink-0 rounded-full", out.length ? " bg-rose-600" : onGen.length ? " bg-amber-500" : "bg-emerald-600")} aria-hidden />
         {out.length ? c.blackout(out.length) : onGen.length ? c.backup(onGen.length) : c.calm}
       </div>
@@ -176,7 +176,7 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
       </div>
 
       {flood && (
-        <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-3 py-2.5 text-xs text-sky-900 ring-1 ring-inset ring-sky-600/20">
+        <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-3 py-2.5 text-xs text-sky-900 border border-sky-600/20">
           <CloudRain className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span><span className="font-semibold">{c.floodTitle}.</span> {c.floodBody(red, flood.early_harvest_dispatches.length, mt(facility.open_smallholder_quota_mt))}</span>
         </div>
@@ -188,7 +188,7 @@ export function IncidentControl({ facility, rows, facilities, onChanged }: {
 
 function PowerRow({ icon, label, value, tone }: { icon?: ReactNode; label: string; value: string; tone: "red" | "amber" | "emerald" | "slate" }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 border border-slate-200">
       <span className="flex min-w-0 items-center gap-2 text-xs text-slate-700">{icon && <span className="text-slate-500" aria-hidden>{icon}</span>}{label}</span>
       <Badge tone={tone === "red" ? "red" : tone}>{value}</Badge>
     </div>

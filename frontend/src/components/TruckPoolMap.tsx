@@ -9,7 +9,7 @@ import { Badge, Button, Field, INPUT, Panel, ProgressBar, Spinner } from "./ui";
 
 const R = 128;
 const C = 150;
-const GRADE_FILL: Record<PoolLot["grade"], string> = { A: "#059669", B: "#d97706", C: "#e11d48" };
+const GRADE_FILL: Record<PoolLot["grade"], string> = { A: "var(--color-emerald-600)", B: "var(--color-amber-600)", C: "var(--color-rose-500)" };
 
 const COPY = {
   en: {
@@ -92,8 +92,8 @@ function LotDot({ lot, radiusKm }: { lot: PoolLot; radiusKm: number }) {
   return (
     <g>
       <line x1={C} y1={C} x2={x} y2={y} stroke={fill} strokeOpacity={0.25} strokeDasharray="2 3" />
-      {lot.source === "farmer" && <circle cx={x} cy={y} r={size + 6} fill="none" stroke="#047857" strokeWidth={1.5} className="" />}
-      <circle cx={x} cy={y} r={size} fill={fill} stroke="#ffffff" strokeWidth={1.5}>
+      {lot.source === "farmer" && <circle cx={x} cy={y} r={size + 6} fill="none" stroke="var(--color-emerald-700)" strokeWidth={1.5} className="" />}
+      <circle cx={x} cy={y} r={size} fill={fill} stroke="var(--color-white)" strokeWidth={1.5}>
         <title>{`${lot.farmer_id}: ${lot.weight_kg} kg ${c.grade}-${lot.grade}, ${lot.distance_km} km`}</title>
       </circle>
     </g>
@@ -145,21 +145,21 @@ export function TruckPoolMap({ className }: { className?: string }) {
             <svg viewBox="0 0 300 300" className="w-full" role="img" aria-label={fmt(c.radar, { n: pool.smallholders, km: pool.union_radius_km })}>
               <defs>
                 <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#047857" stopOpacity="0" />
-                  <stop offset="100%" stopColor="#047857" stopOpacity="0.18" />
+                  <stop offset="0%" stopColor="var(--color-emerald-700)" stopOpacity="0" />
+                  <stop offset="100%" stopColor="var(--color-emerald-700)" stopOpacity="0.18" />
                 </linearGradient>
               </defs>
-              <circle cx={C} cy={C} r={R} fill="#f8faf7" stroke="#cbd5e1" />
-              {[1, 2, 3, 4].map((ring) => <circle key={ring} cx={C} cy={C} r={(R * ring) / 5} fill="none" stroke="#e2e8f0" strokeDasharray="3 4" />)}
-              <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="#e2e8f0" />
-              <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="#e2e8f0" />
+              <circle cx={C} cy={C} r={R} fill="var(--color-slate-50)" stroke="var(--color-slate-300)" />
+              {[1, 2, 3, 4].map((ring) => <circle key={ring} cx={C} cy={C} r={(R * ring) / 5} fill="none" stroke="var(--color-slate-200)" strokeDasharray="3 4" />)}
+              <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="var(--color-slate-200)" />
+              <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="var(--color-slate-200)" />
               <g className="animate-sweep" style={{ transformOrigin: "150px 150px" }}>
                 <path d={`M ${C} ${C} L ${C + R} ${C} A ${R} ${R} 0 0 0 ${C + R * Math.cos(-0.6)} ${C + R * Math.sin(-0.6)} Z`} fill="url(#sweep)" />
               </g>
               {pool.lots.map((lot) => <LotDot key={lot.farmer_id} lot={lot} radiusKm={pool.union_radius_km} />)}
-              <circle cx={C} cy={C} r={11} fill={pool.status === "DISPATCHED" ? "#d97706" : "#047857"} />
-              <text x={C} y={C + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#ffffff">5T</text>
-              <text x={C + R - 4} y={C - 5} textAnchor="end" fontSize="10" fill="#64748b">{pool.union_radius_km} km</text>
+              <circle cx={C} cy={C} r={11} fill={pool.status === "DISPATCHED" ? "var(--color-amber-600)" : "var(--color-emerald-700)"} />
+              <text x={C} y={C + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--color-white)">5T</text>
+              <text x={C + R - 4} y={C - 5} textAnchor="end" fontSize="10" fill="var(--color-slate-500)">{pool.union_radius_km} km</text>
             </svg>
             <div className="absolute top-0 left-0 flex items-center gap-1 text-xs text-muted"><MapPin className="size-3.5" aria-hidden /> {pool.union}</div>
           </div>
@@ -202,7 +202,7 @@ export function TruckPoolMap({ className }: { className?: string }) {
           </dl>
 
           {pool.dispatch && (
-            <div className="rounded-lg bg-amber-100/60 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-600/25">
+            <div className="rounded-lg bg-amber-100/60 p-3 text-xs text-amber-900 border border-amber-600/25">
               <div className="font-semibold">{c.truck} {pool.dispatch.truck_booking_id} → {pool.dispatch.buyer_name}</div>
               <div className="num font-medium text-amber-800">
                 {fmt(c.dispatchLine, { price: tk(pool.dispatch.contract_price_tk_per_kg), escrow: pool.dispatch.escrow_id, amount: tk(pool.dispatch.escrow_amount_tk, 0), eta: pool.dispatch.eta_hours.toFixed(1) })}

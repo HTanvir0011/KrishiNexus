@@ -88,7 +88,7 @@ function OverviewSection() {
         <Panel key={card.id}>
           <Stat label={card.label} value={card.value} hint={card.hint} tone={card.tone} />
           <Link to={MENU.find((m) => m.id === card.id)!.to}
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 no-underline hover:text-emerald-800">
+            className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand no-underline hover:text-emerald-800">
             {c.manage} {c.menu[card.id]} <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </Panel>
@@ -109,8 +109,8 @@ export function AdminPage({ section }: { section: AdminSection }) {
         <div className="mb-3 flex items-center gap-2 px-1">
           <ShieldCheck className="size-5 text-rose-600" aria-hidden />
           <div className="min-w-0">
-            <div className="text-base font-semibold text-slate-900">{c.title}</div>
-            {user && <div className="truncate text-xs text-slate-500">{user.name}</div>}
+            <div className="text-base font-semibold text-ink">{c.title}</div>
+            {user && <div className="truncate text-xs text-muted">{user.name}</div>}
           </div>
         </div>
         <nav aria-label="Admin" className="scroll-thin -mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
@@ -118,29 +118,29 @@ export function AdminPage({ section }: { section: AdminSection }) {
             {MENU.map((item) => (
               <li key={item.id} className="shrink-0">
                 <Link to={item.to} aria-current={section === item.id ? "page" : undefined}
-                  className={cn("flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors",
-                    section === item.id ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}>
-                  <item.icon className={cn("size-4", section === item.id ? "text-emerald-700" : "text-slate-500")} aria-hidden />
+                  className={cn("flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors",
+                    section === item.id ? "bg-white text-ink shadow-sm ring-1 ring-line" : "text-muted hover:bg-slate-100 hover:text-ink")}>
+                  <item.icon className={cn("size-4", section === item.id ? "text-brand" : "text-muted")} aria-hidden />
                   {c.menu[item.id]}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="mt-4 grid gap-1 border-t border-slate-200 pt-4">
-          <Link to="/os" className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-slate-600 no-underline hover:bg-slate-100 hover:text-slate-900">
-            <MonitorPlay className="size-4 text-slate-500" aria-hidden /> {c.seats}
+        <div className="mt-4 grid gap-1 border-t border-line pt-4">
+          <Link to="/os" className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted no-underline hover:bg-slate-100 hover:text-ink">
+            <MonitorPlay className="size-4" aria-hidden /> {c.seats}
           </Link>
           <button type="button" onClick={() => { logout(); navigate("/"); }}
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-            <LogOut className="size-4 text-slate-500" aria-hidden /> {c.logout}
+            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-muted hover:bg-slate-100 hover:text-ink">
+            <LogOut className="size-4" aria-hidden /> {c.logout}
           </button>
         </div>
       </aside>
 
       <section className="mt-5 min-w-0 lg:mt-0" aria-labelledby="admin-heading">
-        <h1 id="admin-heading" className="m-0 text-2xl font-semibold tracking-tight text-slate-900">{c.menu[section]}</h1>
-        <p className="m-0 mt-1 mb-5 max-w-[52rem] text-sm text-slate-600">{c.lede[section]}</p>
+        <h1 id="admin-heading" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.menu[section]}</h1>
+        <p className="m-0 mt-1 mb-5 max-w-[66ch] text-base text-muted">{c.lede[section]}</p>
         {section === "overview" && <div className="grid gap-5"><PendingAccounts /><OverviewSection /></div>}
         {section === "accounts" && <AccountsSection />}
         {section === "pools" && <PoolsSection />}
