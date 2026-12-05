@@ -54,7 +54,7 @@ export function McpInspectorSection() {
 
   return (
     <div className="space-y-3">
-      {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-600/20 ring-inset">Backend unreachable: {error}</div>}
+      {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 border border-rose-600/20">Backend unreachable: {error}</div>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="surface min-w-0 divide-y divide-slate-100 lg:self-start">
           {servers.length === 0 && !error && <div className="flex items-center gap-2 p-4 text-xs text-slate-500"><Spinner /> Loading servers…</div>}
@@ -69,10 +69,10 @@ export function McpInspectorSection() {
               <div className="mt-3 flex flex-wrap gap-1 lg:flex-col">
                 {s.tools.map((name) => (
                   <button key={name} type="button" onClick={() => choose(name)} aria-pressed={tool === name}
-                    className={cn("rounded-md px-2.5 py-1.5 text-left font-mono text-xs ring-1 ring-inset transition-colors max-lg:min-h-10",
+                    className={cn("rounded-md px-2.5 py-1.5 text-left font-mono text-xs border transition-colors max-lg:min-h-11",
                       tool === name
-                        ? "bg-emerald-50 font-semibold text-emerald-800 ring-emerald-700/25"
-                        : "text-slate-700 ring-slate-200 hover:bg-slate-50 hover:text-slate-900 lg:ring-transparent")}>
+                        ? "bg-emerald-50 font-semibold text-emerald-800 border-emerald-700/25"
+                        : "text-slate-700 border-line hover:bg-slate-50 hover:text-slate-900 lg:border-transparent")}>
                     {name}
                   </button>
                 ))}
@@ -94,7 +94,7 @@ export function McpInspectorSection() {
             <div>
               <label htmlFor="mcp-json" className="text-xs font-medium text-slate-500">params.arguments</label>
               <textarea id="mcp-json" value={args} onChange={(e) => setArgs(e.target.value)} spellCheck={false}
-                className="scroll-thin mt-1.5 block min-h-[180px] w-full resize-y rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200 ring-inset" />
+                className="scroll-thin mt-1.5 block min-h-[180px] w-full resize-y rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 border border-line" />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button variant="primary" onClick={execute} disabled={running}>
@@ -112,7 +112,7 @@ export function McpInspectorSection() {
               {outcome && <Badge tone={outcome === "success" ? "emerald" : "amber"}>{outcome}</Badge>}
             </div>
             {/* Wrapped: content[0].text is one JSON string tens of thousands of pixels long. */}
-            <pre className={cn("scroll-thin mt-3 max-h-[440px] min-h-[140px] overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap ring-1 ring-slate-200 ring-inset wrap-anywhere",
+            <pre className={cn("scroll-thin mt-3 max-h-[440px] min-h-[140px] overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap border border-line wrap-anywhere",
               result ? "text-slate-800" : "text-slate-500")}>
               {result ? JSON.stringify(result.body, null, 2) : "Execute a call to see the raw JSON-RPC 2.0 envelope."}
             </pre>

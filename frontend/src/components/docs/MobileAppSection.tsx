@@ -25,7 +25,7 @@ export function MobileAppSection() {
     <div className="space-y-5">
       <div className="surface p-4 sm:p-5">
         <div className="min-w-0">
-          <p className="m-0 text-base leading-relaxed text-slate-700">
+          <p className="m-0 max-w-[66ch] text-lg leading-relaxed text-slate-700">
             The KrishiNexus Android app (Flutter, Material 3) is the phone companion for farmers, buyers and drivers. It calls the same
             API as this website ({site.origin.replace("https://", "")} by default), so accounts, lots, bids, escrows and deliveries are
             shared with the web seats. It follows the same design system: daylight canvas, emerald, Anek Bangla for the interface and
