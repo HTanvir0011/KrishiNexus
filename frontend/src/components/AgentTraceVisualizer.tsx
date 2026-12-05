@@ -169,7 +169,7 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
   }, [events.length, view]);
 
   return (
-    <Panel well className={className} icon={<Activity className="size-4 text-emerald-400" aria-hidden />} title={c.title}
+    <Panel well className={className} icon={<Activity className="size-4" aria-hidden />} title={c.title}
       actions={
         <>
           <LiveDot status={status} />
@@ -190,7 +190,7 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
       </div>
 
       {events.length === 0 && (
-        <p className="m-0 py-8 text-center text-xs text-slate-500">{c.empty}</p>
+        <p className="m-0 py-8 text-center text-xs text-slate-400">{c.empty}</p>
       )}
 
       {events.length > 0 && view === "plain" && (
@@ -203,11 +203,11 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
               <li key={node.id} className={cn("flex gap-3 rounded-lg px-3 py-2 ring-1 ring-inset",
                 active ? "bg-emerald-400/10 ring-emerald-400/30" : "bg-white/[0.03] ring-white/[0.06]")}>
                 <span className="mt-0.5 shrink-0" aria-hidden>
-                  {done ? <CheckCircle2 className="size-4 text-emerald-400" /> : active ? <Loader2 className="size-4 animate-spin text-emerald-300" /> : <CircleDashed className="size-4 text-slate-600" />}
+                  {done ? <CheckCircle2 className="size-4 text-emerald-400" /> : active ? <Loader2 className="size-4 animate-spin text-emerald-300" /> : <CircleDashed className="size-4 text-slate-400" />}
                 </span>
                 <div className="min-w-0">
-                  <div className={cn("text-xs font-semibold", seen.has(node.id) ? "text-slate-100" : "text-slate-500")}>
-                    <span className="num mr-1.5 text-slate-500">{i + 1}</span>{lang === "bn" ? node.title_bn : node.title}
+                  <div className={cn("text-xs font-semibold", seen.has(node.id) ? "text-slate-100" : "text-slate-400")}>
+                    <span className="num mr-1.5 text-slate-400">{i + 1}</span>{lang === "bn" ? node.title_bn : node.title}
                   </div>
                   {sentence && <p className="m-0 text-xs leading-snug text-slate-300">{sentence}</p>}
                 </div>
@@ -222,26 +222,26 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
           {events.map((e) => (
             <div key={`${e.session_id}#${e.seq}`} className="border-b border-white/5 py-1 last:border-0">
               <div className="flex gap-2">
-                <span className="shrink-0 text-slate-500 tabular-nums">{timeOf(e.timestamp)}</span>
+                <span className="shrink-0 text-slate-400 tabular-nums">{timeOf(e.timestamp)}</span>
                 <Badge dark tone={STEP_TONE[e.step_type]} className="h-fit shrink-0">{e.step_type}</Badge>
                 <div className="min-w-0 flex-1 break-words">
                   <span className="text-emerald-300">{e.agent_name}</span>
                   {e.tool_name && <span className="text-sky-300"> → {e.tool_name}</span>}
                   <span className="text-slate-300"> {e.payload_summary}</span>
                 </div>
-                <span className="shrink-0 text-right text-slate-500 tabular-nums">
+                <span className="shrink-0 text-right text-slate-400 tabular-nums">
                   {e.latency_ms > 0 && `${e.latency_ms.toFixed(0)} ms`}
                   {e.token_saved > 0 && <span className="block text-emerald-400">-{e.token_saved} tok</span>}
                 </span>
               </div>
               {Object.keys(e.data).length > 0 && (
-                <div className="mt-0.5 truncate pl-[4.5rem] text-xs text-slate-500" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</div>
+                <div className="mt-0.5 truncate pl-[4.5rem] text-xs text-slate-400" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</div>
               )}
             </div>
           ))}
         </div>
       )}
-      {sessionId && <div className="font-mono text-xs text-slate-500">session {sessionId} · {events.length} events</div>}
+      {sessionId && <div className="font-mono text-xs text-slate-400">session {sessionId} · {events.length} events</div>}
     </Panel>
   );
 }
