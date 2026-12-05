@@ -106,7 +106,7 @@ export function SyndicateCard({ className }: { className?: string }) {
                 <div className="relative h-36 border-b border-slate-300 sm:h-44">
                   <div className={cn("absolute inset-x-0 rounded-t-[4px]",
                     bar.kind === "farmer" && "bg-emerald-600",
-                    bar.kind === "tier" && "bg-[#9A8F72]",
+                    bar.kind === "tier" && "bg-slate-400",
                     bar.kind === "aratdar" && "bg-rose-600",
                     bar.kind === "retail" && "bg-slate-300")}
                     style={{ bottom: `${(bar.from / max) * 100}%`, height: `${Math.max(1.5, ((bar.to - bar.from) / max) * 100)}%` }}>
