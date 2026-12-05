@@ -43,7 +43,7 @@ const TOKENS = tokens.map(([, name, value]) => `${name}:${value.trim()}`).join("
 
 // The page's own short names, defined from those tokens.
 const CSS = `
-:root{${TOKENS};--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
+:root{${TOKENS};--nav-h:64px;--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
 *{box-sizing:border-box}
 html{background:var(--canvas);scrollbar-color:var(--s3) transparent}
 body{margin:0;background:var(--canvas);color:var(--s9);font:15px/1.55 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -58,11 +58,11 @@ svg{flex-shrink:0}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-slate-200) 80%,transparent)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding-top:6px;padding-bottom:6px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:var(--nav-h);padding-top:6px;padding-bottom:6px}
 .brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--s9);text-decoration:none;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .brand b{color:var(--em7);font-weight:600}
 .bar nav{order:3;display:flex;flex-wrap:wrap;gap:2px;width:100%;margin:0 -10px}
-.bar nav a,.lang{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.bar nav a,.lang{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:8px;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
 .bar nav a:hover,.lang:hover{color:var(--s9);background:var(--s1)}
 .bar nav a[aria-current=page]{color:var(--s9);background:#fff;box-shadow:inset 0 0 0 1px var(--s2)}
 .lang{margin-left:auto;box-shadow:inset 0 0 0 1px var(--s3);background:#fff;color:var(--s7)}
@@ -97,27 +97,28 @@ footer{border-top:1px solid var(--s2);background:#fff}
 footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:20px;padding-bottom:20px;font-size:13px;color:var(--s5)}
 footer p{margin:0;max-width:60rem}
 footer nav{display:flex;flex-wrap:wrap;gap:0 20px}
-footer nav a{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--s7);font-weight:500;text-decoration:none}
+footer nav a{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;color:var(--s7);font-weight:500;text-decoration:none}
 footer nav a:hover{color:var(--s9)}
 `;
 
 const GUIDE_CSS = `
 .guide{display:grid;gap:0 48px;align-items:start}
-@media (min-width:1024px){.guide{grid-template-columns:240px minmax(0,1fr)}.toc{position:sticky;top:80px;grid-row:1/span 2}}
+@media (min-width:1024px){.guide{grid-template-columns:220px minmax(0,1fr)}.toc{position:sticky;top:calc(var(--nav-h) + 24px);grid-row:1/span 2}}
 .guide header{grid-column:-2/-1;border-bottom:1px solid var(--s2);padding-bottom:24px}
-.toc h2{margin:24px 0 8px;font-size:13px;letter-spacing:0;color:var(--s9)}
+.guide .lede{max-width:66ch;font-size:18px}
+.toc h2{margin:24px 0 8px;font-size:14px;letter-spacing:0;color:var(--s9)}
 .toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--s2)}
-.toc a{display:flex;align-items:center;min-height:40px;padding:4px 16px;margin-left:-1px;border-left:2px solid transparent;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500}
+.toc a{display:flex;align-items:center;min-height:44px;padding:4px 16px;margin-left:-1px;border-left:2px solid transparent;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500}
 .toc a:hover{color:var(--s9);border-left-color:var(--s3)}
-.content{grid-column:-2/-1;max-width:760px}
-.content section{padding-top:40px;scroll-margin-top:72px}
-.content p,.content li,.content dd{color:var(--s7);font-size:16px}
-.content p{margin:12px 0 0}
-.content ol,.content ul{margin:12px 0 0;padding-left:24px}
-.content li{margin:8px 0 0;padding-left:4px}
+.content{grid-column:-2/-1}
+.content section{padding-top:48px;scroll-margin-top:calc(var(--nav-h) + 24px)}
+.content p,.content li,.content dd{max-width:66ch;color:var(--s9);font-size:18px}
+.content p{margin:16px 0 0}
+.content ol,.content ul{margin:16px 0 0;padding-left:24px}
+.content li{margin:10px 0 0;padding-left:4px}
 .content li::marker{color:var(--em7);font-weight:600}
 .faq{margin:4px 0 0}
-.faq dt{margin:20px 0 0;font-weight:600;font-size:16px}
+.faq dt{margin:24px 0 0;font-weight:600;font-size:18px}
 .faq dd{margin:4px 0 0}
 @media print{
   .top,.toc,footer,.skip,.actions,.no-print{display:none!important}
