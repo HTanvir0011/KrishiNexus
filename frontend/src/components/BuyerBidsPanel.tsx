@@ -5,7 +5,7 @@ import { api, ApiError, type BidBoard, type Crop, type EscrowReceipt, type HubTy
 import { cn, kg, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { useAppState } from "../state/store";
-import { Badge, Button, Panel, Segmented, Spinner } from "./ui";
+import { Badge, Button, Field, INPUT, Panel, Segmented, Spinner } from "./ui";
 
 const CROPS: Crop[] = ["Cardinal Potato", "Diamant Potato", "Green Chili", "Brinjal", "Boro Rice"];
 const DISTRICTS = ["Bogura", "Munshiganj", "Rangpur", "Thakurgaon", "Jessore", "Kurigram", "Kishoreganj", "Sunamganj"];
@@ -96,21 +96,20 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
     }
   };
 
-  const field = "rounded-md bg-white px-2 py-1 text-xs text-slate-900 ring-1 ring-inset ring-slate-300";
   return (
     <Panel className={className} icon={<HandCoins className="size-4 text-emerald-700" aria-hidden />} title={c.title}
       actions={
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <label className="flex items-center gap-1.5">{c.crop}
-            <select className={field} value={crop} onChange={(e) => setCrop(e.target.value as Crop)}>{CROPS.map((v) => <option key={v}>{v}</option>)}</select>
-          </label>
-          <label className="flex items-center gap-1.5">{c.district}
-            <select className={field} value={district} onChange={(e) => setDistrict(e.target.value)}>{DISTRICTS.map((v) => <option key={v}>{v}</option>)}</select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input className={cn(field, "num w-20")} type="number" min={50} max={20000} step={50} value={weightKg}
-              onChange={(e) => setWeightKg(Math.max(50, Number(e.target.value) || 50))} />{c.weight}
-          </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field id="bids-crop" label={c.crop}>
+            <select id="bids-crop" className={INPUT} value={crop} onChange={(e) => setCrop(e.target.value as Crop)}>{CROPS.map((v) => <option key={v}>{v}</option>)}</select>
+          </Field>
+          <Field id="bids-district" label={c.district}>
+            <select id="bids-district" className={INPUT} value={district} onChange={(e) => setDistrict(e.target.value)}>{DISTRICTS.map((v) => <option key={v}>{v}</option>)}</select>
+          </Field>
+          <Field id="bids-weight" label={c.weight} className="w-28">
+            <input id="bids-weight" className={cn(INPUT, "num")} type="number" min={50} max={20000} step={50} value={weightKg}
+              onChange={(e) => setWeightKg(Math.max(50, Number(e.target.value) || 50))} />
+          </Field>
           <Segmented label={c.grade} value={grade} options={GRADES} onChange={setGrade} />
         </div>}
       bodyClassName="space-y-3 p-0">
@@ -120,14 +119,14 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
       {board && board.bids.length > 0 && (
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+            <thead className="bg-canvas text-xs text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{c.th.rank}</th><th className="px-2 font-medium">{c.th.buyer}</th>
                 <th className="px-2 font-medium">{c.th.bid}</th><th className="px-2 font-medium">{c.th.transport}</th>
                 <th className="px-2 font-medium">{c.th.net}</th><th className="px-4 font-medium">{c.th.total}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-line">
               {board.bids.slice(0, 6).map((b) => (
                 <tr key={b.bid_id} className={b.rank === 1 ? "bg-emerald-50/60" : undefined}>
                   <td className="num px-4 py-2.5 text-slate-500">{b.rank}</td>
@@ -151,12 +150,12 @@ export function BuyerBidsPanel({ className }: { className?: string }) {
         </div>
       )}
       {board && best && (
-        <div className="flex flex-wrap items-center gap-3 px-4 pb-1">
-          <span className="text-xs text-slate-600">{c.wallet}</span>
+        <div className="flex flex-wrap items-end gap-3 px-4 pb-1">
+          <span className="text-sm text-muted">{c.wallet}</span>
           <Segmented label={c.wallet} value={wallet} options={WALLETS} onChange={setWallet} />
-          <label className="flex items-center gap-1.5 text-xs text-slate-600">{c.number}
-            <input className={cn(field, "num w-36")} inputMode="tel" value={number} onChange={(e) => setNumber(e.target.value)} />
-          </label>
+          <Field id="bids-number" label={c.number} className="w-44">
+            <input id="bids-number" className={cn(INPUT, "num")} inputMode="tel" value={number} onChange={(e) => setNumber(e.target.value)} />
+          </Field>
           <Button variant="primary" onClick={() => void lock()} disabled={busy || receipt !== null}>
             {busy ? <Spinner /> : <Lock className="size-4" aria-hidden />} {c.lock(tk(best.net_payout_total_tk, 0))}
           </Button>

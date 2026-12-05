@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, type PriceMonitorReport } from "../api/client";
 import { cn, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { Badge, Panel, Spinner } from "./ui";
+import { Badge, Field, INPUT, Panel, Spinner } from "./ui";
 
 const COPY = {
   en: {
@@ -56,13 +56,11 @@ export function PriceMonitorPanel({ className }: { className?: string }) {
   }, [division]);
 
   const select = report?.divisions.length ? (
-    <label className="flex items-center gap-2 text-xs text-slate-600">
-      {c.division}
-      <select value={division} onChange={(e) => setDivision(e.target.value)}
-        className="min-h-9 rounded-md bg-white px-2 text-xs text-slate-900 ring-1 ring-inset ring-slate-300">
+    <Field id="price-division" label={c.division}>
+      <select id="price-division" value={division} onChange={(e) => setDivision(e.target.value)} className={INPUT}>
         {report.divisions.map((d) => <option key={d} value={d}>{d}</option>)}
       </select>
-    </label>
+    </Field>
   ) : null;
 
   return (
@@ -79,7 +77,7 @@ export function PriceMonitorPanel({ className }: { className?: string }) {
                 <tr><th className="py-2 pr-3 font-medium">{c.th.staple}</th><th className="pr-3 font-medium">{c.th.latest}</th>
                   <th className="pr-3 font-medium">{c.th.m1}</th><th className="pr-3 font-medium">{c.th.m12}</th><th className="font-medium">{c.th.ahead}</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {report.series.map((s) => (
                   <tr key={s.key}>
                     <td className="py-2 pr-3 text-slate-900">{c.staples[s.staple] ?? s.staple}</td>
