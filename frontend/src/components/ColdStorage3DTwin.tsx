@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { api, ApiError } from "../api/client";
 import { cn, pct } from "../lib/format";
 import { useCopy } from "../lib/i18n";
+import { SCENE_COLORS } from "../lib/sceneColors";
 import { getState, pushAlert, refreshQuota, refreshTelemetry, setState, useAppState } from "../state/store";
 import { Badge, Button, Panel, Spinner } from "./ui";
 
@@ -18,13 +19,7 @@ const NATIONAL_ROT_BASELINE = 9.0;
 
 type SlotKind = "trader" | "owner" | "farmerBooked" | "farmerOpen";
 
-// Same encoding as the overview quota bar: traders slate, plant owners cerulean, farmers harvest amber (open = bright).
-const COLORS: Record<SlotKind, number> = {
-  trader: 0x64748b,
-  owner: 0x0284c7,
-  farmerBooked: 0x92400e,
-  farmerOpen: 0xf59e0b,
-};
+const COLORS = SCENE_COLORS.slots;
 
 /** Assign rack slots front-row-first so the smallholder (amber) share faces the viewer. */
 function slotKinds(openShareOfFarmer: number): SlotKind[] {
@@ -115,38 +110,42 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x090d16, 16, 34);
+    scene.fog = new THREE.Fog(SCENE_COLORS.obsidian, 16, 34);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
     camera.position.set(9.5, 7, 11);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.autoRotate = true;
+    // Spin only when the visitor has not asked for reduced motion; follows a change of the setting while mounted.
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => { controls.autoRotate = !reduceMotion.matches; };
+    syncMotion();
+    reduceMotion.addEventListener("change", syncMotion);
     controls.autoRotateSpeed = 0.6;
     controls.maxPolarAngle = Math.PI / 2.05;
     controls.minDistance = 7;
     controls.maxDistance = 22;
     controls.target.set(0, 1.4, 0);
 
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x090d16, 0.95));
-    const key = new THREE.DirectionalLight(0xffffff, 1.1);
+    scene.add(new THREE.HemisphereLight(SCENE_COLORS.skyLight, SCENE_COLORS.obsidian, 0.95));
+    const key = new THREE.DirectionalLight(SCENE_COLORS.keyLight, 1.1);
     key.position.set(6, 10, 6);
     scene.add(key);
-    const chamberLight = new THREE.PointLight(0x38bdf8, 16, 18);
+    const chamberLight = new THREE.PointLight(SCENE_COLORS.chamberLight, 16, 18);
     chamberLight.position.set(0, 4.6, 0);
     scene.add(chamberLight);
 
-    const floor = new THREE.GridHelper(16, 32, 0x334155, 0x1e293b);
+    const floor = new THREE.GridHelper(16, 32, SCENE_COLORS.gridMajor, SCENE_COLORS.gridMinor);
     scene.add(floor);
     const walls = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(13, 5, 8)),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }),
+      new THREE.LineBasicMaterial({ color: SCENE_COLORS.walls, transparent: true, opacity: 0.45 }),
     );
     walls.position.y = 2.5;
     scene.add(walls);
 
     const cube = new THREE.BoxGeometry(0.9, 0.8, 0.9);
     const shelf = new THREE.BoxGeometry(BAYS * 1.1, 0.06, 1.1);
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.45 });
+    const shelfMat = new THREE.MeshStandardMaterial({ color: SCENE_COLORS.shelf, metalness: 0.6, roughness: 0.45 });
     const meshes: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[] = [];
     let index = 0;
     for (let row = 0; row < ROWS; row++) {
@@ -170,8 +169,8 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
       kinds = next;
       meshes.forEach((mesh, i) => {
         const kind = kinds[i];
-        mesh.material.color.setHex(COLORS[kind]);
-        mesh.material.emissive.setHex(kind === "farmerOpen" ? 0xd97706 : 0x000000);
+        mesh.material.color.set(COLORS[kind]);
+        mesh.material.emissive.set(kind === "farmerOpen" ? SCENE_COLORS.openGlow : SCENE_COLORS.none);
         mesh.material.emissiveIntensity = kind === "farmerOpen" ? 0.55 : 0;
       });
     };
@@ -202,7 +201,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
       if (!running()) return;
       const t = (performance.now() - start) / 1000;
       controls.update();
-      chamberLight.color.setHex(alarmOn ? 0xe11d48 : 0x38bdf8);
+      chamberLight.color.set(alarmOn ? SCENE_COLORS.alarmLight : SCENE_COLORS.chamberLight);
       chamberLight.intensity = alarmOn ? 14 + 10 * Math.abs(Math.sin(t * 4)) : 16;
       const pulsing = performance.now() < pulseUntil;
       meshes.forEach((mesh, i) => {
@@ -233,6 +232,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      reduceMotion.removeEventListener("change", syncMotion);
       document.removeEventListener("visibilitychange", sync);
       inViewObserver.disconnect();
       observer.disconnect();
@@ -302,7 +302,7 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
   return (
     <Panel
       className={className}
-      icon={<Warehouse className="size-4 text-sky-700" aria-hidden />}
+      icon={<Warehouse className="size-4" aria-hidden />}
       title={`${c.title} · ${telemetry?.facility_name ?? focus.facilityId} / ${focus.chamberId}`}
       actions={<Badge tone={alarm ? "red" : "emerald"}>{alarm ? c.alarm : c.nominal}</Badge>}
       bodyClassName="flex flex-col p-0"
@@ -325,14 +325,14 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
         <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-wrap gap-1.5">
           <Legend color="bg-slate-500" label={c.legend.traders} />
           <Legend color="bg-sky-600" label={c.legend.owners} />
-          <Legend color="bg-amber-500" label={`${c.legend.farmers}${facility ? ` · ${facility.open_smallholder_quota_mt.toFixed(0)} ${c.legend.open}` : ""}`} />
+          <Legend color="bg-amber-400" label={`${c.legend.farmers}${facility ? ` · ${facility.open_smallholder_quota_mt.toFixed(0)} ${c.legend.open}` : ""}`} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 px-3 py-3">
         <Button variant="danger" onClick={() => void simulatePowerCut()} disabled={busy !== null}>
           {busy === "power" ? <Spinner /> : <Zap className="size-4" aria-hidden />} {c.buttons.power}
         </Button>
-        <Button variant="amber" onClick={() => void simulateFlood()} disabled={busy !== null}>
+        <Button variant="accent" onClick={() => void simulateFlood()} disabled={busy !== null}>
           {busy === "flood" ? <Spinner /> : <CloudRain className="size-4" aria-hidden />} {c.buttons.flood}
         </Button>
         <Button onClick={() => void reset()} disabled={busy !== null}>
@@ -352,7 +352,7 @@ function TelemetryChip({ icon, label, value, alert }: { icon: ReactNode; label: 
   return (
     <div className={cn("rounded-md px-2 py-1 ring-1 ring-inset backdrop-blur-sm",
       alert ? "bg-rose-950/70 text-rose-200 ring-rose-400/50" : "bg-slate-900/70 text-slate-100 ring-white/10")}>
-      <div className="flex items-center gap-1 text-xs text-slate-500">{icon}{label}</div>
+      <div className="flex items-center gap-1 text-xs text-slate-300">{icon}{label}</div>
       <div className="font-mono text-xs font-semibold tabular-nums">{value}</div>
     </div>
   );
