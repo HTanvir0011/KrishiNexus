@@ -21,18 +21,18 @@ export function RouteSteps({ steps, at, label, icon, className }: {
   const done = at >= n - 1;
   return (
     <div className={cn("relative", className)}>
-      <span aria-hidden className="absolute top-2.5 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" style={{ left: inset, right: inset }} />
-      <span aria-hidden className="absolute top-2.5 h-0.5 -translate-y-1/2 origin-left rounded-full bg-emerald-600 transition-transform duration-700 ease-(--ease-out-expo)"
+      <span aria-hidden className="absolute top-2.5 h-0.5 -translate-y-1/2 rounded-full bg-line" style={{ left: inset, right: inset }} />
+      <span aria-hidden className="absolute top-2.5 h-0.5 -translate-y-1/2 origin-left rounded-full bg-brand transition-transform duration-700 ease-(--ease-out-expo)"
         style={{ left: inset, right: inset, transform: `scaleX(${n > 1 ? Math.max(0, at) / (n - 1) : 1})` }} />
       <ol aria-label={label} className="relative m-0 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {steps.map((step, i) => (
           <li key={step} aria-current={i === at ? "step" : undefined} className="flex min-w-0 flex-col items-center gap-1 text-center">
             <span className={cn("grid size-5 place-items-center rounded-full ring-2 ring-white transition-colors duration-300",
-              i < at || (i === at && done) ? "bg-emerald-600 text-white" : i === at ? "bg-emerald-700 text-white shadow-sm" : "bg-slate-200 text-slate-500")}>
+              i < at || (i === at && done) ? "bg-brand text-white" : i === at ? "bg-brand text-white shadow-sm" : "bg-line text-muted")}>
               {i < at || (i === at && done) ? <Check className="size-3" strokeWidth={3} aria-hidden />
                 : i === at ? (icon ?? <span className="size-1.5 rounded-full bg-white" />) : null}
             </span>
-            <span className={cn("max-w-full truncate text-xs leading-tight", i <= at ? "font-medium text-slate-800" : "text-slate-500")}>{step}</span>
+            <span className={cn("max-w-full text-xs leading-tight text-balance wrap-anywhere", i <= at ? "font-medium text-ink" : "text-muted")}>{step}</span>
           </li>
         ))}
       </ol>

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 
 import { api, ApiError, type LotGrade, type PoolView } from "../api/client";
 import { TruckPoolMap } from "../components/TruckPoolMap";
-import { Badge, Button, Panel, Spinner, Stat } from "../components/ui";
+import { Badge, Button, Field, INPUT, Panel, ProgressBar, Spinner, Stat } from "../components/ui";
 import { cn, kg, tk } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { pushAlert, refreshPools, setState, useAppState } from "../state/store";
@@ -45,7 +45,6 @@ const COPY = {
   },
 };
 
-const FIELD = "min-h-10 w-full rounded-lg bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-700 focus:outline-hidden";
 const HOW_ICON = [Users, PackagePlus, Lock, Route];
 const message = (error: unknown) => (error instanceof ApiError ? error.message : String(error));
 
@@ -62,8 +61,18 @@ export function CoopDesk() {
 
   return (
     <div className="grid gap-4">
+      <section className="surface grid grid-cols-2 gap-px overflow-hidden bg-line md:grid-cols-4" aria-label="Co-op summary">
+        {[
+          <Stat key="pooled" label={c.stats.pooled} value={kg(pooled)} hint={c.hints.pooled(pools.length)} tone="emerald" />,
+          <Stat key="farmers" label={c.stats.farmers} value={farmers} hint={c.hints.farmers} />,
+          <Stat key="trucks" label={c.stats.trucks} value={dispatched} hint={c.hints.trucks} tone="amber" />,
+          <Stat key="quota" label={c.stats.quota} value={quota ? `${Math.round(quota.total_open_smallholder_quota_mt).toLocaleString("en-IN")} t` : "-"}
+            hint={quota ? c.hints.quota(quota.district) : undefined} tone="sky" />,
+        ].map((stat) => <div key={stat.key} className="min-w-0 bg-white p-4">{stat}</div>)}
+      </section>
+
       <section className="surface p-4" aria-labelledby="coop-how">
-        <h2 id="coop-how" className="m-0 text-base font-semibold text-slate-900">{c.howTitle}</h2>
+        <h2 id="coop-how" className="m-0 text-base font-semibold text-ink">{c.howTitle}</h2>
         <ol className="m-0 mt-3 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-4">
           {c.how.map(([title, text], i) => {
             const Icon = HOW_ICON[i];
@@ -74,8 +83,8 @@ export function CoopDesk() {
                   <span className="num absolute -top-1.5 -right-1.5 grid size-4 place-items-center rounded-full bg-emerald-700 text-xs text-white">{i + 1}</span>
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-slate-900">{title}</span>
-                  <span className="block text-xs text-slate-600">{text}</span>
+                  <span className="block text-xs font-semibold text-ink">{title}</span>
+                  <span className="block text-xs text-muted">{text}</span>
                 </span>
               </li>
             );
@@ -83,17 +92,9 @@ export function CoopDesk() {
         </ol>
       </section>
 
-      <section className="surface grid grid-cols-2 gap-4 p-4 md:grid-cols-4" aria-label="Co-op summary">
-        <Stat label={c.stats.pooled} value={kg(pooled)} hint={c.hints.pooled(pools.length)} tone="emerald" />
-        <Stat label={c.stats.farmers} value={farmers} hint={c.hints.farmers} />
-        <Stat label={c.stats.trucks} value={dispatched} hint={c.hints.trucks} tone="amber" />
-        <Stat label={c.stats.quota} value={quota ? `${Math.round(quota.total_open_smallholder_quota_mt).toLocaleString("en-IN")} t` : "-"}
-          hint={quota ? c.hints.quota(quota.district) : undefined} tone="sky" />
-      </section>
-
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Panel title={`${c.board} (${pools.length})`} icon={<Truck className="size-4 text-emerald-700" aria-hidden />}>
-          <p className="m-0 mb-3 text-xs text-slate-600">{c.pick}</p>
+        <Panel title={`${c.board} (${pools.length})`} icon={<Truck className="size-4" aria-hidden />}>
+          <p className="m-0 mb-3 text-xs text-muted">{c.pick}</p>
           {pools.length === 0 ? <Spinner /> : (
             <div className="grid gap-3 md:grid-cols-2">
               {pools.map((p) => <PoolCard key={p.pool_id} p={p} selected={p.pool_id === pool?.pool_id} />)}
@@ -115,26 +116,23 @@ function PoolCard({ p, selected }: { p: PoolView; selected: boolean }) {
   const grades = (["A", "B", "C"] as LotGrade[]).map((g) => [g, p.lots.filter((l) => l.grade === g).length] as const);
   return (
     <button type="button" onClick={() => setState({ focusPoolId: p.pool_id })} aria-pressed={selected}
-      className={cn("grid gap-2 rounded-xl bg-white p-3 text-left ring-1 ring-inset transition-colors",
-        selected ? "bg-emerald-50/50 ring-2 ring-emerald-700" : "ring-slate-200 hover:bg-slate-50")}>
+      className={cn("grid min-h-11 gap-2 rounded-xl bg-white p-3 text-left ring-1 ring-inset transition-colors",
+        selected ? "bg-emerald-50/50 ring-2 ring-brand" : "ring-line hover:bg-canvas")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-slate-900">{p.union}</div>
-          <div className="truncate text-xs text-slate-600">{p.upazila}, {p.district} · {p.crop}</div>
+          <div className="truncate text-sm font-semibold text-ink">{p.union}</div>
+          <div className="truncate text-xs text-muted">{p.upazila}, {p.district} · {p.crop}</div>
         </div>
         <Badge tone={p.status === "DISPATCHED" ? "amber" : "emerald"}>{p.status === "DISPATCHED" ? c.dispatched : c.forming}</Badge>
       </div>
       <div>
         <div className="flex items-baseline justify-between text-xs">
-          <span className="num font-semibold text-slate-900">{kg(p.loaded_kg)} / {kg(p.capacity_kg)}</span>
-          <span className="text-slate-500">{p.status === "OPEN" ? c.toFill(kg(p.remaining_kg)) : `${Math.round(p.fill_pct)}%`}</span>
+          <span className="num font-semibold text-ink">{kg(p.loaded_kg)} / {kg(p.capacity_kg)}</span>
+          <span className="text-muted">{p.status === "OPEN" ? c.toFill(kg(p.remaining_kg)) : `${Math.round(p.fill_pct)}%`}</span>
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
-          <div className={cn("h-full rounded-full transition-[width] duration-700 ease-(--ease-out-expo)", p.status === "DISPATCHED" ? "bg-amber-500" : "bg-emerald-600")}
-            style={{ width: `${Math.min(100, p.fill_pct)}%` }} />
-        </div>
+        <ProgressBar className="mt-1" value={p.fill_pct} max={100} tone={p.status === "DISPATCHED" ? "amber" : "emerald"} />
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
         <span>{c.members(p.smallholders, p.roster_size)}</span>
         <span aria-hidden>·</span>
         <span>{c.grades}</span>
@@ -175,19 +173,19 @@ function AddLot({ pool }: { pool: PoolView }) {
   };
 
   return (
-    <Panel title={`${c.addTitle} · ${pool.union}`} icon={<PackagePlus className="size-4 text-emerald-700" aria-hidden />}>
+    <Panel title={`${c.addTitle} · ${pool.union}`} icon={<PackagePlus className="size-4" aria-hidden />}>
       <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 grid gap-1 text-xs font-medium text-slate-700">{c.farmer}
-          <input required pattern="[A-Za-z0-9\-]{3,40}" value={farmer} onChange={(e) => setFarmer(e.target.value.toUpperCase())} className={cn(FIELD, "font-mono")} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.weight}
-          <input required type="number" min={10} max={5000} step={10} value={weight} onChange={(e) => setWeight(e.target.value)} className={FIELD} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-700">{c.grade}
-          <select value={grade} onChange={(e) => setGrade(e.target.value as LotGrade)} className={FIELD}>
+        <Field id="lot-farmer" label={c.farmer} className="col-span-2">
+          <input id="lot-farmer" required pattern="[A-Za-z0-9\-]{3,40}" value={farmer} onChange={(e) => setFarmer(e.target.value.toUpperCase())} className={cn(INPUT, "font-mono")} />
+        </Field>
+        <Field id="lot-weight" label={c.weight}>
+          <input id="lot-weight" required type="number" min={10} max={5000} step={10} value={weight} onChange={(e) => setWeight(e.target.value)} className={INPUT} />
+        </Field>
+        <Field id="lot-grade" label={c.grade}>
+          <select id="lot-grade" value={grade} onChange={(e) => setGrade(e.target.value as LotGrade)} className={INPUT}>
             {(["A", "B", "C"] as LotGrade[]).map((g) => <option key={g}>{g}</option>)}
           </select>
-        </label>
+        </Field>
         <Button variant="primary" type="submit" className="col-span-2 min-h-11" disabled={busy}>
           {busy ? <Spinner /> : <PackagePlus className="size-4" aria-hidden />} {c.add}
         </Button>
