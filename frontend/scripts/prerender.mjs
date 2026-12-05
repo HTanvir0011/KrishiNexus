@@ -192,7 +192,7 @@ function page({ lang, base, current, title, description, jsonLd = "", css = "", 
 <link rel="alternate" hreflang="en" href="${ORIGIN}${base}">
 <link rel="alternate" hreflang="bn" href="${ORIGIN}${base}bn/">
 <link rel="alternate" hreflang="x-default" href="${ORIGIN}${base}">
-<meta name="theme-color" content="#047857">
+<meta name="theme-color" content="#006A4E">
 <link rel="icon" type="image/svg+xml" href="${FAVICON}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/Icon-192.png">
