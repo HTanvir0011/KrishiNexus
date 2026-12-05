@@ -60,8 +60,8 @@ export function DisputeBox({ lot, me, lang, onChange }: { lot: MarketLot; me: st
   return (
     <div className="mt-2 grid gap-1.5">
       {disputes.map((d) => (
-        <div key={d.dispute_id} className={cn("rounded-lg px-2.5 py-1.5 text-xs ring-1 ring-inset",
-          d.status === "OPEN" ? "bg-sky-50 text-sky-900 ring-sky-600/20" : "bg-canvas text-slate-700 ring-slate-200")}>
+        <div key={d.dispute_id} className={cn("rounded-lg px-2.5 py-1.5 text-xs border",
+          d.status === "OPEN" ? "bg-sky-50 text-sky-900 border-sky-600/20" : "bg-canvas text-slate-700 border-slate-200")}>
           <div className="flex flex-wrap items-center gap-1.5">
             <MessageSquareWarning className="size-3.5" aria-hidden />
             <span className="font-semibold">{KIND_LABEL[lang][d.kind]}</span>

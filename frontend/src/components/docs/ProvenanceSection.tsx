@@ -67,8 +67,8 @@ const CARDS: EvidenceCard[] = [
 ];
 
 const CHIP: Record<Tone, string> = {
-  emerald: "bg-emerald-50 text-emerald-700", amber: "bg-amber-100 text-amber-700", red: "bg-rose-100 text-rose-600",
-  sky: "bg-sky-50 text-sky-700", slate: "bg-slate-100 text-slate-700",
+  emerald: "text-brand", amber: "text-amber-700", red: "text-rose-600",
+  sky: "text-sky-700", slate: "text-muted",
 };
 
 /** One display line; `w-max min-w-full` keeps it centred when it fits and scrollable (not clipped) when it does not. */
@@ -137,10 +137,10 @@ export function ProvenanceSection() {
     <div className="space-y-4">
       <div className="surface p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", CHIP.emerald)}><Sprout className="size-5" /></span>
+          <span className={cn("shrink-0", CHIP.emerald)}><Sprout className="size-5" /></span>
           <h3 className="text-base font-semibold tracking-tight text-slate-900">Executive summary</h3>
         </div>
-        <p className="mt-3 max-w-[760px] text-base leading-relaxed text-slate-700">
+        <p className="mt-3 max-w-[66ch] text-lg leading-relaxed text-slate-700">
           KrishiNexus OS is an edge-to-cloud multi-agent operating system for Bangladeshi smallholders. A farmer speaks in their own dialect;
           four agents grade the crop, expose the middleman markup, price cold storage against a pooled truck sale with the ΔΠ equation, clear
           72-hour flood risk and underwrite credit, then answer in spoken Bangla, online or offline at a union kiosk.
@@ -150,7 +150,7 @@ export function ProvenanceSection() {
       <div className="grid gap-4 md:grid-cols-2">
         {CARDS.map((card) => (
           <article key={card.label} className="surface flex min-w-0 flex-col p-5">
-            <span className={cn("grid size-9 place-items-center rounded-lg", CHIP[card.tone])}>{card.icon}</span>
+            <span className={cn("inline-flex", CHIP[card.tone])}>{card.icon}</span>
             <div className="num mt-4 text-4xl leading-none text-slate-900">{card.headline}</div>
             <h3 className="mt-2 text-sm font-medium text-slate-700">{card.label}</h3>
             <ul className="mt-3 space-y-1.5 text-xs leading-snug text-slate-600">
@@ -173,8 +173,8 @@ export function ProvenanceSection() {
       </p>
 
       <div className="surface">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-          <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", CHIP.sky)}><Sigma className="size-5" /></span>
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+          <span className={cn("shrink-0", CHIP.sky)}><Sigma className="size-5" /></span>
           <div className="min-w-0">
             <h3 className="text-base font-semibold tracking-tight text-slate-900">Formulas</h3>
             <p className="text-xs text-slate-500">The equations the agents evaluate, as written in the backend.</p>
@@ -184,9 +184,9 @@ export function ProvenanceSection() {
           {FORMULAS.map((f) => (
             <figure key={f.title} className="min-w-0 px-5 py-5">
               <h4 className="text-sm font-semibold text-slate-900">{f.title}</h4>
-              <div className="scroll-thin mt-3 space-y-3 overflow-x-auto rounded-lg bg-slate-50 px-4 py-3 ring-1 ring-slate-200 ring-inset">{f.math}</div>
+              <div className="scroll-thin mt-3 space-y-3 overflow-x-auto rounded-lg bg-slate-50 px-4 py-3 border border-line">{f.math}</div>
               <figcaption className="mt-3">
-                <p className="text-sm leading-relaxed text-slate-600">{f.text}</p>
+                <p className="max-w-[66ch] text-lg leading-relaxed text-slate-600">{f.text}</p>
                 <code className="mt-1.5 block font-mono text-xs text-slate-500 wrap-anywhere">{f.where}</code>
               </figcaption>
             </figure>

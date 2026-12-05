@@ -226,7 +226,7 @@ function DisputeCard({ d, row, lang, canAct, fresh, onChange }: {
       )}
       {d.note && <p className="m-0 mt-2 text-xs text-slate-700">“{d.note}”</p>}
       {d.status === "RESOLVED" && d.resolution && (
-        <p className="m-0 mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-inset ring-slate-200">
+        <p className="m-0 mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 border border-slate-200">
           <BadgeCheck className="mr-1 inline size-3.5 text-emerald-700" aria-hidden />
           {RESOLUTION_LABEL[lang][d.resolution]}{d.resolution_note ? `: ${d.resolution_note}` : ""}{d.resolved_at ? ` · ${when(d.resolved_at)}` : ""}
         </p>

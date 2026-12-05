@@ -59,7 +59,7 @@ export function CompareSection() {
   return (
     // A grid gap, not space-y: the paragraph's m-0 would cancel space-y's margin and butt it against the table.
     <div className="grid min-w-0 grid-cols-1 gap-5">
-      <p className="m-0 max-w-[44rem] text-sm leading-relaxed text-slate-600">
+      <p className="m-0 max-w-[66ch] text-lg leading-relaxed text-slate-600">
         Capabilities only, as each product describes itself in public. We have not tested the other four, and we quote no figures about them.
         A mark says a capability is described, not how well it works; their products change, so check their own material before relying on a cell.
       </p>

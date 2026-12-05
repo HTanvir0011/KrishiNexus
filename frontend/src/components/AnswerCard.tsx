@@ -82,7 +82,7 @@ export function AnswerText({ text, sources = [], className }: { text: string; so
     <p lang="bn" className={cn("voice m-0 text-base leading-relaxed wrap-anywhere whitespace-pre-line text-ink", className)}>
       {/* inline-block: an id moves to the next line whole, not split at its hyphens (unless wider than a line). */}
       {splitCitations(text, sources).map((part, i) => (part.cited
-        ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-xs leading-[1.6] wrap-anywhere text-emerald-900 not-italic ring-1 ring-inset ring-emerald-700/20">{part.text}</cite>
+        ? <cite key={i} className="mx-0.5 inline-block max-w-full rounded bg-white/80 px-1 font-mono text-xs leading-[1.6] wrap-anywhere text-emerald-900 not-italic border border-emerald-700/20">{part.text}</cite>
         : <Fragment key={i}>{part.text}</Fragment>))}
     </p>
   );
@@ -114,7 +114,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
             <span className="font-mono text-xs wrap-anywhere text-slate-700">{view.model}{view.runtime ? ` · ${view.runtime}` : ""}</span>
           )}
           {view.checked && (
-            <span className="inline-flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 font-medium text-emerald-800 ring-1 ring-inset ring-emerald-700/20">
+            <span className="inline-flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 font-medium text-emerald-800 border border-emerald-700/20">
               <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
               <span><T say={view.checked === "numbers_and_decision" ? SAY.checkedDecision : SAY.checkedLibrary} lang={lang} /></span>
             </span>
@@ -122,7 +122,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
         </div>
       )}
       {view?.replaced && (
-        <p className="m-0 flex gap-1.5 rounded-lg bg-amber-100/70 px-2 py-1.5 text-amber-900 ring-1 ring-inset ring-amber-600/25">
+        <p className="m-0 flex gap-1.5 rounded-lg bg-amber-100/70 px-2 py-1.5 text-amber-900 border border-amber-600/25">
           <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
           <span><T say={SAY.replaced} lang={lang} />{view.model ? <span className="font-mono text-xs"> ({view.model})</span> : null}{view.reason ? `: ${view.reason}` : "."}</span>
         </p>
@@ -141,7 +141,7 @@ export function AnswerProvenance({ answer, lang, roundTripMs, className }: {
           </span>
           <ul className="m-0 mt-1.5 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
             {view.sources.map((source) => (
-              <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-ink ring-1 ring-inset ring-line">
+              <li key={source.doc_id} className="max-w-full rounded-lg bg-white px-2 py-1 text-ink border border-line">
                 {/* The id follows the title and drops below it whole, so a long title never squeezes. */}
                 <span className="wrap-anywhere">{source.title}</span>{" "}
                 <code className="inline-block max-w-full font-mono text-xs wrap-anywhere text-slate-500">{source.doc_id}</code>
@@ -183,7 +183,7 @@ export function AnswerCard({ text, answer, lang, roundTripMs, children, classNam
 }) {
   const caution = answer?.verified_from_library === false;
   return (
-    <div className={cn("rounded-xl p-3.5 ring-1 ring-inset sm:p-4", caution ? "bg-amber-50 ring-amber-600/30" : "bg-emerald-50/70 ring-emerald-700/10", className)}>
+    <div className={cn("rounded-xl p-3.5 border sm:p-4", caution ? "bg-amber-50 border-amber-600/30" : "bg-emerald-50/70 border-emerald-700/10", className)}>
       {caution && (
         <p role="note" className="m-0 mb-2 flex gap-2 text-xs leading-snug font-medium text-amber-900">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden /> <span><T say={SAY.caution} lang={lang} /></span>

@@ -3,30 +3,26 @@ import { useEffect, useRef, useState } from "react";
 
 import type { BoundingBox, DetectionClass, GradeableCrop, GradeCropResult } from "../api/client";
 import { pct, shortHash } from "../lib/format";
+import { SCENE_COLORS } from "../lib/sceneColors";
 import { Badge } from "./ui";
 
 export const SCAN_DURATION_MS = 5_000;
 
+const G = SCENE_COLORS.grader;
+
 const CLASS_STYLE: Record<DetectionClass, { stroke: string; label: string }> = {
-  uniform_A: { stroke: "#059669", label: "uniform_A" },
-  minor_bruise: { stroke: "#d97706", label: "minor_bruise" },
-  fungal_blight: { stroke: "#e11d48", label: "fungal_blight" },
-  undersized: { stroke: "#64748b", label: "undersized" },
+  uniform_A: { stroke: G.boxA, label: "uniform_A" },
+  minor_bruise: { stroke: G.boxBruise, label: "minor_bruise" },
+  fungal_blight: { stroke: G.boxBlight, label: "fungal_blight" },
+  undersized: { stroke: G.boxSmall, label: "undersized" },
 };
 
-const PRODUCE_COLOR: Record<GradeableCrop, [string, string]> = {
-  "Cardinal Potato": ["#b5604f", "#7d3a2f"],
-  "Diamant Potato": ["#d9b26a", "#a07a3c"],
-  "Green Chili": ["#3fa34d", "#1f6b2c"],
-  Brinjal: ["#6b3a8c", "#3d1f55"],
-  Mango: ["#e8b23a", "#b36d1f"],
-  Banana: ["#e6cf4a", "#a08a1d"],
-};
+const PRODUCE_COLOR = G.produce as Record<GradeableCrop, [string, string]>;
 
 function drawTray(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, "#eef2ed");
-  g.addColorStop(1, "#e2e8e0");
+  g.addColorStop(0, G.trayFrom);
+  g.addColorStop(1, G.trayTo);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = "rgba(15,23,42,0.05)";
@@ -64,7 +60,7 @@ function drawProduce(ctx: CanvasRenderingContext2D, crop: GradeableCrop, b: Boun
   }
   ctx.fill();
   if (crop === "Brinjal" || crop === "Green Chili") {
-    ctx.fillStyle = "#2f7a3a";
+    ctx.fillStyle = G.stem;
     ctx.beginPath();
     ctx.ellipse(cx - rx * 0.92, cy, Math.max(3, rx * 0.14), Math.max(3, ry * 0.55), 0, 0, Math.PI * 2);
     ctx.fill();
@@ -95,7 +91,7 @@ function drawBox(ctx: CanvasRenderingContext2D, b: BoundingBox, sx: number, sy: 
   const ty = Math.max(0, y * sy - 15);
   ctx.fillStyle = style.stroke;
   ctx.fillRect(x * sx, ty, tw, 14);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = G.boxLabel;
   ctx.fillText(label, x * sx + 4, ty + 10.5);
   ctx.globalAlpha = 1;
 }
@@ -154,11 +150,11 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
         });
         if (progress < 1) {
           const grad = ctx.createLinearGradient(lineX - 40, 0, lineX, 0);
-          grad.addColorStop(0, "rgba(4,120,87,0)");
-          grad.addColorStop(1, "rgba(4,120,87,0.28)");
+          grad.addColorStop(0, G.scanFadeFrom);
+          grad.addColorStop(1, G.scanFadeTo);
           ctx.fillStyle = grad;
           ctx.fillRect(lineX - 40, 0, 40, height);
-          ctx.fillStyle = "#047857";
+          ctx.fillStyle = G.scan;
           ctx.fillRect(lineX - 1, 0, 2, height);
         }
         setFrame(Math.round(progress * result.video_frames_analyzed));
@@ -177,7 +173,7 @@ export function OpticalGraderCanvas({ result, crop, scanStartedAt, photo }: {
 
   const scanning = Boolean(result && scanStartedAt && frame < result.video_frames_analyzed);
   return (
-    <div ref={wrapRef} className="relative overflow-hidden rounded-xl ring-1 ring-inset ring-line">
+    <div ref={wrapRef} className="relative overflow-hidden rounded-xl border border-line">
       <canvas ref={canvasRef} className="block w-full" aria-label="Optical crop grading viewport" />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-white/90 to-transparent px-2.5 py-1.5 font-mono text-xs text-ink">
         <span className="flex items-center gap-1">
@@ -214,7 +210,7 @@ const ASSUMED_LABEL: Record<string, string> = {
 
 export function WarningNote({ text }: { text: string }) {
   return (
-    <p role="note" className="m-0 mt-2 flex gap-1.5 rounded-lg bg-amber-50 p-2 text-xs leading-snug text-amber-900 ring-1 ring-inset ring-amber-600/30">
+    <p role="note" className="m-0 mt-2 flex gap-1.5 rounded-lg bg-amber-50 p-2 text-xs leading-snug text-amber-900 border border-amber-600/30">
       <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden /> {text}
     </p>
   );
@@ -261,7 +257,7 @@ export function CertificateCard({ result }: { result: GradeCropResult }) {
           {result.grading_reasons.map((reason) => <li key={reason}>{reason}</li>)}
         </ul>
       )}
-      <div className="mt-2 space-y-0.5 rounded-lg bg-canvas p-2 font-mono text-xs text-muted ring-1 ring-inset ring-line">
+      <div className="mt-2 space-y-0.5 rounded-lg bg-canvas p-2 font-mono text-xs text-muted border border-line">
         <div className="text-ink">{cert.cert_id}</div>
         <div>sha256 {shortHash(cert.sha256_payload_hash, 14)}</div>
         <div>hmac&nbsp;&nbsp; {shortHash(cert.verification_hash, 14)}</div>

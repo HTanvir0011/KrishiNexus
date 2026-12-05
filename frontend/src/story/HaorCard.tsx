@@ -5,6 +5,7 @@ import { Badge, Segmented, SourceChip, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
 import { riverLine } from "../lib/river";
+import { SCENE_COLORS } from "../lib/sceneColors";
 import { pushAlert, useAppState } from "../state/store";
 import { abdulFrom, ABDUL_SNAPSHOT, SNAPSHOT_DATE } from "./data";
 
@@ -224,16 +225,16 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
           </filter>
           <filter id="shore"><feGaussianBlur stdDeviation="1.4" /></filter>
           <pattern id="hills" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-            <line x1="0" y1="0" x2="0" y2="10" stroke="#475569" strokeWidth="2" />
+            <line x1="0" y1="0" x2="0" y2="10" stroke="var(--color-slate-600)" strokeWidth="2" />
           </pattern>
         </defs>
         <rect width="420" height="320" filter="url(#speckle)" />
         <rect width="420" height="46" fill="url(#hills)" opacity="0.55" />
-        <path d="M0 46 Q 110 58 210 44 T 420 50" fill="none" stroke="#64748b" strokeWidth="1" strokeDasharray="3 4" />
-        <path d="M70 46 C 90 90 120 100 140 118" fill="none" stroke="#05070c" strokeWidth={3 + flood * 4} style={{ transition: "stroke-width 0.8s ease" }} />
-        <path d="M300 46 C 290 90 280 110 268 130" fill="none" stroke="#05070c" strokeWidth={3 + flood * 4} style={{ transition: "stroke-width 0.8s ease" }} />
+        <path d="M0 46 Q 110 58 210 44 T 420 50" fill="none" stroke="var(--color-slate-500)" strokeWidth="1" strokeDasharray="3 4" />
+        <path d="M70 46 C 90 90 120 100 140 118" fill="none" stroke={SCENE_COLORS.haor.river} strokeWidth={3 + flood * 4} style={{ transition: "stroke-width 0.8s ease" }} />
+        <path d="M300 46 C 290 90 280 110 268 130" fill="none" stroke={SCENE_COLORS.haor.river} strokeWidth={3 + flood * 4} style={{ transition: "stroke-width 0.8s ease" }} />
         {basins.map((b) => (
-          <path key={b.d} d={b.d} fill="#03050a" filter="url(#shore)" style={{ transform: `scale(${grow})`, transformOrigin: `${b.cx}px ${b.cy}px`, transition: "transform 0.9s cubic-bezier(0.2,0.8,0.2,1)" }} />
+          <path key={b.d} d={b.d} fill={SCENE_COLORS.haor.water} filter="url(#shore)" style={{ transform: `scale(${grow})`, transformOrigin: `${b.cx}px ${b.cy}px`, transition: "transform 0.9s cubic-bezier(0.2,0.8,0.2,1)" }} />
         ))}
         {flood > 0 && (
           <g style={{ stroke: "var(--color-rose-500)" }} strokeWidth="2" fill="none">
@@ -241,7 +242,7 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
             <path d="M300 30 L 292 70" /><path d="M287 62 L 292 70 L 297 62" />
           </g>
         )}
-        <circle cx="176" cy="156" r="5" fill="#f59e0b" stroke="#090d16" strokeWidth="2" />
+        <circle cx="176" cy="156" r="5" fill="var(--color-amber-400)" stroke="var(--color-obsidian)" strokeWidth="2" />
       </svg>
       <figcaption className="pointer-events-none absolute inset-0 p-3 font-mono text-xs text-slate-300">
         <div className="flex items-start justify-between gap-2">
@@ -251,7 +252,7 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
         <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-amber-300">Abdul's fields</span>
         <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-slate-200">Tanguar haor</span>
         <span className="absolute bottom-3 left-3 flex items-center gap-1.5 font-sans text-xs text-slate-300">
-          <span className="size-2.5 rounded-sm bg-[#03050a] ring-1 ring-slate-500" /> {water}
+          <span className="size-2.5 rounded-sm ring-1 ring-slate-500" style={{ backgroundColor: SCENE_COLORS.haor.water }} /> {water}
         </span>
       </figcaption>
     </figure>

@@ -262,7 +262,7 @@ function JobCard({ job, canAct, onChange }: { job: MarketLot; canAct: boolean; o
       {canAct && user && <DisputeBox lot={job} me={user.user_id} lang={lang} onChange={onChange} />}
 
       {d.shelf_life_hours !== null && d.status !== "DELIVERED" && (
-        <div className={d.at_risk ? "mt-2 rounded-lg bg-rose-50 px-2 py-1.5 text-xs text-rose-800 ring-1 ring-inset ring-rose-600/20" : "mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-xs text-emerald-900 ring-1 ring-inset ring-emerald-700/15"}>
+        <div className={d.at_risk ? "mt-2 rounded-lg bg-rose-50 px-2 py-1.5 text-xs text-rose-800 border border-rose-600/20" : "mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-xs text-emerald-900 border border-emerald-700/15"}>
           {d.at_risk ? <ShieldAlert className="mr-1 inline size-3.5" aria-hidden /> : <CheckCircle2 className="mr-1 inline size-3.5" aria-hidden />}
           {d.last_temp_c} °C, {d.last_rh_pct}% RH: {c.shelf(d.shelf_life_hours)}. {d.at_risk ? c.atRisk : c.safe}
           {/* The trip against the usable shelf life (three quarters of it: the pools' arrival reserve). */}

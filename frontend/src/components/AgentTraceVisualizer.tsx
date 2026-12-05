@@ -200,8 +200,8 @@ export function AgentTraceVisualizer({ className, maxHeightClass = "max-h-[420px
             const active = !finished && latest === node.id;
             const sentence = seen.has(node.id) ? plainSentence(node.id, state, events, lang) : null;
             return (
-              <li key={node.id} className={cn("flex gap-3 rounded-lg px-3 py-2 ring-1 ring-inset",
-                active ? "bg-emerald-400/10 ring-emerald-400/30" : "bg-white/[0.03] ring-white/[0.06]")}>
+              <li key={node.id} className={cn("flex gap-3 rounded-lg px-3 py-2 border",
+                active ? "bg-emerald-400/10 border-emerald-400/30" : "bg-white/[0.03] border-white/[0.06]")}>
                 <span className="mt-0.5 shrink-0" aria-hidden>
                   {done ? <CheckCircle2 className="size-4 text-emerald-400" /> : active ? <Loader2 className="size-4 animate-spin text-emerald-300" /> : <CircleDashed className="size-4 text-slate-400" />}
                 </span>

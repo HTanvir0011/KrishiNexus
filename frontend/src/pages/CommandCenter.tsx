@@ -76,8 +76,8 @@ function CoreLine() {
   const edge = models?.models.find((m) => m.key === "krishi-bangla-1.5b");
   const runtimeUp = models?.runtimes.some((r) => r.reachable);
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-xs ring-1 ring-inset",
-      offline ? "bg-amber-100/60 text-amber-900 ring-amber-600/25" : "bg-white text-muted ring-line")}>
+    <div className={cn("flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-xs border",
+      offline ? "bg-amber-100/60 text-amber-900 border-amber-600/25" : "bg-white text-muted border-line")}>
       {offline ? <WifiOff className="size-4 text-amber-700" aria-hidden /> : <Server className="size-4 text-emerald-700" aria-hidden />}
       {offline
         ? <span>{c.offlinePrefix} {edge?.display_name ?? "KrishiNexus Bangla advisor (Qwen2.5-1.5B + LoRA)"} {runtimeUp ? c.onRuntime : c.onDevice}{edge ? ` · ${edge.telemetry.vram_mb} MB ${c.modelled}` : ""}{c.weatherTail}</span>

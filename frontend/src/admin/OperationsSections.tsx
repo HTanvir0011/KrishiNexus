@@ -41,7 +41,7 @@ export function PoolsSection() {
   const { data: result, busy, run } = useAdmin(loadPools);
   const pools = result?.data;
   return (
-    <Panel title={c.pools} icon={<Truck className="size-4 text-amber-600" aria-hidden />}
+    <Panel title={c.pools} icon={<Truck className="size-4 text-amber-700" aria-hidden />}
       actions={
         <Button variant="quiet" disabled={busy !== null || !result?.live}
           onClick={() => window.confirm(c.confirmResetPools) && void run("reset", async () => setState({ pools: await api.resetPools() }), c.poolsReset)}>
@@ -52,23 +52,23 @@ export function PoolsSection() {
       {!pools ? <Spinner label={c.loading} /> : (
         <div className="scroll-thin -mx-1 overflow-x-auto">
           <table className={TABLE}>
-            <thead><tr className="border-b border-slate-200">{c.poolHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
+            <thead><tr className="border-b border-line">{c.poolHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
             <tbody>
               {pools.map((p) => (
-                <tr key={p.pool_id} className="border-b border-slate-100">
+                <tr key={p.pool_id} className="border-b border-line">
                   <td className={TD}>
-                    <div className="font-mono text-xs font-semibold text-slate-900">{p.pool_id}</div>
-                    <div className="text-xs text-slate-500">{p.district} · {p.upazila} · {p.union}</div>
+                    <div className="font-mono text-xs font-semibold text-ink">{p.pool_id}</div>
+                    <div className="text-xs text-muted">{p.district} · {p.upazila} · {p.union}</div>
                   </td>
                   <td className={TD}>{p.crop}</td>
                   <td className={`${TD} min-w-[160px]`}>
                     <ProgressBar value={p.loaded_kg} max={p.capacity_kg} tone={p.status === "DISPATCHED" ? "emerald" : "amber"} />
-                    <div className="mt-1 text-xs text-slate-600">{kg(p.loaded_kg)} / {kg(p.capacity_kg)} · {p.fill_pct.toFixed(0)}%</div>
+                    <div className="mt-1 text-xs text-muted">{kg(p.loaded_kg)} / {kg(p.capacity_kg)} · {p.fill_pct.toFixed(0)}%</div>
                   </td>
                   <td className={TD}>{p.smallholders} · {p.lots.length} lots</td>
                   <td className={TD}>
                     <Badge tone={p.status === "DISPATCHED" ? "emerald" : "amber"}>{p.status === "DISPATCHED" ? c.dispatched : c.open}</Badge>
-                    {p.dispatch && <div className="mt-1 text-xs text-slate-600">{p.dispatch.buyer_name} · {tk(p.dispatch.escrow_amount_tk)}</div>}
+                    {p.dispatch && <div className="mt-1 text-xs text-muted">{p.dispatch.buyer_name} · {tk(p.dispatch.escrow_amount_tk)}</div>}
                   </td>
                 </tr>
               ))}
@@ -85,14 +85,14 @@ export function EscrowsSection() {
   const { data: escrows } = useAdmin(api.adminEscrows);
   return (
     <Panel title={c.escrows} icon={<Wallet className="size-4 text-emerald-700" aria-hidden />}>
-      <p className="m-0 mb-3 rounded-lg bg-amber-100/70 px-3 py-2 text-xs text-amber-900 ring-1 ring-inset ring-amber-600/20">{c.simulated}</p>
-      {!escrows ? <Spinner /> : escrows.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.noEscrows}</p> : (
+      <p className="m-0 mb-3 rounded-lg border border-amber-600/20 bg-amber-100/70 px-3 py-2 text-xs text-amber-900">{c.simulated}</p>
+      {!escrows ? <Spinner /> : escrows.length === 0 ? <p className="m-0 text-sm text-muted">{c.noEscrows}</p> : (
         <div className="scroll-thin -mx-1 overflow-x-auto">
           <table className={TABLE}>
-            <thead><tr className="border-b border-slate-200">{c.escrowHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
+            <thead><tr className="border-b border-line">{c.escrowHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
             <tbody>
               {escrows.map((e) => (
-                <tr key={e.escrow_id} className="border-b border-slate-100">
+                <tr key={e.escrow_id} className="border-b border-line">
                   <td className={`${TD} font-mono text-xs`}>{e.escrow_id}</td>
                   <td className={`${TD} font-mono text-xs`}>{e.farmer_id}</td>
                   <td className={TD}>{e.buyer_name}</td>
@@ -122,7 +122,7 @@ export function AnomaliesSection() {
         <Button variant="quiet" disabled={busy !== null} onClick={() => void run("clear-all", api.clearAnomalies, c.cleared)}>{c.clearAll}</Button>
       )}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-600">{c.inject}:</span>
+        <span className="text-xs font-medium text-muted">{c.inject}:</span>
         <Button variant="ghost" disabled={busy !== null} onClick={() => void run("cut", () => api.simulatePowerCut("BCSA-MUN-01"), c.injected)}>
           <Zap className="size-4 text-rose-600" aria-hidden /> {c.powerCut}
         </Button>
@@ -130,22 +130,22 @@ export function AnomaliesSection() {
           <CloudRain className="size-4 text-sky-600" aria-hidden /> {c.flood}
         </Button>
       </div>
-      {!anomalies ? <Spinner /> : anomalies.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.noAnomalies}</p> : (
+      {!anomalies ? <Spinner /> : anomalies.length === 0 ? <p className="m-0 text-sm text-muted">{c.noAnomalies}</p> : (
         <div className="scroll-thin -mx-1 overflow-x-auto">
           <table className={TABLE}>
-            <thead><tr className="border-b border-slate-200">{c.anomalyHeaders.map((h, i) => <th key={i} scope="col" className={TH}>{h}</th>)}</tr></thead>
+            <thead><tr className="border-b border-line">{c.anomalyHeaders.map((h, i) => <th key={i} scope="col" className={TH}>{h}</th>)}</tr></thead>
             <tbody>
               {anomalies.map((a) => (
-                <tr key={a.anomaly_id} className="border-b border-slate-100">
+                <tr key={a.anomaly_id} className="border-b border-line">
                   <td className={TD}>
                     <Badge tone={a.anomaly_type === "haor_flash_flood" ? "sky" : "red"}>{a.anomaly_type === "haor_flash_flood" ? c.floodLabel : c.powerCutLabel}</Badge>
-                    <div className="mt-1 font-mono text-xs text-slate-500">{a.anomaly_id}</div>
+                    <div className="mt-1 font-mono text-xs text-muted">{a.anomaly_id}</div>
                   </td>
                   <td className={TD}>{a.target}</td>
                   <td className={TD}>{when(a.activated_at)}</td>
                   <td className={TD}>{when(a.expires_at)}</td>
                   <td className={TD}>
-                    <Button variant="quiet" className="min-h-9" disabled={busy !== null} aria-label={`${c.cleared}: ${a.anomaly_id}`}
+                    <Button variant="quiet" disabled={busy !== null} aria-label={`${c.cleared}: ${a.anomaly_id}`}
                       onClick={() => void run(`clear-${a.anomaly_id}`, () => api.clearAnomaly(a.anomaly_id), c.cleared)}>
                       <X className="size-4" aria-hidden />
                     </Button>
@@ -171,19 +171,19 @@ export function ActivitySection() {
           <RefreshCw className="size-4" aria-hidden /> {c.refresh}
         </Button>
       }>
-      <p className="m-0 mb-3 text-xs text-slate-600">{c.activityLede}</p>
-      {!events ? <Spinner /> : events.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.noActivity}</p> : (
+      <p className="m-0 mb-3 text-xs text-muted">{c.activityLede}</p>
+      {!events ? <Spinner /> : events.length === 0 ? <p className="m-0 text-sm text-muted">{c.noActivity}</p> : (
         <div className="scroll-thin -mx-1 max-h-[70vh] overflow-auto">
           <table className={TABLE}>
-            <thead className="sticky top-0 bg-white"><tr className="border-b border-slate-200">{c.traceHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
+            <thead className="sticky top-0 bg-white"><tr className="border-b border-line">{c.traceHeaders.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
             <tbody>
               {events.map((e) => (
-                <tr key={`${e.session_id}#${e.seq}`} className="border-b border-slate-100">
+                <tr key={`${e.session_id}#${e.seq}`} className="border-b border-line">
                   <td className={`${TD} whitespace-nowrap text-xs`}>{when(e.timestamp)}</td>
                   <td className={TD}>{e.agent_name}</td>
                   <td className={TD}><Badge>{e.step_type}</Badge></td>
                   <td className={`${TD} font-mono text-xs`}>{e.tool_name ?? "—"}</td>
-                  <td className={`${TD} max-w-[420px] text-xs text-slate-700`}>{e.payload_summary}</td>
+                  <td className={`${TD} max-w-[420px] text-xs text-ink`}>{e.payload_summary}</td>
                   <td className={`${TD} num text-right`}>{Math.round(e.latency_ms)}</td>
                 </tr>
               ))}
@@ -219,26 +219,23 @@ export function FeedbackSection() {
             <Stat label={c.useful} value={data.useful_pct === null ? "—" : `${data.useful_pct}%`} tone="emerald" hint={`${data.useful} / ${data.total}`} />
             <Stat label={c.byRole} value={Object.keys(data.by_role).length} hint={Object.entries(data.by_role).map(([role, n]) => `${role} ${n}`).join(" · ")} />
           </div>
-          {data.items.length === 0 ? <p className="m-0 text-sm text-slate-600">{c.none}</p> : (
+          {data.items.length === 0 ? <p className="m-0 text-sm text-muted">{c.none}</p> : (
             <div className="scroll-thin -mx-1 overflow-x-auto">
               <table className={TABLE}>
-                <thead><tr className="border-b border-slate-200">{c.headers.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
+                <thead><tr className="border-b border-line">{c.headers.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
                 <tbody>
                   {data.items.map((f) => (
-                    <tr key={f.feedback_id} className="border-b border-slate-100">
+                    <tr key={f.feedback_id} className="border-b border-line">
                       <td className={`${TD} whitespace-nowrap text-xs`}>{when(f.at)}</td>
                       <td className={TD}>
-                        <Badge tone={f.useful ? "emerald" : "red"}>
-                          {f.useful ? <ThumbsUp className="mr-1 inline size-3" aria-hidden /> : <ThumbsDown className="mr-1 inline size-3" aria-hidden />}
-                          {f.useful ? c.yes : c.no}
-                        </Badge>
+                        <Badge tone={f.useful ? "emerald" : "red"} icon={f.useful ? ThumbsUp : ThumbsDown}>{f.useful ? c.yes : c.no}</Badge>
                       </td>
-                      <td className={`${TD} max-w-[380px] text-xs text-slate-700`}>
+                      <td className={`${TD} max-w-[380px] text-xs text-ink`}>
                         {f.comment || "—"}
                         {f.pii_hidden > 0 && <div className="text-xs text-amber-700">{c.hidden(f.pii_hidden)}</div>}
                       </td>
                       <td className={`${TD} text-xs`}>{f.user_id ? <span className="font-mono">{f.user_id}</span> : "visitor"}{f.role ? ` · ${f.role}` : ""}</td>
-                      <td className={`${TD} font-mono text-xs text-slate-500`}>{f.session_id ?? "—"}</td>
+                      <td className={`${TD} font-mono text-xs text-muted`}>{f.session_id ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
