@@ -128,7 +128,6 @@ export function Panel({ title, icon, actions, well = false, className, bodyClass
 const BUTTON_VARIANTS = {
   primary: "bg-brand text-white hover:bg-emerald-800",
   accent: "bg-accent text-on-accent hover:bg-amber-300",
-  amber: "bg-accent text-on-accent hover:bg-amber-300", // alias of accent until phase 6
   danger: "border border-rose-600 bg-white text-rose-600 hover:bg-rose-50",
   ghost: "border border-slate-300 bg-white text-ink hover:bg-slate-50",
   quiet: "text-brand hover:bg-emerald-50",
@@ -227,7 +226,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
       {options.map((option) => (
         <button key={option.value} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value ? 0 : -1}
           onClick={() => onChange(option.value)} title={option.title}
-          className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:min-h-11",
+          className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:min-h-11 max-sm:min-w-11",
             value === option.value ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-slate-900")}>
           {option.label}
         </button>

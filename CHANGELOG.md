@@ -2,6 +2,7 @@
 
 Newest first. Trained-model results are in [`README.md`](README.md#trained-models) and [`docs/training-plan.md`](docs/training-plan.md).
 
+- **New look, step six** (`frontend/src/pages`, `frontend/src/components`). The workspace seats put their money figures first as one sheet, statuses read as icon and word, every form uses the shared fields, the cold-store 3D view takes its colours from one file and stops turning when the device asks for reduced motion, and the old amber button style is gone.
 - **New look, step five** (`frontend/src/pages`). Log in and sign-up use the shared form fields with labels above, the decorative background lines are gone, quick login is a list grouped by role with one "Log in" button per account, and sign-up shows each message next to its field.
 - **New look, step four** (`frontend/src/story`). The landing page is shorter and opens on a green band with the headline, the question box and the live farmer decision; the money gap, cold stores and floods, a new "who uses KrishiNexus" section, the demo, the app, the technical detail and the team follow, and the metric pills are replaced by one measured line under "Under the hood".
 - **New look, step three** (`frontend/src`). The public pages have a plain white bar (User guide, Whitepaper, Team, language, network, connection and account), and the workspace and admin panel have a green side rail on desktop and a green top bar with a bottom bar on phones, so the page header no longer fills the phone screen.
