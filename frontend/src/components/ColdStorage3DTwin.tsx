@@ -350,8 +350,8 @@ export function ColdStorage3DTwin({ className }: { className?: string }) {
 
 function TelemetryChip({ icon, label, value, alert }: { icon: ReactNode; label: string; value: string; alert: boolean }) {
   return (
-    <div className={cn("rounded-md px-2 py-1 ring-1 ring-inset backdrop-blur-sm",
-      alert ? "bg-rose-950/70 text-rose-200 ring-rose-400/50" : "bg-slate-900/70 text-slate-100 ring-white/10")}>
+    <div className={cn("rounded-md px-2 py-1 border backdrop-blur-sm",
+      alert ? "bg-rose-950/70 text-rose-200 border-rose-400/50" : "bg-slate-900/70 text-slate-100 border-white/10")}>
       <div className="flex items-center gap-1 text-xs text-slate-300">{icon}{label}</div>
       <div className="font-mono text-xs font-semibold tabular-nums">{value}</div>
     </div>
@@ -360,7 +360,7 @@ function TelemetryChip({ icon, label, value, alert }: { icon: ReactNode; label: 
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
-    <span className="flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs text-slate-200 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
+    <span className="flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs text-slate-200 border border-white/10 backdrop-blur-sm">
       <span className={cn("size-2.5 rounded-sm", color)} /> {label}
     </span>
   );

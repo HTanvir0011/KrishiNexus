@@ -45,7 +45,7 @@ const DOT: Record<Shown, string> = {
   waking: " bg-amber-500",
   silent: "bg-amber-500",
   not_ready: "bg-amber-500",
-  not_installed: "bg-white ring-1 ring-inset ring-slate-400",
+  not_installed: "bg-white border border-slate-400",
   unknown: "bg-slate-300",
 };
 
@@ -110,7 +110,7 @@ export function ModelStatusStrip({ className }: { className?: string }) {
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-900">
                   <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[states[i]])} />
-                  <span className="truncate">{c.model[key]}</span>
+                  <span className="truncate leading-6">{c.model[key]}</span>
                 </span>
                 <span className={cn("ml-auto shrink-0 text-xs font-medium @4xl:ml-0 @4xl:basis-full @4xl:pl-4", STATE_TEXT[states[i]])}>{c.state[states[i]]}</span>
               </div>

@@ -78,7 +78,7 @@ export function CoopDesk() {
             const Icon = HOW_ICON[i];
             return (
               <li key={title} className="flex gap-2.5">
-                <span className="relative grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-700/15">
+                <span className="relative grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-700/15">
                   <Icon className="size-4" aria-hidden />
                   <span className="num absolute -top-1.5 -right-1.5 grid size-4 place-items-center rounded-full bg-emerald-700 text-xs text-white">{i + 1}</span>
                 </span>
@@ -116,8 +116,8 @@ function PoolCard({ p, selected }: { p: PoolView; selected: boolean }) {
   const grades = (["A", "B", "C"] as LotGrade[]).map((g) => [g, p.lots.filter((l) => l.grade === g).length] as const);
   return (
     <button type="button" onClick={() => setState({ focusPoolId: p.pool_id })} aria-pressed={selected}
-      className={cn("grid min-h-11 gap-2 rounded-xl bg-white p-3 text-left ring-1 ring-inset transition-colors",
-        selected ? "bg-emerald-50/50 ring-2 ring-brand" : "ring-line hover:bg-canvas")}>
+      className={cn("grid min-h-11 gap-2 rounded-xl bg-white p-3 text-left border transition-colors",
+        selected ? "bg-emerald-50/50 border-brand ring-1 ring-brand" : "border-line hover:bg-canvas")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-ink">{p.union}</div>
@@ -139,7 +139,7 @@ function PoolCard({ p, selected }: { p: PoolView; selected: boolean }) {
         {grades.map(([g, n]) => <Badge key={g} tone={g === "A" ? "emerald" : g === "B" ? "amber" : "red"}>{g} {n}</Badge>)}
       </div>
       {p.dispatch && (
-        <div className="rounded-lg bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-950 ring-1 ring-inset ring-amber-600/20">
+        <div className="rounded-lg bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-950 border border-amber-600/20">
           {c.buyer}: <span className="font-semibold">{p.dispatch.buyer_name}</span> · {c.contract} <span className="num font-semibold">{tk(p.dispatch.contract_value_tk, 0)}</span>
           <span className="block">{c.escrow} <span className="font-mono">{p.dispatch.escrow_id}</span> · {c.eta(p.dispatch.eta_hours)}{p.dispatch.rerouted_from ? ` · ${c.rerouted(p.dispatch.rerouted_from)}` : ""}</span>
         </div>

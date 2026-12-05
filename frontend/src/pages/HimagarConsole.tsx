@@ -180,8 +180,8 @@ export function HimagarConsole() {
                 return (
                   <li key={t.chamber_id}>
                     <button type="button" onClick={() => inspect(t.chamber_id)} aria-pressed={selected}
-                      className={cn("grid min-h-11 w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition-colors",
-                        selected ? "bg-sky-50 ring-2 ring-sky-600" : "bg-white ring-line hover:bg-slate-50")}>
+                      className={cn("grid min-h-11 w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2 text-left border transition-colors",
+                        selected ? "bg-sky-50 border-sky-600 ring-1 ring-sky-600" : "bg-white border-line hover:bg-slate-50")}>
                       <span className="font-mono text-xs font-semibold text-slate-900">{t.chamber_id}</span>
                       <span className="min-w-0 text-xs text-slate-600">
                         <span className="num text-slate-900">{t.temperature_c.toFixed(1)} °C · {t.relative_humidity_pct.toFixed(0)}% RH</span>
@@ -245,7 +245,7 @@ function BookingDesk({ facilityId, onBooked }: { facilityId: string | null; onBo
         </div>
       </form>
       {receipt && (
-        <div className="mt-4 rounded-xl bg-amber-50/60 p-3 ring-1 ring-inset ring-amber-600/20">
+        <div className="mt-4 rounded-xl bg-amber-50/60 p-3 border border-amber-600/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-900">{c.receipt}</span>
             <Badge tone={receipt.status === "CONFIRMED" ? "emerald" : receipt.status === "PARTIAL" ? "amber" : "red"}>{receipt.status}</Badge>
@@ -320,7 +320,7 @@ function ShelfLifeCheck({ temperature, humidity }: { temperature?: number; humid
         <Button variant="primary" type="submit" className="sm:col-span-2" disabled={busy}>{busy ? <Spinner /> : null} {c.check}</Button>
       </form>
       {result && (
-        <div className="mt-4 rounded-xl bg-sky-50/60 p-3 ring-1 ring-inset ring-sky-600/20">
+        <div className="mt-4 rounded-xl bg-sky-50/60 p-3 border border-sky-600/20">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="num text-2xl font-semibold text-slate-900">{result.remaining_shelf_life_days.toFixed(1)}</span>
             <span className="text-xs text-slate-600">{c.days}</span>

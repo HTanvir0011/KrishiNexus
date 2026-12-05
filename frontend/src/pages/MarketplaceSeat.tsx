@@ -131,7 +131,7 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
   const fresh = useFreshIds(lot.bids.map((b) => b.bid_id));
   const released = useBecame(lot.escrow?.status, "RELEASED");
   return (
-    <article className="rounded-xl bg-white p-3 ring-1 ring-inset ring-slate-200">
+    <article className="rounded-xl bg-white p-3 border border-slate-200">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-base font-semibold text-slate-900">{lot.crop} · Grade {lot.grade} · {Math.round(lot.weight_kg).toLocaleString("en-IN")} kg</div>
@@ -153,7 +153,7 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
         <ol className="m-0 mt-1 grid list-none gap-1 p-0">
           {live.map((b, i) => (
             <li key={b.bid_id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs", fresh.has(b.bid_id) && "animate-flash",
-              b.status === "ACCEPTED" ? "bg-emerald-50 ring-1 ring-inset ring-emerald-700/20" : b.buyer_id === me ? "bg-amber-50 ring-1 ring-inset ring-amber-600/25" : "bg-slate-50")}>
+              b.status === "ACCEPTED" ? "bg-emerald-50 border border-emerald-700/20" : b.buyer_id === me ? "bg-amber-50 border border-amber-600/25" : "bg-slate-50")}>
               <span className="flex min-w-0 items-start gap-2">
                 <span className="num mt-px w-5 shrink-0 text-right text-xs text-slate-500">{i + 1}</span>
                 <span className="min-w-0">
@@ -181,9 +181,9 @@ function LotCard({ lot, bidAction, footer, me, onChange }: {
         </details>
       )}
       {lot.escrow && (
-        <div className={cn("mt-2 rounded-lg px-2 py-1.5 text-xs ring-1 ring-inset", released && "animate-flash",
-          lot.escrow.status === "RELEASED" ? "bg-emerald-50 text-emerald-900 ring-emerald-700/20"
-            : lot.escrow.status === "REFUNDED" ? "bg-slate-50 text-slate-700 ring-slate-300" : "bg-amber-50/70 text-amber-900 ring-amber-600/20")}>
+        <div className={cn("mt-2 rounded-lg px-2 py-1.5 text-xs border", released && "animate-flash",
+          lot.escrow.status === "RELEASED" ? "bg-emerald-50 text-emerald-900 border-emerald-700/20"
+            : lot.escrow.status === "REFUNDED" ? "bg-slate-50 text-slate-700 border-slate-300" : "bg-amber-50/70 text-amber-900 border-amber-600/20")}>
           {lot.escrow.status === "RELEASED"
             ? <BadgeCheck className={cn("mr-1 inline size-3.5 text-emerald-700", released && "animate-pop")} aria-hidden />
             : <HandCoins className="mr-1 inline size-3.5" aria-hidden />}
@@ -320,7 +320,7 @@ function FarmerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange
       footer={lot.status === "OPEN" && (
         <>
           {choosing && (
-            <form onSubmit={(e) => void accept(e)} className="mt-3 grid gap-2 rounded-lg bg-emerald-50/60 p-3 ring-1 ring-inset ring-emerald-700/15 sm:grid-cols-[120px_minmax(0,1fr)_auto]">
+            <form onSubmit={(e) => void accept(e)} className="mt-3 grid gap-2 rounded-lg bg-emerald-50/60 p-3 border border-emerald-700/15 sm:grid-cols-[120px_minmax(0,1fr)_auto]">
               <div className="text-xs text-slate-700 sm:col-span-3">
                 {c.accept}: <span className="num font-semibold">Tk {choosing.price_tk_per_kg}/kg</span> × {lot.weight_kg} kg = <span className="num font-semibold">{tk(choosing.price_tk_per_kg * lot.weight_kg, 0)}</span> · {choosing.buyer_name}
               </div>
@@ -402,7 +402,7 @@ function BuyerLot({ lot, me, onChange }: { lot: MarketLot; me: string; onChange:
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:col-span-3">
           {highest && [0.25, 0.5, 1].map((step) => (
             <button key={step} type="button" onClick={() => setTyped(String(highest.price_tk_per_kg + step))}
-              className="inline-flex min-h-11 items-center rounded-full bg-white px-3 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/30 transition-colors hover:bg-amber-50">
+              className="inline-flex min-h-11 items-center rounded-full bg-white px-3 font-medium text-amber-800 border border-amber-600/30 transition-colors hover:bg-amber-50">
               +{step.toFixed(2)}
             </button>
           ))}
