@@ -1,0 +1,62 @@
+{
+  "en": {
+    "name": "KrishiNexus OS",
+    "use": "Use it",
+    "read": "Read",
+    "agents": "The agents",
+    "tools": "Tool servers",
+    "showcase": "Showcase",
+    "appTitle": "Android app",
+    "appLine": "Same account as the website",
+    "login": "Log in",
+    "os": "Live workspace",
+    "team": "Team",
+    "guide": "User guide",
+    "docs": "Whitepaper",
+    "app": "Get the Android app",
+    "rights": "© 2026 KrishiNexus OS. Built in Bangladesh by Team Heat Wave.",
+    "lede": "Fair prices, cold storage and flood warnings for Bangladeshi smallholders, asked and answered in Bangla.",
+    "agentNames": [
+      "Optical grader",
+      "Market agent",
+      "Cold-chain agent",
+      "Flood and credit agent"
+    ],
+    "servers": [
+      "Market and syndicate",
+      "Cold chain and storage",
+      "Weather and flood"
+    ],
+    "congress": "International AI Builders Congress 2026 · AgriSphere AI track, FarmMarket · Showcase on 26 December 2026 at Daffodil International University."
+  },
+  "bn": {
+    "name": "কৃষিনেক্সাস ওএস",
+    "use": "ব্যবহার করুন",
+    "read": "পড়ুন",
+    "agents": "এজেন্ট",
+    "tools": "টুল সার্ভার",
+    "showcase": "প্রদর্শনী",
+    "appTitle": "অ্যান্ড্রয়েড অ্যাপ",
+    "appLine": "ওয়েবসাইটের একই অ্যাকাউন্ট",
+    "login": "লগ ইন",
+    "os": "লাইভ ওয়ার্কস্পেস",
+    "team": "দল",
+    "guide": "ব্যবহার নির্দেশিকা",
+    "docs": "শ্বেতপত্র",
+    "app": "অ্যান্ড্রয়েড অ্যাপ নিন",
+    "rights": "© ২০২৬ কৃষিনেক্সাস ওএস। বাংলাদেশে তৈরি করেছে টিম হিট ওয়েভ।",
+    "lede": "ছোট কৃষকের জন্য ন্যায্য দাম, হিমাগার আর বন্যার আগাম খবর, প্রশ্ন ও উত্তর বাংলায়।",
+    "agentNames": [
+      "অপটিক্যাল গ্রেডার",
+      "বাজার এজেন্ট",
+      "কোল্ড-চেইন এজেন্ট",
+      "বন্যা ও ঋণ এজেন্ট"
+    ],
+    "servers": [
+      "বাজার ও সিন্ডিকেট",
+      "কোল্ড চেইন ও হিমাগার",
+      "আবহাওয়া ও বন্যা"
+    ],
+    "congress": "ইন্টারন্যাশনাল এআই বিল্ডার্স কংগ্রেস ২০২৬ · এগ্রিস্ফিয়ার এআই ট্র্যাক, ফার্মমার্কেট · প্রদর্শনী ২৬ ডিসেম্বর ২০২৬, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।"
+  }
+}

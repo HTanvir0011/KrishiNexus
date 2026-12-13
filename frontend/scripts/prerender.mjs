@@ -19,6 +19,7 @@ const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 const team = read("src/data/team.json");
 const guide = read("src/data/guide.json");
 const site = read("src/data/site.json");
+const footerCopy = read("src/data/footer.json"); // shared with src/story/SiteFooter.tsx
 const ORIGIN = site.origin;
 const today = new Date().toISOString().slice(0, 10);
 
@@ -167,11 +168,7 @@ const COPY = {
   en: {
     skip: "Skip to content", other: "বাংলা", otherLang: "bn",
     nav: { docs: "Whitepaper", guide: "User guide", team: "Team" }, explore: "Explore", latest: "Latest",
-    foot: { name: "KrishiNexus OS", use: "Use it", read: "Read", agents: "The agents", tools: "Tool servers", showcase: "Showcase", appTitle: "Android app", appLine: "Same account as the website", login: "Log in", os: "Live workspace", rights: "© 2026 KrishiNexus OS. Built in Bangladesh by Team Heat Wave.",
-      lede: "Fair prices, cold storage and flood warnings for Bangladeshi smallholders, asked and answered in Bangla.",
-      agentNames: ["Optical grader", "Market agent", "Cold-chain agent", "Flood and credit agent"], servers: ["Market and syndicate", "Cold chain and storage", "Weather and flood"] },
     app: "Get the Android app", appMeta: `About ${site.apk_size_mb} MB · Android ${site.android_min} or newer`, older: "For older phones (32-bit)",
-    congress: "International AI Builders Congress 2026 · AgriSphere AI track, FarmMarket · Showcase on 26 December 2026 at Daffodil International University.",
     open: "Open KrishiNexus OS",
     teamTitle: "Team Heat Wave · the people behind KrishiNexus OS",
     teamLede: "The people building KrishiNexus OS: five builders in Bangladesh and an advisor who joins online.",
@@ -184,11 +181,7 @@ const COPY = {
   bn: {
     skip: "মূল অংশে যান", other: "English", otherLang: "en",
     nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" }, explore: "ঘুরে দেখুন", latest: "সর্বশেষ",
-    foot: { name: "কৃষিনেক্সাস ওএস", use: "ব্যবহার করুন", read: "পড়ুন", agents: "এজেন্ট", tools: "টুল সার্ভার", showcase: "প্রদর্শনী", appTitle: "অ্যান্ড্রয়েড অ্যাপ", appLine: "ওয়েবসাইটের একই অ্যাকাউন্ট", login: "লগ ইন", os: "লাইভ ওয়ার্কস্পেস", rights: "© ২০২৬ কৃষিনেক্সাস ওএস। বাংলাদেশে তৈরি করেছে টিম হিট ওয়েভ।",
-      lede: "ছোট কৃষকের জন্য ন্যায্য দাম, হিমাগার আর বন্যার আগাম খবর, প্রশ্ন ও উত্তর বাংলায়।",
-      agentNames: ["অপটিক্যাল গ্রেডার", "বাজার এজেন্ট", "কোল্ড-চেইন এজেন্ট", "বন্যা ও ঋণ এজেন্ট"], servers: ["বাজার ও সিন্ডিকেট", "কোল্ড চেইন ও হিমাগার", "আবহাওয়া ও বন্যা"] },
     app: "অ্যান্ড্রয়েড অ্যাপ নিন", appMeta: `প্রায় ${bnDigits(site.apk_size_mb)} এমবি · অ্যান্ড্রয়েড ${bnDigits(site.android_min)} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
-    congress: "ইন্টারন্যাশনাল এআই বিল্ডার্স কংগ্রেস ২০২৬ · এগ্রিস্ফিয়ার এআই ট্র্যাক, ফার্মমার্কেট · প্রদর্শনী ২৬ ডিসেম্বর ২০২৬, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।",
     open: "কৃষিনেক্সাস ওএস খুলুন",
     teamTitle: "টিম হিট ওয়েভ · কৃষিনেক্সাস ওএসের পেছনের মানুষেরা",
     teamLede: "কৃষিনেক্সাস ওএস যাঁরা তৈরি করছেন: বাংলাদেশে পাঁচজন নির্মাতা, আর অনলাইনে যুক্ত একজন উপদেষ্টা।",
@@ -211,10 +204,10 @@ const LINKS = {
 /** /team/ and /team/bn/ (or the guide's pair): English at the base path, Bangla under bn/. */
 const pathFor = (base, lang) => (lang === "bn" ? `${base}bn/` : base);
 
-/** The static twin of src/story/SiteFooter.tsx: keep the two in step. */
+/** The static twin of src/story/SiteFooter.tsx; both read their words from src/data/footer.json. */
 function footer(lang) {
   const c = COPY[lang];
-  const f = c.foot;
+  const f = footerCopy[lang];
   const group = (title, items) => `<section aria-label="${esc(title)}"><h3>${esc(title)}</h3><ul>${items.join("")}</ul></section>`;
   const a = (href, text) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`;
   return `<footer>
@@ -231,7 +224,7 @@ ${group(f.use, [a("/os", f.os), a("/login", f.login), a(site.apk, c.app)])}
 ${group(f.read, [a("/docs", c.nav.docs), a(pathFor("/guide/", lang), c.nav.guide), a(pathFor("/team/", lang), c.nav.team)])}
 ${group(f.agents, f.agentNames.map((n) => a("/#agents-title", n)))}
 ${group(f.tools, f.servers.map((n) => a("/#tools-title", n)))}
-${group(f.showcase, c.congress.split(" · ").map((line) => `<li>${esc(line.replace(/[.।]$/, ""))}</li>`))}
+${group(f.showcase, f.congress.split(" · ").map((line) => `<li>${esc(line.replace(/[.।]$/, ""))}</li>`))}
 ${group(f.appTitle, [`<li class="small">${esc(f.appLine)}</li>`, `<li><a class="apk" href="${site.apk}">${icon(Download)} ${esc(c.app)}</a></li>`])}
 </div>
 </div>
@@ -275,7 +268,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>\n` : ""}<style
 </head>
 <body>
 <a class="skip" href="#main">${esc(c.skip)}</a>
-<div class="strip"><div class="wrap"><b>${esc(c.latest)}</b><span>${esc(c.congress)}</span></div></div>
+<div class="strip"><div class="wrap"><b>${esc(c.latest)}</b><span>${esc(footerCopy[lang].congress)}</span></div></div>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>KrishiNexus <b>OS</b></span></a>
 <details class="explore"><summary>${esc(c.explore)}</summary><nav aria-label="Main">${nav.map(([href, label]) => `<a href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav></details>
@@ -409,6 +402,7 @@ for (const lang of ["en", "bn"]) {
 assert.ok(tokens.length > 0, "no --color-* tokens found in src/index.css @theme");
 const known = new Set(tokens.map(([, name]) => name));
 for (const [, name] of (CSS + GUIDE_CSS).matchAll(/var\((--color-[\w-]+)\)/g)) assert.ok(known.has(name), `inline CSS uses ${name}, which is not defined in src/index.css @theme`);
-assert.ok(fontFaces.includes("Anek Bangla"), "no Anek Bangla @font-face found in dist/assets");
+// The dev server prerenders before any build exists; there the font check has nothing to read, so it applies to builds only.
+if (builtCss) assert.ok(fontFaces.includes("Anek Bangla"), "no Anek Bangla @font-face found in dist/assets");
 assert.deepEqual(JSON.parse(readFileSync(join(dist, "team/team.json"), "utf8")), team);
 console.log(`prerender: ${Object.keys(written).length} files and team/team.json written to dist/`);
