@@ -2,29 +2,14 @@ import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Mark } from "../components/AccountControls";
+import COPY from "../data/footer.json";
 import site from "../data/site.json";
 import { useCopy } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { useAppState } from "../state/store";
 import { Doodle } from "./Doodles";
 
-const COPY = {
-  en: {
-    name: "KrishiNexus OS", use: "Use it", read: "Read", agents: "The agents", tools: "Tool servers", showcase: "Showcase", appTitle: "Android app", appLine: "Same account as the website", login: "Log in", os: "Live workspace", team: "Team", guide: "User guide", docs: "Whitepaper", app: "Get the Android app", rights: "© 2026 KrishiNexus OS. Built in Bangladesh by Team Heat Wave.",
-    lede: "Fair prices, cold storage and flood warnings for Bangladeshi smallholders, asked and answered in Bangla.",
-    agentNames: { grader: "Optical grader", market: "Market agent", store: "Cold-chain agent", flood: "Flood and credit agent" },
-    servers: { market: "Market and syndicate", cold: "Cold chain and storage", weather: "Weather and flood" },
-    congress: "International AI Builders Congress 2026 · AgriSphere AI track, FarmMarket · Showcase on 26 December 2026 at Daffodil International University.",
-  },
-  bn: {
-    name: "কৃষিনেক্সাস ওএস", use: "ব্যবহার করুন", read: "পড়ুন", agents: "এজেন্ট", tools: "টুল সার্ভার", showcase: "প্রদর্শনী", appTitle: "অ্যান্ড্রয়েড অ্যাপ", appLine: "ওয়েবসাইটের একই অ্যাকাউন্ট", login: "লগ ইন", os: "লাইভ ওয়ার্কস্পেস", team: "দল", guide: "ব্যবহার নির্দেশিকা", docs: "শ্বেতপত্র", app: "অ্যান্ড্রয়েড অ্যাপ নিন", rights: "© ২০২৬ কৃষিনেক্সাস ওএস। বাংলাদেশে তৈরি করেছে টিম হিট ওয়েভ।",
-    lede: "ছোট কৃষকের জন্য ন্যায্য দাম, হিমাগার আর বন্যার আগাম খবর, প্রশ্ন ও উত্তর বাংলায়।",
-    agentNames: { grader: "অপটিক্যাল গ্রেডার", market: "বাজার এজেন্ট", store: "কোল্ড-চেইন এজেন্ট", flood: "বন্যা ও ঋণ এজেন্ট" },
-    servers: { market: "বাজার ও সিন্ডিকেট", cold: "কোল্ড চেইন ও হিমাগার", weather: "আবহাওয়া ও বন্যা" },
-    congress: "ইন্টারন্যাশনাল এআই বিল্ডার্স কংগ্রেস ২০২৬ · এগ্রিস্ফিয়ার এআই ট্র্যাক, ফার্মমার্কেট · প্রদর্শনী ২৬ ডিসেম্বর ২০২৬, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।",
-  },
-};
-
+// The words are in src/data/footer.json, which scripts/prerender.mjs also reads for the static pages.
 const LINK = "inline-flex items-center gap-1 text-[15px] leading-[24px] text-white no-underline hover:text-[#bdec3c] hover:underline";
 
 /** One footer column: a small uppercase heading over a list of links or lines. */
@@ -66,10 +51,10 @@ export function SiteFooter() {
             <li><a href={lang === "bn" ? "/team/bn/" : "/team/"} className={LINK}>{c.team}</a></li>
           </Group>
           <Group title={c.agents}>
-            {Object.values(c.agentNames).map((name) => <li key={name}><a href="/#agents-title" className={LINK}>{name}</a></li>)}
+            {c.agentNames.map((name) => <li key={name}><a href="/#agents-title" className={LINK}>{name}</a></li>)}
           </Group>
           <Group title={c.tools}>
-            {Object.values(c.servers).map((name) => <li key={name}><a href="/#tools-title" className={LINK}>{name}</a></li>)}
+            {c.servers.map((name) => <li key={name}><a href="/#tools-title" className={LINK}>{name}</a></li>)}
           </Group>
           <Group title={c.showcase}>
             {c.congress.split(" · ").map((line) => <li key={line}>{line.replace(/[.।]$/, "")}</li>)}
