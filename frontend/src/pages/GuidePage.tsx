@@ -5,6 +5,7 @@ import { AppDownload } from "../components/AppDownload";
 import { Button } from "../components/ui";
 import guide from "../data/guide.json";
 import { Link } from "../lib/router";
+import { Hero } from "../story/Hero";
 import { useAppState } from "../state/store";
 
 interface Block {
@@ -65,11 +66,11 @@ export function GuidePage() {
   }, []);
 
   return (
-    <main id="main" lang={lang} className="guide mx-auto grid max-w-[1180px] gap-x-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <main id="main" lang={lang} className="guide">
+      <Hero id="guide-title" title={g.title} lede={g.lede} photos={["paddy-village"]} />
+      <div className="mx-auto grid max-w-[1320px] gap-x-12 px-[5%] pt-8 pb-20 lg:grid-cols-[220px_minmax(0,1fr)]">
       <header className="min-w-0 border-b border-line pb-6 lg:col-start-2">
-        <h1 className={`m-0 text-4xl font-semibold text-ink ${lang === "bn" ? "leading-[1.32]" : "leading-[1.1] tracking-tight"}`}>{g.title}</h1>
-        <p className="m-0 mt-3 max-w-[66ch] text-lg text-muted">{g.lede}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
           <Button variant="ghost" className="min-h-11" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> {g.print}</Button>
           <span className="text-xs text-muted">{g.updated} {guide.updated}</span>
         </div>
@@ -97,6 +98,7 @@ export function GuidePage() {
             {(s.blocks as Block[]).map((block, i) => <GuideBlock key={i} block={block} />)}
           </section>
         ))}
+      </div>
       </div>
     </main>
   );

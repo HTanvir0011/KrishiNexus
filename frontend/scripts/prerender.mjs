@@ -5,7 +5,7 @@
 // reads (src/data/*.json), need no JavaScript, and serve.py and nginx already serve dist/team/index.html at /team/.
 
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,10 +28,13 @@ const icon = (Icon, size = 16) => renderToStaticMarkup(createElement(Icon, { siz
 const bnDigits = (value) => String(value).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
 // The SPA's self-hosted Anek Bangla faces (hashed /assets/ files), so these pages use the same type at no extra cost.
-const builtCss = readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("");
+// The dev server (vite.config.ts) may run this before any build; the pages then fall back to the system font.
+const builtCss = (existsSync(join(dist, "assets")) ? readdirSync(join(dist, "assets")) : []).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("");
 const fontFaces = (builtCss.match(/@font-face\{[^}]*\}/g) ?? []).filter((rule) => rule.includes("Anek Bangla")).join("");
 
 const WORDMARK = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#006A4E"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#EDB723"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#6FA8B5"/></svg>`;
+// The same mark, white tile on the deep-teal footer, at the footer's 108px.
+const WORDMARK_ON_DEEP = `<svg viewBox="0 0 24 24" width="108" height="108" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#0b4a46"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#EDB723"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#6FA8B5"/></svg>`;
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%23006A4E'/%3E%3Crect x='6' y='6' width='5' height='12' rx='1.2' fill='%23ffffff'/%3E%3Crect x='13' y='6' width='5' height='5' rx='1.2' fill='%23EDB723'/%3E%3Crect x='13' y='13' width='5' height='5' rx='1.2' fill='%236FA8B5'/%3E%3C/svg%3E";
 
 // Design tokens: every --color-* declaration in index.css's @theme block, so the ramps never drift from the SPA.
@@ -43,7 +46,7 @@ const TOKENS = tokens.map(([, name, value]) => `${name}:${value.trim()}`).join("
 
 // The page's own short names, defined from those tokens.
 const CSS = `
-:root{${TOKENS};--nav-h:64px;--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
+:root{${TOKENS};--nav-h:51px;--deep:#073d3d;--cream:#f0f2dd;--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
 *{box-sizing:border-box}
 html{background:var(--canvas);scrollbar-color:var(--s3) transparent}
 body{margin:0;background:var(--canvas);color:var(--s9);font:15px/1.55 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -53,29 +56,38 @@ a:hover{color:var(--em8)}
 :focus-visible{outline:2px solid var(--em7);outline-offset:2px}
 ::selection{background:var(--color-emerald-100);color:var(--color-emerald-900)}
 svg{flex-shrink:0}
-.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
-@media (min-width:640px){.wrap{padding:0 24px}}
+.wrap{margin:0 auto;padding:0 5%}
+.strip{background:var(--deep);color:#fff;font-size:13px}
+.strip .wrap{display:flex;align-items:center;gap:12px;min-height:36px}
+.strip b{flex-shrink:0;padding:2px 10px;border-radius:999px;background:var(--cream);color:var(--deep);font-size:12px}
+.strip span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-slate-200) 80%,transparent)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:var(--nav-h);padding-top:6px;padding-bottom:6px}
+.bar{display:flex;align-items:center;gap:0 12px;min-height:var(--nav-h)}
 .brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--s9);text-decoration:none;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .brand b{color:var(--em7);font-weight:600}
-.bar nav{order:3;display:flex;flex-wrap:wrap;gap:2px;width:100%;margin:0 -10px}
-.bar nav a,.lang{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:8px;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
-.bar nav a:hover,.lang:hover{color:var(--s9);background:var(--s1)}
-.bar nav a[aria-current=page]{color:var(--s9);background:#fff;box-shadow:inset 0 0 0 1px var(--s2)}
-.lang{margin-left:auto;box-shadow:inset 0 0 0 1px var(--s3);background:#fff;color:var(--s7)}
-@media (min-width:860px){.bar nav{order:0;width:auto;margin:0 auto}.lang{margin-left:0}}
+.explore{position:relative;margin-left:auto}
+.explore summary{list-style:none;cursor:pointer}
+.explore summary::-webkit-details-marker{display:none}
+.explore summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.explore[open] summary::after{margin-top:3px;transform:rotate(-135deg)}
+.explore nav{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;width:224px;padding:6px;background:#fff;border:1px solid var(--s2);border-radius:12px;box-shadow:var(--card)}
+.explore summary,.explore nav a,.lang{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;color:var(--s7);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.explore summary:hover,.explore nav a:hover,.lang:hover{color:var(--s9);background:var(--s1)}
+.explore nav a[aria-current=page]{color:var(--deep);background:var(--cream)}
+.lang{box-shadow:inset 0 0 0 1px var(--s3);background:#fff}
 main{padding-bottom:64px}
-h1{margin:40px 0 0;font-size:clamp(30px,4.2vw,46px);line-height:1.1;letter-spacing:-.025em;font-weight:600}
+h1{margin:44px 0 0;font-size:32px;line-height:1.2;font-weight:700;color:var(--deep)}
+@media (min-width:640px){h1{font-size:44px}}
+@media (min-width:1280px){h1{margin-top:90px;font-size:56px}}
 [lang=bn] h1,[lang=bn] h2{letter-spacing:0;line-height:1.32}
 h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:600}
 .lede{margin:12px 0 0;max-width:46rem;color:var(--s6);font-size:17px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:32px 0 0;padding:0}
 @media (min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1280px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid var(--s2);border-radius:12px;box-shadow:var(--card)}
+.card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid var(--s2);border-radius:12px}
 .card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:var(--s1)}
 .card .body{display:flex;flex:1;flex-direction:column;padding:14px}
 .card h3{margin:0;font-size:16px;line-height:1.35;font-weight:600}
@@ -93,12 +105,29 @@ h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:60
 .btn.quiet:hover{background:var(--s1)}
 .meta{color:var(--s6);font-size:13px}
 .inline{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;text-decoration:none}
-footer{border-top:1px solid var(--s2);background:#fff}
-footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:20px;padding-bottom:20px;font-size:13px;color:var(--s5)}
-footer p{margin:0;max-width:60rem}
-footer nav{display:flex;flex-wrap:wrap;gap:0 20px}
-footer nav a{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;color:var(--s7);font-weight:500;text-decoration:none}
-footer nav a:hover{color:var(--s9)}
+footer{margin-top:40px;background:var(--deep);color:#fff}
+.foot{display:grid;gap:40px;padding:40px 5% 0}
+.foot-about{display:flex;flex-direction:column;min-width:0}
+.foot-about hr{width:100%;max-width:600px;margin:20px 0;border:0;border-top:1px solid rgba(255,255,255,.25)}
+.foot-about h2{margin:0;font-size:32px;line-height:1.375;font-weight:700;color:#fff}
+.foot-about p{margin:16px 0 0;max-width:600px;font-size:16px;line-height:24px}
+.doodle{display:block;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.foot-village{margin-top:40px;width:100%;max-width:600px;aspect-ratio:2400/182;color:rgba(255,255,255,.85)}
+.foot-cols{display:grid;align-content:start;gap:40px 28px;padding-bottom:40px}
+.foot-cols h3{margin:0;font-size:16px;line-height:24px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.foot-cols ul{display:grid;gap:9px;list-style:none;margin:12px 0 0;padding:0;font-size:15px;line-height:24px;color:rgba(255,255,255,.9)}
+.foot-cols a{color:#fff;text-decoration:none}
+.foot-cols a:hover{color:#bdec3c;text-decoration:underline}
+.foot-cols .small{font-size:12px;line-height:19.5px;color:rgba(255,255,255,.85)}
+.foot-cols a.apk{display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:#000;font-size:14px;font-weight:600;text-decoration:none}
+.foot-cols a.apk:hover{background:rgba(0,0,0,.8);color:#fff}
+.foot-grass{margin-top:-12px;width:100%;aspect-ratio:2400/187;color:var(--cream)}
+.rights{margin:-1px 0 0;padding:20px 16px;background:var(--cream);color:var(--s9);text-align:center;font-size:13px}
+@media (max-width:639px){.foot-grass{aspect-ratio:auto;height:40px;-webkit-mask-size:cover;mask-size:cover}}
+@media (min-width:500px){.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:640px){.foot-about h2{font-size:44px}}
+@media (min-width:800px){.foot-cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1200px){.foot{grid-template-columns:3fr 5fr}.foot-village{margin-top:auto}.foot-cols{padding-bottom:5vw}}
 `;
 
 const GUIDE_CSS = `
@@ -121,7 +150,7 @@ const GUIDE_CSS = `
 .faq dt{margin:24px 0 0;font-weight:600;font-size:18px}
 .faq dd{margin:4px 0 0}
 @media print{
-  .top,.toc,footer,.skip,.actions,.no-print{display:none!important}
+  .strip,.top,.toc,footer,.skip,.actions,.no-print{display:none!important}
   html,body{background:#fff}
   body{color:#000;font-size:11pt}
   .guide{display:block}
@@ -137,9 +166,12 @@ const GUIDE_CSS = `
 const COPY = {
   en: {
     skip: "Skip to content", other: "বাংলা", otherLang: "bn",
-    nav: { home: "Overview", docs: "Whitepaper", guide: "User guide", team: "Team" },
+    nav: { docs: "Whitepaper", guide: "User guide", team: "Team" }, explore: "Explore", latest: "Latest",
+    foot: { name: "KrishiNexus OS", use: "Use it", read: "Read", agents: "The agents", tools: "Tool servers", showcase: "Showcase", appTitle: "Android app", appLine: "Same account as the website", login: "Log in", os: "Live workspace", rights: "© 2026 KrishiNexus OS. Built in Bangladesh by Team Heat Wave.",
+      lede: "Fair prices, cold storage and flood warnings for Bangladeshi smallholders, asked and answered in Bangla.",
+      agentNames: ["Optical grader", "Market agent", "Cold-chain agent", "Flood and credit agent"], servers: ["Market and syndicate", "Cold chain and storage", "Weather and flood"] },
     app: "Get the Android app", appMeta: `About ${site.apk_size_mb} MB · Android ${site.android_min} or newer`, older: "For older phones (32-bit)",
-    congress: "International AI Builders Congress 2026 · AgriSphere AI → FarmMarket · Showcase on 26 December 2026 at Daffodil International University.",
+    congress: "International AI Builders Congress 2026 · AgriSphere AI track, FarmMarket · Showcase on 26 December 2026 at Daffodil International University.",
     open: "Open KrishiNexus OS",
     teamTitle: "Team Heat Wave · the people behind KrishiNexus OS",
     teamLede: "The people building KrishiNexus OS: five builders in Bangladesh and an advisor who joins online.",
@@ -151,9 +183,12 @@ const COPY = {
   },
   bn: {
     skip: "মূল অংশে যান", other: "English", otherLang: "en",
-    nav: { home: "সারসংক্ষেপ", docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" },
+    nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" }, explore: "ঘুরে দেখুন", latest: "সর্বশেষ",
+    foot: { name: "কৃষিনেক্সাস ওএস", use: "ব্যবহার করুন", read: "পড়ুন", agents: "এজেন্ট", tools: "টুল সার্ভার", showcase: "প্রদর্শনী", appTitle: "অ্যান্ড্রয়েড অ্যাপ", appLine: "ওয়েবসাইটের একই অ্যাকাউন্ট", login: "লগ ইন", os: "লাইভ ওয়ার্কস্পেস", rights: "© ২০২৬ কৃষিনেক্সাস ওএস। বাংলাদেশে তৈরি করেছে টিম হিট ওয়েভ।",
+      lede: "ছোট কৃষকের জন্য ন্যায্য দাম, হিমাগার আর বন্যার আগাম খবর, প্রশ্ন ও উত্তর বাংলায়।",
+      agentNames: ["অপটিক্যাল গ্রেডার", "বাজার এজেন্ট", "কোল্ড-চেইন এজেন্ট", "বন্যা ও ঋণ এজেন্ট"], servers: ["বাজার ও সিন্ডিকেট", "কোল্ড চেইন ও হিমাগার", "আবহাওয়া ও বন্যা"] },
     app: "অ্যান্ড্রয়েড অ্যাপ নিন", appMeta: `প্রায় ${bnDigits(site.apk_size_mb)} এমবি · অ্যান্ড্রয়েড ${bnDigits(site.android_min)} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
-    congress: "ইন্টারন্যাশনাল এআই বিল্ডার্স কংগ্রেস ২০২৬ · এগ্রিস্ফিয়ার এআই → ফার্মমার্কেট · প্রদর্শনী ২৬ ডিসেম্বর ২০২৬, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।",
+    congress: "ইন্টারন্যাশনাল এআই বিল্ডার্স কংগ্রেস ২০২৬ · এগ্রিস্ফিয়ার এআই ট্র্যাক, ফার্মমার্কেট · প্রদর্শনী ২৬ ডিসেম্বর ২০২৬, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।",
     open: "কৃষিনেক্সাস ওএস খুলুন",
     teamTitle: "টিম হিট ওয়েভ · কৃষিনেক্সাস ওএসের পেছনের মানুষেরা",
     teamLede: "কৃষিনেক্সাস ওএস যাঁরা তৈরি করছেন: বাংলাদেশে পাঁচজন নির্মাতা, আর অনলাইনে যুক্ত একজন উপদেষ্টা।",
@@ -176,11 +211,40 @@ const LINKS = {
 /** /team/ and /team/bn/ (or the guide's pair): English at the base path, Bangla under bn/. */
 const pathFor = (base, lang) => (lang === "bn" ? `${base}bn/` : base);
 
+/** The static twin of src/story/SiteFooter.tsx: keep the two in step. */
+function footer(lang) {
+  const c = COPY[lang];
+  const f = c.foot;
+  const group = (title, items) => `<section aria-label="${esc(title)}"><h3>${esc(title)}</h3><ul>${items.join("")}</ul></section>`;
+  const a = (href, text) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`;
+  return `<footer>
+<div class="foot">
+<div class="foot-about">
+${WORDMARK_ON_DEEP}
+<hr>
+<h2>${esc(f.name)}</h2>
+<p>${esc(f.lede)}</p>
+<span class="doodle foot-village" style="--m:url(/doodles/village.webp)" aria-hidden="true"></span>
+</div>
+<div class="foot-cols">
+${group(f.use, [a("/os", f.os), a("/login", f.login), a(site.apk, c.app)])}
+${group(f.read, [a("/docs", c.nav.docs), a(pathFor("/guide/", lang), c.nav.guide), a(pathFor("/team/", lang), c.nav.team)])}
+${group(f.agents, f.agentNames.map((n) => a("/#agents-title", n)))}
+${group(f.tools, f.servers.map((n) => a("/#tools-title", n)))}
+${group(f.showcase, c.congress.split(" · ").map((line) => `<li>${esc(line.replace(/[.।]$/, ""))}</li>`))}
+${group(f.appTitle, [`<li class="small">${esc(f.appLine)}</li>`, `<li><a class="apk" href="${site.apk}">${icon(Download)} ${esc(c.app)}</a></li>`])}
+</div>
+</div>
+<span class="doodle foot-grass" style="--m:url(/doodles/grass.webp)" aria-hidden="true"></span>
+<p class="rights">${esc(f.rights)}</p>
+</footer>`;
+}
+
 function page({ lang, base, current, title, description, jsonLd = "", css = "", main }) {
   const c = COPY[lang];
   const url = `${ORIGIN}${pathFor(base, lang)}`;
   const image = `${ORIGIN}/icons/Icon-512.png`;
-  const nav = [["/", c.nav.home], ["/docs", c.nav.docs], [pathFor("/guide/", lang), c.nav.guide], [pathFor("/team/", lang), c.nav.team]];
+  const nav = [["/docs", c.nav.docs], [pathFor("/guide/", lang), c.nav.guide], [pathFor("/team/", lang), c.nav.team]];
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -211,18 +275,16 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>\n` : ""}<style
 </head>
 <body>
 <a class="skip" href="#main">${esc(c.skip)}</a>
+<div class="strip"><div class="wrap"><b>${esc(c.latest)}</b><span>${esc(c.congress)}</span></div></div>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>KrishiNexus <b>OS</b></span></a>
-<nav aria-label="Main">${nav.map(([href, label]) => `<a href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>
+<details class="explore"><summary>${esc(c.explore)}</summary><nav aria-label="Main">${nav.map(([href, label]) => `<a href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav></details>
 <a class="lang" href="${pathFor(base, c.otherLang)}" hreflang="${c.otherLang}" lang="${c.otherLang}">${c.other}</a>
 </div></header>
 <main id="main" class="wrap">
 ${main}
 </main>
-<footer><div class="wrap">
-<p>${esc(c.congress)}</p>
-<nav aria-label="Footer"><a href="/">${esc(c.nav.home)}</a><a href="/docs">${esc(c.nav.docs)}</a><a href="${pathFor("/guide/", lang)}">${esc(c.nav.guide)}</a><a href="${site.apk}">${esc(c.app)}</a></nav>
-</div></footer>
+${footer(lang)}
 </body>
 </html>
 `;

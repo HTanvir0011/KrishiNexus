@@ -32,7 +32,7 @@ export function DocsPage() {
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
-    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 64;
+    const navH = document.querySelector("header")?.offsetHeight ?? 51;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
@@ -54,11 +54,7 @@ export function DocsPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-x-10 gap-y-6 pb-24 lg:grid-cols-[240px_minmax(0,1fr)]">
       <header className="min-w-0 max-w-[980px] border-b border-line pb-6 lg:col-start-2 lg:row-start-1">
-        <h1 className="text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">KrishiNexus OS technical whitepaper</h1>
-        <p className="mt-2 max-w-[66ch] text-lg leading-relaxed text-muted">
-          This page talks to the running backend: call any MCP tool, test each AI layer, recompute the metrics and run the regression suite live.
-        </p>
-        <ModelStatusStrip className="mt-5" />
+        <ModelStatusStrip />
       </header>
 
       <aside className="min-w-0 lg:sticky lg:top-[calc(var(--nav-h)+24px)] lg:col-start-1 lg:row-[1/span_2] lg:self-start">

@@ -37,19 +37,19 @@ export function TeamSection() {
   const lang = useAppState((s) => s.lang);
   return (
     <section aria-labelledby="team-heading">
-      <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="mx-auto max-w-[105rem] px-4 pb-12 sm:px-6 sm:pb-14">
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-10 sm:pt-14">
           <div className="min-w-0">
-            <h2 id="team-heading" lang={lang} className="m-0 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{c.title}</h2>
+            <h2 id="team-heading" lang={lang} className="reveal m-0 text-3xl font-extrabold tracking-tight text-ink sm:text-[2.4rem]">{c.title}</h2>
             <p className="m-0 mt-3 max-w-[44rem] text-base text-muted sm:text-lg">{c.lede}</p>
           </div>
           {/* A real page load: /team/ is a static page written at build time (scripts/prerender.mjs). */}
-          <a href={lang === "bn" ? "/team/bn/" : "/team/"} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:text-emerald-800">
+          <a href={lang === "bn" ? "/team/bn/" : "/team/"} className="reveal inline-flex min-h-12 items-center gap-2 rounded-full border border-[#96c0a4] px-5 text-base font-semibold text-ink no-underline transition-colors hover:bg-white">
             {c.page} <ArrowRight className="size-4" aria-hidden />
           </a>
         </div>
         {/* Phones: one row per person (portrait left, no bio; the full bio is on the team page), so six people do not stack into a tall column. */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="reveal-group mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
           {team.members.map((member) => {
             const name = member.name[lang];
             return (

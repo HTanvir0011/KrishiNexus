@@ -1,0 +1,8 @@
+Photo credits for public/photos
+
+- haat-market.webp: mohammad samir on Unsplash (https://unsplash.com/photos/JQykqFhQQ1Y), Unsplash License.
+- paddy-village, haor-dusk, cold-storage, farmer-rahim, potato-grading: generated with Google Gemini as illustrative scenes; not photos of real people or places.
+
+Drawings in public/doodles and public/leaves
+
+- doodles/*.webp (grass, village, market, harvest, haor) and leaves/*.webp (paddy, vine): generated with Google Gemini as decorative line art and watercolour; no real people or places.

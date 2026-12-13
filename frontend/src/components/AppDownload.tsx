@@ -17,18 +17,21 @@ const COPY = {
   },
 };
 
-/** "Get the Android app": the APK from the latest GitHub release, with the 32-bit build for older phones beside it. */
-export function AppDownload({ className, quiet = false }: { className?: string; quiet?: boolean }) {
+/** "Get the Android app": the APK from the latest GitHub release, with the 32-bit build for older phones beside it.
+ *  `dark` is for the overview's teal panel: a lime pill and light text. */
+export function AppDownload({ className, quiet = false, dark = false }: { className?: string; quiet?: boolean; dark?: boolean }) {
   const c = useCopy(COPY);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className)}>
-      <a href={site.apk} className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-base font-semibold no-underline transition-colors",
-        quiet ? "border border-slate-300 bg-white text-ink hover:bg-slate-50" : "bg-brand text-white hover:bg-emerald-800")}>
+      <a href={site.apk} className={cn("inline-flex min-h-11 items-center gap-2 px-4 text-base font-semibold no-underline transition-colors",
+        dark ? "min-h-12 rounded-full bg-[#bdec3c] px-6 text-[#073d3d] hover:bg-[#cdf35e]"
+          : quiet ? "rounded-xl border border-slate-300 bg-white text-ink hover:bg-slate-50" : "rounded-xl bg-brand text-white hover:bg-emerald-800")}>
         <Download className="size-4" aria-hidden /> {c.get}
       </a>
-      <span className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+      <span className={cn("flex flex-wrap items-center gap-x-2 text-xs", dark ? "text-emerald-50/80" : "text-slate-600")}>
         <span>{c.meta}</span>
-        <a href={site.apk_armv7} className="inline-flex min-h-11 items-center font-medium text-brand hover:text-emerald-800">{c.older}</a>
+        <a href={site.apk_armv7} className={cn("inline-flex min-h-11 items-center font-medium",
+          dark ? "text-white hover:text-[#bdec3c]" : "text-brand hover:text-emerald-800")}>{c.older}</a>
       </span>
     </div>
   );
