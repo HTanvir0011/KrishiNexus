@@ -66,16 +66,23 @@ const SEATS: Record<OsView, { to: string; icon: LucideIcon }> = {
   bank: { to: "/os/bank", icon: Scale },
 };
 
+/** The KrishiNexus mark alone: a rounded square holding one tall and two small tiles. */
+export function Mark({ onGreen = false, className = "size-6" }: { onGreen?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect x="2" y="2" width="20" height="20" rx="5" fill={onGreen ? "var(--color-white)" : "var(--color-brand)"} />
+      <rect x="6" y="6" width="5" height="12" rx="1.2" fill={onGreen ? "var(--color-brand)" : "var(--color-white)"} />
+      <rect x="13" y="6" width="5" height="5" rx="1.2" fill="var(--color-accent)" />
+      <rect x="13" y="13" width="5" height="5" rx="1.2" fill="var(--color-sky-400)" />
+    </svg>
+  );
+}
+
 /** `onGreen` is the white variant for the brand-green rail and bar. `compact` drops the name on the narrowest phones. */
 export function Wordmark({ onGreen = false, compact = false }: { onGreen?: boolean; compact?: boolean }) {
   return (
     <Link to="/" className={cn("flex shrink-0 items-center gap-2 no-underline", onGreen ? "text-white" : "text-ink")} aria-label="KrishiNexus OS, overview">
-      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-        <rect x="2" y="2" width="20" height="20" rx="5" fill={onGreen ? "var(--color-white)" : "var(--color-brand)"} />
-        <rect x="6" y="6" width="5" height="12" rx="1.2" fill={onGreen ? "var(--color-brand)" : "var(--color-white)"} />
-        <rect x="13" y="6" width="5" height="5" rx="1.2" fill="var(--color-accent)" />
-        <rect x="13" y="13" width="5" height="5" rx="1.2" fill="var(--color-sky-400)" />
-      </svg>
+      <Mark onGreen={onGreen} />
       <span className={cn("text-base font-semibold tracking-tight", compact && "max-[22.5rem]:hidden")}>KrishiNexus <span className={onGreen ? "text-emerald-100" : "text-brand"}>OS</span></span>
     </Link>
   );

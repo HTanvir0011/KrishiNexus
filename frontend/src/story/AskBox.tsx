@@ -18,9 +18,9 @@ type View =
 
 const COPY = {
   en: {
-    title: "Ask anything about farming",
+    title: "Ask a farming question",
     lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English.",
-    how: "Answers come from the agents' tools and a knowledge library; a language model only words the reply, and its numbers are checked against them, except in general guidance the library does not cover, which is marked with a caution.",
+    how: "Answers come from the agents' tools and a knowledge library. A language model only words the reply, and its numbers are checked against those sources. General advice the library does not cover is marked with a caution.",
     label: "Your farming question",
     placeholder: "e.g. ধানের পাতায় বাদামি দাগ, কী করব?",
     ask: "Ask",
@@ -34,7 +34,7 @@ const COPY = {
     again: "Ask again",
   },
   bn: {
-    title: "কৃষি নিয়ে যেকোনো প্রশ্ন করুন",
+    title: "কৃষির প্রশ্ন করুন",
     lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে।",
     how: "উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার সংখ্যাগুলো এগুলোর সাথে মিলিয়ে দেখা হয়। তথ্যভান্ডারে নেই এমন সাধারণ পরামর্শে মেলানোর সূত্র থাকে না, তাই সেটি সতর্কতা দিয়ে চিহ্নিত থাকে।",
     label: "আপনার কৃষি প্রশ্ন",

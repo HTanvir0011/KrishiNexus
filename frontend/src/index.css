@@ -2,35 +2,36 @@
 
 /*
  * KrishiNexus design tokens, from the Krishi Wallet palette (docs/design/mobile.md). The ramps below are remapped on purpose
- * (docs/architecture.md 9.1): emerald is the brand green #006A4E, slate a warm neutral, amber the mustard, rose the danger red,
+ * (docs/architecture.md 9.1): emerald is the deep teal brand #0B4A46, slate a sage neutral, amber the mustard, rose the danger red,
  * sky a blue-grey for cold chain and info. Mustard (amber-400) is a fill for primary actions only, never text; amber text uses 700.
  * New code uses the semantic aliases (brand, accent, ink, muted, line, canvas, danger). Type is the text-xs..text-4xl scale,
  * Bangla scaled 6.25% by --script-scale. Three surfaces: the warm canvas, white cards (.surface) and obsidian wells (.well).
  */
 @theme {
-  --color-emerald-50: #EEF6F2;
-  --color-emerald-100: #D5EBE1;
-  --color-emerald-200: #ABD6C3;
-  --color-emerald-300: #78BB9E;
-  --color-emerald-400: #3F9978;
-  --color-emerald-500: #12805E;
-  --color-emerald-600: #007556;
-  --color-emerald-700: #006A4E;
-  --color-emerald-800: #00513C;
-  --color-emerald-900: #003D2E;
-  --color-emerald-950: #00261C;
+  /* Deep teal brand and sage neutrals, shared by every page (the overview sets the look; the workspace follows). */
+  --color-emerald-50: #EDF4EE;
+  --color-emerald-100: #D4E7DA;
+  --color-emerald-200: #AACFB8;
+  --color-emerald-300: #76B095;
+  --color-emerald-400: #3F8E76;
+  --color-emerald-500: #1D725F;
+  --color-emerald-600: #125D53;
+  --color-emerald-700: #0B4A46;
+  --color-emerald-800: #083E3C;
+  --color-emerald-900: #073D3D;
+  --color-emerald-950: #042524;
 
-  --color-slate-50: #F7F5EE;
-  --color-slate-100: #EFECE3;
-  --color-slate-200: #E2DDCF;
-  --color-slate-300: #CBC5B5;
-  --color-slate-400: #A0A69E;
-  --color-slate-500: #5F6A64;
-  --color-slate-600: #4A5650;
-  --color-slate-700: #36423C;
-  --color-slate-800: #2A342F;
-  --color-slate-900: #16221D;
-  --color-slate-950: #0D1612;
+  --color-slate-50: #F3F4E4;
+  --color-slate-100: #E9ECD6;
+  --color-slate-200: #D8DEC6;
+  --color-slate-300: #C2CAB0;
+  --color-slate-400: #9AA595;
+  --color-slate-500: #55665F;
+  --color-slate-600: #47605C;
+  --color-slate-700: #2F4846;
+  --color-slate-800: #1E3837;
+  --color-slate-900: #0A3533;
+  --color-slate-950: #052322;
 
   --color-amber-50: #FDF8E7;
   --color-amber-100: #FBEFC4;
@@ -75,7 +76,7 @@
   --font-voice: "Tiro Bangla", "Noto Serif Bengali", Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
-  --color-canvas: #F7F5EE;
+  --color-canvas: #F0F2DD;
   --color-obsidian: #090d16;
   --color-obsidian-raised: #0f172a;
 
@@ -165,7 +166,7 @@
 /* Outside @theme so the Bangla override below can change it per page language. */
 :root {
   --script-scale: 1;
-  --nav-h: 64px;
+  --nav-h: 3.2rem; /* 20% under the old 4rem bar */
 }
 html[lang="bn"] {
   --script-scale: 1.0625;
@@ -237,15 +238,93 @@ html {
   letter-spacing: 0;
 }
 
-/* Landing and page titles. */
-.display {
-  font-size: clamp(34px, 4vw, 54px);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+/* The overview's own palette: deep teal ink on a pale sage page, a lime mark for the one action, soft green hairlines,
+   white cards with round corners and pill buttons. Scoped to .story, so the workspace keeps its own look. */
+.story {
+  --color-brand: #0b4a46;
+  --color-brand-deep: #073d3d;
+  --color-accent: #bdec3c;
+  --color-on-accent: #073d3d;
+  --color-ink: #073d3d;
+  --color-muted: #47605c;
+  --color-line: #cfdcc6;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 }
-[lang="bn"] .display {
-  line-height: 1.32;
+/* Page titles in bold, the weight bau.edu.bd uses; Anek Bangla carries both scripts. Unlayered, so it beats the weight
+   utilities. The workspace's small h2 panel labels keep their own weight. */
+h1,
+.story h2 {
+  font-weight: 700;
   letter-spacing: 0;
+}
+/* Wide screens: the whole overview grows with the window (type, spacing and the 105rem page cap), so a 1920 px
+   display is filled edge to edge instead of framing a 1280 px column. */
+html:has(.story) {
+  font-size: clamp(16px, 12px + 0.3vw, 20px);
+}
+@layer components {
+  /* A pen drawing painted through its mask in the current text colour. */
+  .doodle {
+    background: currentColor;
+    -webkit-mask: center / contain no-repeat;
+    mask: center / contain no-repeat;
+    pointer-events: none;
+  }
+}
+.story .surface {
+  background: #f6f7ea;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+/* The hero's sage panels cut into the photo: 30px sage squares with a round bite, set where a panel meets the photo,
+   so each join curves inward. The title panel's join exists only from xl, where that panel lifts 6rem above the photo. */
+.hero-btn-curve::before,
+.hero-btn-curve::after,
+.hero-curve::after {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  background: radial-gradient(circle at 100% 100%, transparent 29.5px, #f0f2dd 30px);
+  pointer-events: none;
+}
+.hero-btn-curve::before { left: 0; bottom: -29px; }
+.hero-btn-curve::after { top: 0; right: -29px; }
+.hero-curve::after { display: none; }
+@media (min-width: 80rem) {
+  .hero-curve::after { display: block; top: 96px; right: -29px; }
+}
+/* The hero's words rise in once on load, like the reveals below. */
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.hero-in { animation: hero-in 0.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-in { animation: none; }
+}
+/* Scroll reveals (story/motion.ts): hidden only once the script has marked the page .motion, so the page reads fine
+   without it. In the components layer, so a card's own transition utilities still win for its hover. */
+@layer components {
+  .story .reveal,
+  .story .reveal-group > * {
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    transition-delay: calc(0.15s + var(--i, 0) * 80ms);
+  }
+  .story.motion .reveal:not(.in),
+  .story.motion .reveal-group > :not(.in) {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+/* Watercolour plants that grow in from the page edge, behind the content. */
+.story .leaf {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Words a farmer says or hears; never interface text. */
@@ -314,3 +393,6 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Jumps to a section (/#tools-title) stop below the sticky bar. */
+.story [id] { scroll-margin-top: calc(var(--nav-h) + 24px); }

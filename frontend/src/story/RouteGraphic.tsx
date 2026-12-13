@@ -10,7 +10,7 @@ import { useLive } from "./useLive";
 
 const COPY = {
   en: {
-    title: "Five hands, or one truck",
+    title: "Five middlemen or one shared truck",
     sub: "Rahim's Cardinal potato from Mithapukur to Dhaka, taka per kilo",
     today: "Today, through five middlemen",
     markup: (p: string) => `${p} markup`,
@@ -26,7 +26,7 @@ const COPY = {
     gain: (x: string) => `+${x}/kg on the Faria's offer`,
   },
   bn: {
-    title: "পাঁচ হাত, নাকি এক ট্রাক",
+    title: "পাঁচ মধ্যস্বত্বভোগী, নাকি এক যৌথ ট্রাক",
     sub: "মিঠাপুকুর থেকে ঢাকা, রহিমের কার্ডিনাল আলু, কেজিপ্রতি টাকা",
     today: "আজ, পাঁচ মধ্যস্বত্বভোগীর হাত ঘুরে",
     markup: (p: string) => `${p} মার্কআপ`,
@@ -92,9 +92,9 @@ export function RouteGraphic({ decision, runId, className }: { decision: RahimFa
             <span className="text-xs font-medium text-slate-700">{c.today}</span>
             {l && <Badge tone="red">{c.markup(pct(l.markupPct, 0))}</Badge>}
           </div>
-          <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+          <div className="mt-2 grid grid-cols-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <RoadEnd price={l ? tk(l.grower) : "-"} label={c.gate} />
-            <div className="relative h-16">
+            <div className="relative h-16 max-sm:order-last max-sm:col-span-2">
               <span aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-200" />
               {l && <span aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 origin-left animate-draw rounded-full bg-rose-400" style={{ animationDuration: "1.1s" }} />}
               {l && (
@@ -118,7 +118,7 @@ export function RouteGraphic({ decision, runId, className }: { decision: RahimFa
             </div>
             <RoadEnd price={l ? tk(l.retail) : "-"} label={c.retail} align="right" />
           </div>
-          {l && <p className="m-0 mt-1 text-xs text-slate-600">{c.share(pct(l.farmerSharePct))}</p>}
+          {l && <p className="m-0 mt-1 text-xs text-slate-600">{c.share(pct(l.farmerSharePct, 0))}</p>}
         </div>
 
         {/* The direct road: waits for the agents, then the truck drives it. */}
@@ -146,7 +146,7 @@ export function RouteGraphic({ decision, runId, className }: { decision: RahimFa
               </span>
             </div>
             {routed
-              ? <RoadEnd price={tk(routed.b2bNet)} label={c.net} align="right" tone="emerald" className="animate-pop" style={{ animationDelay: "1.2s" }} />
+              ? <RoadEnd price={tk(routed.b2bNet)} label={c.net} align="right" tone="emerald" className="animate-fade-in" style={{ animationDelay: "1.2s" }} />
               : <RoadEnd price="?" label={c.net} align="right" />}
           </div>
           <p className="m-0 mt-1 text-xs text-slate-600">

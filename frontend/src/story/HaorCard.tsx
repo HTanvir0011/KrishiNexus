@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 
 import { api, ApiError, mcpCall, type RiverSignal } from "../api/client";
 import { Badge, Segmented, SourceChip, Spinner } from "../components/ui";
-import { cn } from "../lib/format";
+import { bnDigits, cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
+import { LEVEL_BN } from "./LiveDecisionCard";
 import { riverLine } from "../lib/river";
 import { SCENE_COLORS } from "../lib/sceneColors";
 import { pushAlert, useAppState } from "../state/store";
@@ -35,11 +36,12 @@ const ALERT_TONE: Record<string, "emerald" | "amber" | "red"> = { GREEN: "emeral
 
 const COPY = {
   en: {
-    title: "Sentinel-1 haor flood shield",
-    sub: "Abdul's Boro rice in Tahirpur, Sunamganj, seen through monsoon cloud",
+    title: "Flood watch for the haor",
+    sub: "Abdul's Boro rice in Tahirpur, Sunamganj, on a radar pass",
     today: "Today", surge: "April 2017 surge",
     breach: "chance the embankment breaks in 72 hours",
-    harvest: "Harvest within", atRisk: "Boro at risk", rain: "Upstream rain, 72 h", backscatter: "Backscatter",
+    harvest: "Harvest within", atRisk: "Boro at risk", scenario: "Scenario", fields: "Abdul's fields", haor: "Tanguar haor",
+    tons: (t: number) => `${t.toLocaleString("en-IN")} t`, alert: (level: string) => `Alert ${level.toLowerCase()}`, rain: "Upstream rain, 72 h", backscatter: "Backscatter",
     history: "Boro lost in the 2017 flash flood (cited in brief)",
     note: "The radar is a simulated Sentinel-1 pass; this build has no live Copernicus feed. The surge adds 320 mm of upstream rain and a -19.5 dB scene on the backend; going back to today clears every simulation.",
     water: "Black is open water",
@@ -47,11 +49,12 @@ const COPY = {
     river: "Live river model reading, beside the alert (it does not set it)",
   },
   bn: {
-    title: "সেন্টিনেল-১ হাওর বন্যা সুরক্ষা",
-    sub: "মেঘের ভেতর দিয়ে তাহিরপুর, সুনামগঞ্জে আব্দুলের বোরো ধান",
+    title: "হাওরের বন্যা নজরদারি",
+    sub: "তাহিরপুর, সুনামগঞ্জে আব্দুলের বোরো ধান, রাডারের ছবিতে",
     today: "আজ", surge: "২০১৭ সালের ঢল",
     breach: "আগামী ৭২ ঘণ্টায় বাঁধ ভাঙার সম্ভাবনা",
-    harvest: "ধান কাটুন", atRisk: "ঝুঁকিতে বোরো", rain: "উজানে বৃষ্টি, ৭২ ঘণ্টা", backscatter: "ব্যাকস্ক্যাটার",
+    harvest: "ধান কাটুন", atRisk: "ঝুঁকিতে বোরো", scenario: "পরিস্থিতি", fields: "আব্দুলের খেত", haor: "টাঙ্গুয়ার হাওর",
+    tons: (t: number) => `${bnDigits(t.toLocaleString("en-IN"))} টন`, alert: (level: string) => `সতর্কতা: ${(LEVEL_BN as Record<string, string>)[level] ?? level}`, rain: "উজানে বৃষ্টি, ৭২ ঘণ্টা", backscatter: "ব্যাকস্ক্যাটার",
     history: "২০১৭ সালের আকস্মিক বন্যায় বোরো ক্ষতি (ব্রিফ থেকে উদ্ধৃত)",
     note: "রাডারটি সিমুলেটেড সেন্টিনেল-১ পাস; এই বিল্ডে লাইভ কোপার্নিকাস ফিড নেই। ঢল সিমুলেশন ব্যাকএন্ডে ৩২০ মিমি বৃষ্টি যোগ করে; আজকের অবস্থায় ফিরলে সব সিমুলেশন মুছে যায়।",
     water: "কালো অংশ খোলা পানি",
@@ -135,12 +138,12 @@ export function HaorCard({ className }: { className?: string }) {
             <h3 className="m-0 text-lg font-semibold tracking-tight text-ink">{c.title}</h3>
             <p className="m-0 text-xs text-slate-500">{c.sub}</p>
           </div>
-          <Segmented label="Scenario" value={mode} onChange={(v) => void choose(v)}
+          <Segmented label={c.scenario} value={mode} onChange={(v) => void choose(v)}
             options={[{ value: "today", label: c.today }, { value: "surge", label: <>{busy && mode === "today" ? <Spinner /> : null}{c.surge}</> }]} />
         </header>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Badge tone={ALERT_TONE[level] ?? "amber"} className="text-xs">Alert {level.toLowerCase()}</Badge>
+          <Badge tone={ALERT_TONE[level] ?? "amber"} className="text-xs">{c.alert(level)}</Badge>
           <span className={cn("num text-4xl leading-none", level === "RED" ? "text-rose-600" : "text-slate-900")}>
             {breach !== null && breach !== undefined ? `${breach.toFixed(1)}%` : "…"}
           </span>
@@ -150,7 +153,7 @@ export function HaorCard({ className }: { className?: string }) {
         {shown && (
           <dl className="m-0 mt-4 grid grid-cols-2 gap-2">
             <Fact label={c.harvest} value={`${Math.round(shown.recommended_harvest_within_hours)} h`} alert={shown.recommended_harvest_within_hours <= 24} />
-            <Fact label={c.atRisk} value={`${Math.round(shown.boro_at_risk_tons).toLocaleString("en-IN")} t`} alert={level === "RED"} />
+            <Fact label={c.atRisk} value={c.tons(Math.round(shown.boro_at_risk_tons))} alert={level === "RED"} />
             <Fact label={c.rain} value={`${Math.round(shown.upstream_rainfall_72h_mm)} mm`} />
             <Fact label={c.backscatter} value={`${shown.sar_water_backscatter_db.toFixed(1)} dB`} />
           </dl>
@@ -203,6 +206,7 @@ function Fact({ label, value, alert = false }: { label: string; value: string; a
 
 /** Stylised Sentinel-1 scene of the Tanguar haor basin: speckled land, black open water that spreads in the surge. */
 function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hills: string; sar: number | null }) {
+  const c = useCopy(COPY);
   const grow = 0.72 + flood * 0.5;
   const basins = [
     { cx: 150, cy: 132, d: "M100 118c18-30 70-34 96-12s20 58-8 70-74 10-90-14-16-28 2-44z" },
@@ -249,8 +253,8 @@ function SarMap({ flood, water, hills, sar }: { flood: number; water: string; hi
           <span>S1 IW · VV · {sar !== null ? `${sar.toFixed(1)} dB` : "…"}</span>
           <span className="text-slate-300">{hills}</span>
         </div>
-        <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-amber-300">Abdul's fields</span>
-        <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-slate-200">Tanguar haor</span>
+        <span className="absolute top-[45%] left-[44%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-amber-300">{c.fields}</span>
+        <span className="absolute top-[58%] left-[9%] rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs text-slate-200">{c.haor}</span>
         <span className="absolute bottom-3 left-3 flex items-center gap-1.5 font-sans text-xs text-slate-300">
           <span className="size-2.5 rounded-sm ring-1 ring-slate-500" style={{ backgroundColor: SCENE_COLORS.haor.water }} /> {water}
         </span>

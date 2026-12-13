@@ -9,6 +9,7 @@ import { homeOf } from "./lib/roles";
 import { Link, routeOf, useLocation, type Route } from "./lib/router";
 import { connectMarketStream } from "./state/marketStream";
 import { getState, pushTraces, refreshPools, refreshQuota, refreshTelemetry, restoreSession, setState, useAppState } from "./state/store";
+import { SiteFooter } from "./story/SiteFooter";
 
 // Each page is its own chunk: only the live OS loads Three.js (the cold-storage twin).
 const StoryPage = lazy(() => import("./story/StoryPage"));
@@ -176,6 +177,7 @@ export default function App() {
           {route.page === "docs" && <DocsShell />}
         </Suspense>
       </PageBoundary>
+      {(route.page === "story" || route.page === "guide" || route.page === "docs") && <SiteFooter />}
       <Alerts />
     </>
   );
