@@ -44,7 +44,7 @@ dependencies:
   flutter_tts: ^4.2.5
   audioplayers: ^6.8.1
   url_launcher: ^6.3.3
-  geolocator: ^14.1.2
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:
