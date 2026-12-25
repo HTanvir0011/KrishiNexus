@@ -4,8 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="KrishiNexus OS: a farmer asks in her or his own dialect, and four agents answer: grade, price, store or pool, and credit, for Bangladeshi smallholders. Buyers bid in the open, drivers deliver, and the payment is held until delivery." />
-    <meta name="theme-color" content="#006A4E" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='8' height='18' rx='1.5' fill='%23006a4e'/%3E%3Crect x='13' y='3' width='8' height='8' rx='1.5' fill='%23edb723'/%3E%3Crect x='13' y='13' width='8' height='8' rx='1.5' fill='%236fa8b5'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#f0f2dd" />
+    <!-- The overview's dark colours, set before the first paint; App.tsx keeps them in step with the Theme menu. -->
+    <script>try { var t = localStorage.getItem("knx.theme"); if (/^\/(login\/?|signup\/?)?$/.test(location.pathname) && (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches))) document.documentElement.dataset.theme = "dark"; } catch (e) { /* no storage: light */ }</script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath transform='translate(1.3333 1.3333)' fill='%230b4a46' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/%3E%3Cpath transform='translate(11.9333 1.3333)' fill='%23edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/%3E%3Cpath transform='translate(13.5 4.1035)' fill='%231d725f' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/%3E%3Cpath transform='translate(11.9333 19.6561)' fill='%234e8c9b' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/%3E%3C/svg%3E" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/Icon-192.png" />
     <meta property="og:type" content="website" />

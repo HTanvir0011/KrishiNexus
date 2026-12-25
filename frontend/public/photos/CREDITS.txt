@@ -5,4 +5,8 @@ Photo credits for public/photos
 
 Drawings in public/doodles and public/leaves
 
-- doodles/*.webp (grass, village, market, harvest, haor) and leaves/*.webp (paddy, vine): generated with Google Gemini as decorative line art and watercolour; no real people or places.
+- doodles/*.webp (grass, village, market, harvest, haor, plants, store, sunrise, truck, desk) and leaves/*.webp (paddy, vine): generated with Google Gemini as decorative line art and watercolour; no real people or places.
+
+Screen pictures
+
+- app-en.webp, app-en-dark.webp, app-bn.webp: the team's own drawings of the KrishiNexus Android app's first screen, from the project's Figma file. Sample names from the demo data.

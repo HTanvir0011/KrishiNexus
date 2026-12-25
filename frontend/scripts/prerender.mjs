@@ -33,10 +33,10 @@ const bnDigits = (value) => String(value).replace(/[0-9]/g, (d) => "০১২৩
 const builtCss = (existsSync(join(dist, "assets")) ? readdirSync(join(dist, "assets")) : []).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("");
 const fontFaces = (builtCss.match(/@font-face\{[^}]*\}/g) ?? []).filter((rule) => rule.includes("Anek Bangla")).join("");
 
-const WORDMARK = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#006A4E"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#fff"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#EDB723"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#6FA8B5"/></svg>`;
+const WORDMARK = `<svg width="32" height="32" aria-hidden="true" viewBox='0 0 32 32'><path transform='translate(1.3333 1.3333)' fill='#0b4a46' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/><path transform='translate(11.9333 1.3333)' fill='#edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/><path transform='translate(13.5 4.1035)' fill='#1d725f' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/><path transform='translate(11.9333 19.6561)' fill='#4e8c9b' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/></svg>`;
 // The same mark, white tile on the deep-teal footer, at the footer's 108px.
-const WORDMARK_ON_DEEP = `<svg viewBox="0 0 24 24" width="108" height="108" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff"/><rect x="6" y="6" width="5" height="12" rx="1.2" fill="#0b4a46"/><rect x="13" y="6" width="5" height="5" rx="1.2" fill="#EDB723"/><rect x="13" y="13" width="5" height="5" rx="1.2" fill="#6FA8B5"/></svg>`;
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%23006A4E'/%3E%3Crect x='6' y='6' width='5' height='12' rx='1.2' fill='%23ffffff'/%3E%3Crect x='13' y='6' width='5' height='5' rx='1.2' fill='%23EDB723'/%3E%3Crect x='13' y='13' width='5' height='5' rx='1.2' fill='%236FA8B5'/%3E%3C/svg%3E";
+const WORDMARK_ON_DEEP = `<svg width="32" height="32" aria-hidden="true" viewBox='0 0 32 32'><path transform='translate(1.3333 1.3333)' fill='#fff' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/><path transform='translate(11.9333 1.3333)' fill='#edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/><path transform='translate(13.5 4.1035)' fill='#aacfb8' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/><path transform='translate(11.9333 19.6561)' fill='#6fa8b5' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/></svg>`;
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath transform='translate(1.3333 1.3333)' fill='%230b4a46' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/%3E%3Cpath transform='translate(11.9333 1.3333)' fill='%23edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/%3E%3Cpath transform='translate(13.5 4.1035)' fill='%231d725f' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/%3E%3Cpath transform='translate(11.9333 19.6561)' fill='%234e8c9b' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/%3E%3C/svg%3E";
 
 // Design tokens: every --color-* declaration in index.css's @theme block, so the ramps never drift from the SPA.
 const indexCss = readFileSync(join(root, "src/index.css"), "utf8");
@@ -58,10 +58,6 @@ a:hover{color:var(--em8)}
 ::selection{background:var(--color-emerald-100);color:var(--color-emerald-900)}
 svg{flex-shrink:0}
 .wrap{margin:0 auto;padding:0 5%}
-.strip{background:var(--deep);color:#fff;font-size:13px}
-.strip .wrap{display:flex;align-items:center;gap:12px;min-height:36px}
-.strip b{flex-shrink:0;padding:2px 10px;border-radius:999px;background:var(--cream);color:var(--deep);font-size:12px}
-.strip span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-slate-200) 80%,transparent)}
@@ -109,26 +105,20 @@ h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:60
 footer{margin-top:40px;background:var(--deep);color:#fff}
 .foot{display:grid;gap:40px;padding:40px 5% 0}
 .foot-about{display:flex;flex-direction:column;min-width:0}
-.foot-about hr{width:100%;max-width:600px;margin:20px 0;border:0;border-top:1px solid rgba(255,255,255,.25)}
-.foot-about h2{margin:0;font-size:32px;line-height:1.375;font-weight:700;color:#fff}
 .foot-about p{margin:16px 0 0;max-width:600px;font-size:16px;line-height:24px}
 .doodle{display:block;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
 .foot-village{margin-top:40px;width:100%;max-width:600px;aspect-ratio:2400/182;color:rgba(255,255,255,.85)}
 .foot-cols{display:grid;align-content:start;gap:40px 28px;padding-bottom:40px}
-.foot-cols h3{margin:0;font-size:16px;line-height:24px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.foot-cols h3{margin:0;font-size:16px;line-height:26px;font-weight:600}
 .foot-cols ul{display:grid;gap:9px;list-style:none;margin:12px 0 0;padding:0;font-size:15px;line-height:24px;color:rgba(255,255,255,.9)}
 .foot-cols a{color:#fff;text-decoration:none}
 .foot-cols a:hover{color:#bdec3c;text-decoration:underline}
-.foot-cols .small{font-size:12px;line-height:19.5px;color:rgba(255,255,255,.85)}
-.foot-cols a.apk{display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:#000;font-size:14px;font-weight:600;text-decoration:none}
-.foot-cols a.apk:hover{background:rgba(0,0,0,.8);color:#fff}
 .foot-grass{margin-top:-12px;width:100%;aspect-ratio:2400/187;color:var(--cream)}
 .rights{margin:-1px 0 0;padding:20px 16px;background:var(--cream);color:var(--s9);text-align:center;font-size:13px}
 @media (max-width:639px){.foot-grass{aspect-ratio:auto;height:40px;-webkit-mask-size:cover;mask-size:cover}}
 @media (min-width:500px){.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:640px){.foot-about h2{font-size:44px}}
 @media (min-width:800px){.foot-cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1200px){.foot{grid-template-columns:3fr 5fr}.foot-village{margin-top:auto}.foot-cols{padding-bottom:5vw}}
+@media (min-width:1200px){.foot{grid-template-columns:600px 1fr;padding-top:64px}}
 `;
 
 const GUIDE_CSS = `
@@ -151,7 +141,7 @@ const GUIDE_CSS = `
 .faq dt{margin:24px 0 0;font-weight:600;font-size:18px}
 .faq dd{margin:4px 0 0}
 @media print{
-  .strip,.top,.toc,footer,.skip,.actions,.no-print{display:none!important}
+  .top,.toc,footer,.skip,.actions,.no-print{display:none!important}
   html,body{background:#fff}
   body{color:#000;font-size:11pt}
   .guide{display:block}
@@ -167,7 +157,7 @@ const GUIDE_CSS = `
 const COPY = {
   en: {
     skip: "Skip to content", other: "বাংলা", otherLang: "bn",
-    nav: { docs: "Whitepaper", guide: "User guide", team: "Team" }, explore: "Explore", latest: "Latest",
+    nav: { docs: "Whitepaper", guide: "User guide", team: "Team" }, explore: "Explore",
     app: "Get the Android app", appMeta: `About ${site.apk_size_mb} MB · Android ${site.android_min} or newer`, older: "For older phones (32-bit)",
     open: "Open KrishiNexus OS",
     teamTitle: "Team Heat Wave · the people behind KrishiNexus OS",
@@ -180,7 +170,7 @@ const COPY = {
   },
   bn: {
     skip: "মূল অংশে যান", other: "English", otherLang: "en",
-    nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" }, explore: "ঘুরে দেখুন", latest: "সর্বশেষ",
+    nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" }, explore: "ঘুরে দেখুন",
     app: "অ্যান্ড্রয়েড অ্যাপ নিন", appMeta: `প্রায় ${bnDigits(site.apk_size_mb)} এমবি · অ্যান্ড্রয়েড ${bnDigits(site.android_min)} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
     open: "কৃষিনেক্সাস ওএস খুলুন",
     teamTitle: "টিম হিট ওয়েভ · কৃষিনেক্সাস ওএসের পেছনের মানুষেরা",
@@ -214,18 +204,13 @@ function footer(lang) {
 <div class="foot">
 <div class="foot-about">
 ${WORDMARK_ON_DEEP}
-<hr>
-<h2>${esc(f.name)}</h2>
 <p>${esc(f.lede)}</p>
 <span class="doodle foot-village" style="--m:url(/doodles/village.webp)" aria-hidden="true"></span>
 </div>
 <div class="foot-cols">
 ${group(f.use, [a("/os", f.os), a("/login", f.login), a(site.apk, c.app)])}
-${group(f.read, [a("/docs", c.nav.docs), a(pathFor("/guide/", lang), c.nav.guide), a(pathFor("/team/", lang), c.nav.team)])}
-${group(f.agents, f.agentNames.map((n) => a("/#agents-title", n)))}
-${group(f.tools, f.servers.map((n) => a("/#tools-title", n)))}
-${group(f.showcase, f.congress.split(" · ").map((line) => `<li>${esc(line.replace(/[.।]$/, ""))}</li>`))}
-${group(f.appTitle, [`<li class="small">${esc(f.appLine)}</li>`, `<li><a class="apk" href="${site.apk}">${icon(Download)} ${esc(c.app)}</a></li>`])}
+${group(f.read, [a("/docs", c.nav.docs), a(pathFor("/guide/", lang), c.nav.guide), a("/docs#agents", f.agents), a(pathFor("/team/", lang), c.nav.team)])}
+${group(f.showcase, [`<li>${esc(f.event)}</li>`])}
 </div>
 </div>
 <span class="doodle foot-grass" style="--m:url(/doodles/grass.webp)" aria-hidden="true"></span>
@@ -249,7 +234,7 @@ function page({ lang, base, current, title, description, jsonLd = "", css = "", 
 <link rel="alternate" hreflang="en" href="${ORIGIN}${base}">
 <link rel="alternate" hreflang="bn" href="${ORIGIN}${base}bn/">
 <link rel="alternate" hreflang="x-default" href="${ORIGIN}${base}">
-<meta name="theme-color" content="#006A4E">
+<meta name="theme-color" content="#f0f2dd">
 <link rel="icon" type="image/svg+xml" href="${FAVICON}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/Icon-192.png">
@@ -268,7 +253,6 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>\n` : ""}<style
 </head>
 <body>
 <a class="skip" href="#main">${esc(c.skip)}</a>
-<div class="strip"><div class="wrap"><b>${esc(c.latest)}</b><span>${esc(footerCopy[lang].congress)}</span></div></div>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>KrishiNexus <b>OS</b></span></a>
 <details class="explore"><summary>${esc(c.explore)}</summary><nav aria-label="Main">${nav.map(([href, label]) => `<a href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav></details>

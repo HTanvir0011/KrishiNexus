@@ -1,4 +1,3 @@
-import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Mark } from "../components/AccountControls";
@@ -8,70 +7,56 @@ import { useCopy } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { useAppState } from "../state/store";
 import { Doodle } from "./Doodles";
+import { WRAP } from "./parts";
 
 // The words are in src/data/footer.json, which scripts/prerender.mjs also reads for the static pages.
-const LINK = "inline-flex items-center gap-1 text-[15px] leading-[24px] text-white no-underline hover:text-[#bdec3c] hover:underline";
+const LINK = "inline-flex min-h-11 items-center text-k-on-deep no-underline underline-offset-4 hover:underline";
 
-/** One footer column: a small uppercase heading over a list of links or lines. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="min-w-0">
-      <h3 className="m-0 text-[16px] leading-[24px] font-bold tracking-[0.8px] text-white uppercase">{title}</h3>
-      <ul className="m-0 mt-[12px] grid list-none gap-[9px] p-0 text-[15px] leading-[24px] text-white/90">{children}</ul>
+      <h3 className="t-body m-0 font-semibold">{title}</h3>
+      {children}
     </section>
   );
 }
 
-/** The public footer on deep teal: the mark, name, what KrishiNexus does and the village line art standing on the grass
- *  at the left; six columns of links and facts at the right; then the grass and the rights line on sage. The agent and
- *  tool links point at their sections on the overview, so they work from every page. */
+/** The public footer: the mark and what KrishiNexus does over a village drawing, three short columns, then paddy grass
+ *  growing out of the ground that carries the rights line. */
 export function SiteFooter() {
   const c = useCopy(COPY);
   const lang = useAppState((s) => s.lang);
+  const [name, os] = lang === "bn" ? ["কৃষিনেক্সাস", "ওএস"] : ["KrishiNexus", "OS"];
   return (
-    <footer className="on-brand mt-10 bg-brand-deep text-white">
-      <div className="grid gap-10 px-[5%] pt-[40px] min-[1200px]:grid-cols-8">
-        <div className="flex min-w-0 flex-col min-[1200px]:col-span-3">
-          <Mark onGreen className="size-[108px]" />
-          <hr className="my-5 w-full max-w-[600px] border-0 border-t border-white/25" />
-          <h2 className="m-0 text-[32px] leading-[1.375] font-bold! text-white sm:text-[44px]">{c.name}</h2>
-          <p className="m-0 mt-[16px] max-w-[600px] text-[16px] leading-[24px] text-white">{c.lede}</p>
-          <Doodle name="village" className="mt-10 w-full max-w-[600px] text-white/85 min-[1200px]:mt-auto" />
+    <footer className="public-foot mt-16 bg-k-deep text-k-on-deep lg:mt-24 print:hidden">
+      <div className={`${WRAP} grid grid-cols-2 gap-x-6 gap-y-8 pt-12 lg:grid-cols-[minmax(0,37.5rem)_repeat(3,minmax(0,1fr))] lg:gap-x-0 lg:pt-16`}>
+        <div className="col-span-2 min-w-0 lg:col-span-1 lg:pr-10">
+          <p className="m-0 flex items-center gap-2.5 text-xl font-bold tracking-tight"><Mark onGreen /> <span>{name} <span className="font-normal">{os}</span></span></p>
+          <p className="t-body m-0 mt-4 text-pretty text-k-on-deep-muted">{c.lede}</p>
+          <Doodle name="village" className="mt-6 w-full text-k-on-deep/75" />
         </div>
-        <div className="grid content-start gap-x-[28px] gap-y-[40px] pb-10 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 min-[1200px]:col-span-5 min-[1200px]:pb-[5vw]">
-          <Group title={c.use}>
+        <Group title={c.use}>
+          <ul className="t-body m-0 mt-1 list-none p-0">
             <li><Link to="/os" className={LINK}>{c.os}</Link></li>
             <li><Link to="/login" className={LINK}>{c.login}</Link></li>
             <li><a href={site.apk} className={LINK}>{c.app}</a></li>
-          </Group>
-          <Group title={c.read}>
+          </ul>
+        </Group>
+        <Group title={c.read}>
+          <ul className="t-body m-0 mt-1 list-none p-0">
+            <li><Link to={lang === "bn" ? "/guide/bn" : "/guide"} className={LINK}>{c.guide}</Link></li>
             <li><Link to="/docs" className={LINK}>{c.docs}</Link></li>
-            <li><Link to="/guide" className={LINK}>{c.guide}</Link></li>
+            <li><Link to="/docs#agents" className={LINK}>{c.agents}</Link></li>
             {/* /team/ is a static page written at build time, so it is a normal link, not a client route. */}
             <li><a href={lang === "bn" ? "/team/bn/" : "/team/"} className={LINK}>{c.team}</a></li>
-          </Group>
-          <Group title={c.agents}>
-            {c.agentNames.map((name) => <li key={name}><a href="/#agents-title" className={LINK}>{name}</a></li>)}
-          </Group>
-          <Group title={c.tools}>
-            {c.servers.map((name) => <li key={name}><a href="/#tools-title" className={LINK}>{name}</a></li>)}
-          </Group>
-          <Group title={c.showcase}>
-            {c.congress.split(" · ").map((line) => <li key={line}>{line.replace(/[.।]$/, "")}</li>)}
-          </Group>
-          <Group title={c.appTitle}>
-            <li className="text-[12px] leading-[19.5px] text-white/85">{c.appLine}</li>
-            <li>
-              <a href={site.apk} className="mt-1 inline-flex items-center gap-2 rounded-lg border border-white/30 bg-black px-3 py-2 text-[14px] font-semibold text-white no-underline hover:bg-black/80">
-                <Download className="size-4" aria-hidden /> {c.app}
-              </a>
-            </li>
-          </Group>
+          </ul>
+        </Group>
+        <div className="col-span-2 lg:col-span-1">
+          <Group title={c.showcase}><p className="t-body m-0 mt-2 text-k-on-deep-muted">{c.event}</p></Group>
         </div>
       </div>
-      {/* The sage page grows up into the teal as grass, and the rights line sits on it. */}
-      <Doodle name="grass" className="-mt-3 w-full text-[#f0f2dd] max-sm:aspect-auto max-sm:h-10 max-sm:[-webkit-mask-size:cover] max-sm:[mask-size:cover]" />
-      <p className="m-0 -mt-px bg-[#f0f2dd] px-4 py-5 text-center text-[13px] text-ink">{c.rights}</p>
+      <Doodle name="grass" className="mt-8 w-full text-k-ground max-sm:aspect-auto! max-sm:h-15 max-sm:[-webkit-mask-size:cover] max-sm:[mask-size:cover]" />
+      <p className="t-small m-0 -mt-px bg-k-ground px-5 pt-6 pb-8 text-center text-k-ink">{c.rights}</p>
     </footer>
   );
 }

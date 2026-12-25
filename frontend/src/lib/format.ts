@@ -26,6 +26,17 @@ export function tk(value: number | null | undefined, decimals = 2): string {
   return `Tk ${value.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
+/** A number in the page's language: Indian grouping, Bangla digits on Bangla pages. */
+export function num(value: number, lang: "en" | "bn", decimals = 0): string {
+  const text = value.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return lang === "bn" ? bnDigits(text) : text;
+}
+
+/** An amount in the page's language: "Tk 4,800" or "৪,৮০০ টাকা". */
+export function taka(value: number, lang: "en" | "bn", decimals = 0): string {
+  return lang === "bn" ? `${num(value, lang, decimals)} টাকা` : `Tk ${num(value, lang, decimals)}`;
+}
+
 export function kg(value: number): string {
   return `${value.toLocaleString("en-IN", { maximumFractionDigits: 0 })} kg`;
 }

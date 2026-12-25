@@ -1,91 +1,79 @@
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { mcpCall } from "../api/client";
-import { Callout, INPUT, SourceChip } from "../components/ui";
-import { cn, tk } from "../lib/format";
+import { bnDigits, cn, latinDigits, num } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { RANGPUR_QUOTA_SNAPSHOT, SNAPSHOT_DATE } from "./data";
-import { Select } from "./SyndicateCard";
+import { useAppState } from "../state/store";
+import { priceDate, RANGPUR_QUOTA_SNAPSHOT, SNAPSHOT_DATE, todayDate } from "./data";
+import { CARD, FIELD, SelectField } from "./parts";
 import { useLive } from "./useLive";
+import { placeName } from "./words";
 
 /** The parts of `query_cold_storage_quota` output this card renders. */
 interface QuotaOut {
-  district: string;
-  tons_needed: number;
   facilities_found: number;
   total_open_smallholder_quota_mt: number;
-  single_facility_fulfilment: boolean;
-  recommended_allocation: { facility_id: string; tons: number; all_in_cost_tk: number }[];
   unallocated_tons: number;
-  quota_capture: { traders_pct: number; plant_owners_pct: number; farmers_pct: number; non_farmer_capture_pct: number };
-  district_gap: { storage_coverage_pct: number; potato_output_mt: number; storage_capacity_mt: number } | null;
-  facilities: { facility_id: string; name: string; total_capacity_mt: number; trader_quota_mt: number; owner_quota_mt: number;
-    farmer_quota_mt: number; open_smallholder_quota_mt: number; tariff_tk_per_kg: number }[];
+  facilities: { total_capacity_mt: number; trader_quota_mt: number; owner_quota_mt: number; farmer_quota_mt: number; open_smallholder_quota_mt: number }[];
 }
 
 const DISTRICTS = ["Rangpur", "Bogura", "Munshiganj", "Thakurgaon"];
+const MAX_TONNES = 2000;
 
 const COPY = {
   en: {
     title: "Who holds the cold-storage space",
-    sub: "BCSA plants within 60 km, live quota",
-    district: "District",
-    tons: "Co-op needs (t)",
+    sub: (d: string) => `${d}, BCSA plants within 60 km`,
+    district: "District", need: "Co-op needs, tonnes",
+    range: (max: string) => `Enter a number from 1 to ${max}.`,
     held: "held by traders and plant owners before a farmer arrives",
+    note: (n: string, date: string) => `Modelled from demo data for ${n} stores, ${date}`,
+    saved: (date: string) => `Saved figures from ${date}, because the server is not answering`,
     traders: "Traders", owners: "Plant owners", booked: "Farmers, booked", open: "Farmers, still open",
-    fits: (t: string, open: string, n: number) => `${t} fits: ${open} is still open to smallholders across ${n} stores.`,
-    short: (t: string, open: string, gap: string) => `${t} does not fit: only ${open} is open, ${gap} short.`,
-    coverage: (d: string, pct: string) => `${d}'s cold stores hold ${pct} of the district's potato harvest.`,
-    noServer: (d: string) => `The server is not answering, so ${d} cannot be queried yet. The saved snapshot covers Rangpur only.`,
+    fits: (t: string, open: string, n: string) => `A co-op that needs ${t} t would fit: ${open} t is still open to smallholders across ${n} stores.`,
+    short: (t: string, open: string, gap: string) => `A co-op that needs ${t} t would not fit: only ${open} t is open to smallholders, ${gap} t short.`,
+    loading: "Getting today’s cold-store space…",
+    noServer: (d: string) => `The server is not answering, so ${d} cannot be shown now. Choose Rangpur to see the saved figures, or try again in a moment.`,
   },
   bn: {
     title: "হিমাগারের জায়গা কার দখলে",
-    sub: "৬০ কিমির মধ্যে বিসিএসএ হিমাগার, লাইভ কোটা",
-    district: "জেলা",
-    tons: "সমিতির দরকার (টন)",
+    sub: (d: string) => `${d}, ৬০ কিমির মধ্যে বিসিএসএ হিমাগার`,
+    district: "জেলা", need: "সমবায়ের দরকার, টন",
+    range: (max: string) => `১ থেকে ${max}-এর মধ্যে একটি সংখ্যা লিখুন।`,
     held: "কৃষক আসার আগেই ব্যবসায়ী ও মালিকদের দখলে",
-    traders: "ব্যবসায়ী", owners: "হিমাগার মালিক", booked: "কৃষক, বুক করা", open: "কৃষক, এখনো খালি",
-    fits: (t: string, open: string, n: number) => `${t} জায়গা আছে: ${n}টি হিমাগারে কৃষকের জন্য ${open} খালি।`,
-    short: (t: string, open: string, gap: string) => `${t} হবে না: খালি মাত্র ${open}, ঘাটতি ${gap}।`,
-    coverage: (d: string, pct: string) => `${d} জেলার হিমাগারে আলুর ফলনের ${pct} রাখা যায়।`,
-    noServer: (d: string) => `সার্ভার সাড়া দিচ্ছে না, তাই এখনই ${d} দেখা যাচ্ছে না। সংরক্ষিত তথ্য শুধু রংপুরের।`,
+    note: (n: string, date: string) => `${n}টি হিমাগারের ডেমো তথ্য থেকে আনুমানিক হিসাব, ${date}`,
+    saved: (date: string) => `সার্ভার সাড়া দিচ্ছে না, তাই ${date}-এর সংরক্ষিত হিসাব`,
+    traders: "ব্যবসায়ী", owners: "হিমাগার মালিক", booked: "কৃষকের বুক করা", open: "কৃষকের জন্য এখনো খালি",
+    fits: (t: string, open: string, n: string) => `সমবায়ের ${t} টন রাখার জায়গা হবে: ${n}টি হিমাগারে ছোট কৃষকের জন্য এখনো ${open} টন খালি।`,
+    short: (t: string, open: string, gap: string) => `সমবায়ের ${t} টন রাখার জায়গা হবে না: ছোট কৃষকের জন্য খালি মাত্র ${open} টন, ঘাটতি ${gap} টন।`,
+    loading: "আজকের হিমাগারের হিসাব আনা হচ্ছে…",
+    noServer: (d: string) => `সার্ভার সাড়া দিচ্ছে না, তাই ${d} এখন দেখা যাচ্ছে না। সংরক্ষিত হিসাব দেখতে রংপুর বেছে নিন, অথবা একটু পরে আবার চেষ্টা করুন।`,
   },
 };
 
-const tonnes = (v: number) => `${Math.round(v).toLocaleString("en-IN")} t`;
+const rangpurSnapshot = (tons: number): QuotaOut => ({
+  facilities_found: RANGPUR_QUOTA_SNAPSHOT.facilities.length,
+  total_open_smallholder_quota_mt: RANGPUR_QUOTA_SNAPSHOT.total_open_smallholder_quota_mt,
+  unallocated_tons: Math.max(0, tons - RANGPUR_QUOTA_SNAPSHOT.total_open_smallholder_quota_mt),
+  facilities: RANGPUR_QUOTA_SNAPSHOT.facilities,
+});
 
-/** Offline: the dated Rangpur run, with shares recomputed from its facilities. */
-function rangpurSnapshot(tons: number): QuotaOut {
-  const f = RANGPUR_QUOTA_SNAPSHOT.facilities;
-  const sum = (pick: (x: (typeof f)[number]) => number) => f.reduce((s, x) => s + pick(x), 0);
-  const capacity = sum((x) => x.total_capacity_mt);
-  const share = (v: number) => (v / capacity) * 100;
-  const open = RANGPUR_QUOTA_SNAPSHOT.total_open_smallholder_quota_mt;
-  return {
-    district: "Rangpur", tons_needed: tons, facilities_found: f.length, total_open_smallholder_quota_mt: open,
-    single_facility_fulfilment: f.some((x) => x.open_smallholder_quota_mt >= tons), recommended_allocation: [],
-    unallocated_tons: Math.max(0, tons - open),
-    quota_capture: {
-      traders_pct: share(sum((x) => x.trader_quota_mt)), plant_owners_pct: share(sum((x) => x.owner_quota_mt)),
-      farmers_pct: share(sum((x) => x.farmer_quota_mt)), non_farmer_capture_pct: share(sum((x) => x.trader_quota_mt + x.owner_quota_mt)),
-    },
-    district_gap: null,
-    facilities: f,
-  };
-}
-
-export function QuotaCard({ className }: { className?: string }) {
+/** Who holds the district's cold-store space, and whether a co-op's tonnage still fits. */
+export function QuotaCard() {
   const c = useCopy(COPY);
+  const lang = useAppState((s) => s.lang);
   const [district, setDistrict] = useState("Rangpur");
   const [draft, setDraft] = useState("50");
   const [tons, setTons] = useState(50);
+  const wanted = Number(draft.trim());
+  const valid = Number.isFinite(wanted) && wanted >= 1 && wanted <= MAX_TONNES;
 
   useEffect(() => {
-    const value = Number(draft);
-    if (!Number.isFinite(value) || value <= 0 || value > 2000) return;
-    const timer = window.setTimeout(() => setTons(value), 400);
+    if (!valid) return;
+    const timer = window.setTimeout(() => setTons(wanted), 400);
     return () => window.clearTimeout(timer);
-  }, [draft]);
+  }, [valid, wanted]);
 
   const live = useLive<QuotaOut>(
     `${district}|${tons}`,
@@ -93,85 +81,60 @@ export function QuotaCard({ className }: { className?: string }) {
     () => (district === "Rangpur" ? rangpurSnapshot(tons) : null),
   );
   const q = live.data;
-  const capacity = q ? q.facilities.reduce((s, f) => s + f.total_capacity_mt, 0) : 0;
-  const booked = q ? q.facilities.reduce((s, f) => s + f.farmer_quota_mt - f.open_smallholder_quota_mt, 0) : 0;
-  const segments = q
-    ? [
-        { label: c.traders, pct: q.quota_capture.traders_pct, t: q.facilities.reduce((s, f) => s + f.trader_quota_mt, 0), color: "bg-slate-400" },
-        { label: c.owners, pct: q.quota_capture.plant_owners_pct, t: q.facilities.reduce((s, f) => s + f.owner_quota_mt, 0), color: "bg-sky-600" },
-        { label: c.booked, pct: (booked / Math.max(1, capacity)) * 100, t: booked, color: "bg-emerald-300" },
-        { label: c.open, pct: (q.total_open_smallholder_quota_mt / Math.max(1, capacity)) * 100, t: q.total_open_smallholder_quota_mt, color: "bg-emerald-600" },
-      ]
-    : [];
-  const names = new Map(q?.facilities.map((f) => [f.facility_id, f.name]) ?? []);
-  const fits = q ? q.unallocated_tons <= 0 : false;
+  const sum = (pick: (f: QuotaOut["facilities"][number]) => number) => q?.facilities.reduce((s, f) => s + pick(f), 0) ?? 0;
+  const capacity = Math.max(1, sum((f) => f.total_capacity_mt));
+  const pct = (value: number) => (value / capacity) * 100;
+  const traders = pct(sum((f) => f.trader_quota_mt));
+  const owners = pct(sum((f) => f.owner_quota_mt));
+  const open = pct(sum((f) => f.open_smallholder_quota_mt));
+  const segments = [
+    { label: c.traders, pct: traders, color: "bg-k-store-traders" },
+    { label: c.owners, pct: owners, color: "bg-k-store-owners" },
+    { label: c.booked, pct: pct(sum((f) => f.farmer_quota_mt)) - open, color: "bg-k-store-booked" },
+    { label: c.open, pct: open, color: "bg-k-store-open" },
+  ];
+  const fits = q !== null && q.unallocated_tons <= 0;
+  const t = (value: number) => num(Math.round(value), lang);
 
   return (
-    <article className={cn("surface flex min-w-0 flex-col p-5", className)}>
-      <header>
-        <h3 className="m-0 text-lg font-semibold tracking-tight text-ink">{c.title}</h3>
-        <p className="m-0 text-xs text-slate-500">{c.sub}</p>
-      </header>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Select label={c.district} value={district} onChange={setDistrict} options={DISTRICTS.map((d) => ({ value: d, label: d }))} />
-        <label className="flex flex-col gap-0.5 text-xs text-slate-600">
-          {c.tons}
-          <input type="number" min={1} max={2000} step={10} value={draft} onChange={(e) => setDraft(e.target.value)}
-            className={cn(INPUT, "num w-28 px-2.5 text-sm font-medium sm:min-h-10")} />
+    <article className={cn(CARD, "reveal")}>
+      <h3 className="t-h3 m-0">{c.title}</h3>
+      <p className="t-small m-0 mt-1 text-k-muted">{c.sub(placeName(district, lang))}</p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <SelectField label={c.district} value={district} onChange={setDistrict} options={DISTRICTS.map((d) => ({ value: d, label: placeName(d, lang) }))} />
+        <label className={FIELD}>
+          <span className="t-small shrink-0 text-k-muted">{c.need}</span>
+          <input inputMode="numeric" value={lang === "bn" ? bnDigits(draft) : draft} onChange={(e) => setDraft(latinDigits(e.target.value))} maxLength={6} aria-invalid={!valid} aria-describedby={valid ? undefined : "quota-range"}
+            className="t-small min-h-12 w-0 min-w-0 flex-1 border-0 bg-transparent pr-4 font-semibold tabular-nums text-k-ink outline-hidden" />
         </label>
       </div>
+      {!valid && <p id="quota-range" role="alert" className="t-small m-0 mt-2 text-k-danger">{c.range(num(MAX_TONNES, lang))}</p>}
 
-      {live.error && <p className="mt-4 text-xs text-rose-600">{live.error}</p>}
-      {!q && !live.error && (
-        <p className="mt-4 text-xs text-slate-500">{live.status === "loading" ? "Calling query_cold_storage_quota…" : c.noServer(district)}</p>
-      )}
-
-      {q && (
-        <>
-          <div className="mt-5">
-            <div className="num text-4xl leading-none text-slate-900">{q.quota_capture.non_farmer_capture_pct.toFixed(2)}%</div>
-            <div className="text-xs text-slate-600">{c.held}</div>
+      {q ? (
+        <div aria-busy={live.status === "loading"} className={cn("transition-opacity duration-200", live.status === "loading" && "opacity-60")}>
+          <p className="m-0 mt-6 flex items-center gap-4">
+            <span className="t-num tabular-nums">{num(traders + owners, lang)}%</span>
+            <span className="t-body text-pretty">{c.held}</span>
+          </p>
+          <p className="t-small m-0 mt-2 text-k-muted">{live.status === "cached" ? c.saved(priceDate(SNAPSHOT_DATE, lang)) : c.note(num(q.facilities_found, lang), todayDate(lang))}</p>
+          <div aria-hidden className="mt-6 flex h-6 gap-[3px] overflow-hidden rounded-lg">
+            {segments.map((s) => <div key={s.label} className={cn("transition-[width] duration-300", s.color)} style={{ width: `${s.pct}%` }} />)}
           </div>
-          <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-slate-100" role="img"
-            aria-label={segments.map((s) => `${s.label} ${s.pct.toFixed(2)}%`).join(", ")}>
-            {segments.map((s) => <div key={s.label} className={s.color} style={{ width: `${s.pct}%` }} />)}
-          </div>
-          <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 text-xs">
+          <ul className="t-body m-0 mt-4 grid list-none gap-2 p-0">
             {segments.map((s) => (
-              <li key={s.label} className="flex min-w-0 items-center gap-1.5 text-slate-600">
-                <span className={cn("size-2.5 shrink-0 rounded-sm", s.color)} />
-                <span className="truncate">{s.label}</span>
-                <span className="num ml-auto text-slate-900">{s.pct.toFixed(2)}%</span>
-              </li>
+              <li key={s.label} className="flex items-center gap-3"><span aria-hidden className={cn("size-3.5 shrink-0 rounded", s.color)} /> <span className="tabular-nums">{s.label} {num(s.pct, lang)}%</span></li>
             ))}
           </ul>
-
-          <Callout tone={fits ? "emerald" : "red"} className="mt-4 text-xs">
-            <span className={fits ? "text-emerald-800" : "text-rose-800"}>
-              {fits
-                ? c.fits(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), q.facilities_found)
-                : c.short(tonnes(tons), tonnes(q.total_open_smallholder_quota_mt), tonnes(q.unallocated_tons))}
-            </span>
-            {q.recommended_allocation.length > 0 && (
-              <ul className="m-0 mt-2 list-none space-y-0.5 p-0 text-xs text-slate-700">
-                {q.recommended_allocation.slice(0, 3).map((leg) => (
-                  <li key={leg.facility_id} className="flex justify-between gap-2">
-                    <span className="truncate">{names.get(leg.facility_id) ?? leg.facility_id}</span>
-                    <span className="num shrink-0">{tonnes(leg.tons)} · {tk(leg.all_in_cost_tk, 0)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Callout>
-          {q.district_gap && (
-            <p className="m-0 mt-3 text-xs text-slate-500">{c.coverage(q.district, `${q.district_gap.storage_coverage_pct.toFixed(0)}%`)}</p>
-          )}
-        </>
+          <div role="status" className={cn("mt-6 grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 rounded-[0.875rem] p-4", fits ? "bg-k-success-bg" : "bg-k-danger-bg text-k-danger")}>
+            {fits ? <CircleCheck className="mt-0.5 size-5" aria-hidden /> : <CircleAlert className="mt-0.5 size-5" aria-hidden />}
+            <p className="t-body m-0">{fits
+              ? c.fits(num(tons, lang), t(q.total_open_smallholder_quota_mt), num(q.facilities_found, lang))
+              : c.short(num(tons, lang), t(q.total_open_smallholder_quota_mt), t(q.unallocated_tons))}</p>
+          </div>
+        </div>
+      ) : (
+        <p role="status" className="t-body m-0 mt-6 min-h-40 text-k-muted">{live.error ?? (live.status === "loading" ? c.loading : c.noServer(placeName(district, lang)))}</p>
       )}
-
-      <footer className="mt-auto pt-4">
-        <SourceChip status={live.error ? "live" : live.status} tool={live.status === "cached" ? `query_cold_storage_quota · run of ${SNAPSHOT_DATE}` : "query_cold_storage_quota"} ms={live.ms} />
-      </footer>
     </article>
   );
 }

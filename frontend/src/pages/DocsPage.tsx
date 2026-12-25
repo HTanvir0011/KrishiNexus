@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ExternalLink, FlaskConical, LayoutGrid, Plug, Scale, ShieldCheck, Smartphone, Sprout } from "lucide-react";
+import { BarChart3, BookOpen, ExternalLink, FlaskConical, LayoutGrid, Plug, Scale, ShieldCheck, Smartphone, Sprout, Workflow } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { CompareSection } from "../components/docs/CompareSection";
@@ -11,10 +11,12 @@ import { MobileAppSection } from "../components/docs/MobileAppSection";
 import { ProvenanceSection } from "../components/docs/ProvenanceSection";
 import { ModelStatusStrip } from "../components/ModelStatusStrip";
 import { cn } from "../lib/format";
+import { PipelineSection } from "../story/PipelineSection";
 
 /** A real sequence: the sidebar numbers them; `nav` is the short name used in the sidebar and the mobile chips. */
 const SECTIONS: { id: string; nav: string; title: string; icon: ReactNode; body: ReactNode }[] = [
   { id: "pitch", nav: "Provenance and formulas", title: "Macroeconomic provenance and the formulas", icon: <Sprout className="size-4" />, body: <ProvenanceSection /> },
+  { id: "agents", nav: "How the agents work", title: "How the four agents work", icon: <Workflow className="size-4" />, body: <PipelineSection /> },
   { id: "mcp", nav: "MCP protocol inspector", title: "Interactive 14-tool MCP protocol inspector", icon: <Plug className="size-4" />, body: <McpInspectorSection /> },
   { id: "matrix", nav: "AI depth matrix", title: "AI depth verification matrix (110-point rubric)", icon: <LayoutGrid className="size-4" />, body: <DepthMatrixSection /> },
   { id: "evals", nav: "Evaluation and regression", title: "Live computed evaluation and the 100-case regression runner", icon: <FlaskConical className="size-4" />, body: <EvalsSection /> },

@@ -1,125 +1,95 @@
-import { ArrowRight, Eye, EyeOff, Gavel, KeyRound, Landmark, LogIn, LogOut, ShieldCheck, ShoppingCart, Snowflake, Sprout, Truck, Warehouse, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { ArrowDown, ArrowRight, Download, LogOut } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api, ApiError, type AuthUser, type Role } from "../api/client";
-import { AppDownload } from "../components/AppDownload";
-import { Button, Callout, Field, INPUT, Spinner } from "../components/ui";
-import { cn } from "../lib/format";
+import { Spinner } from "../components/ui";
+import site from "../data/site.json";
+import { cn, num } from "../lib/format";
 import { useCopy } from "../lib/i18n";
-import { homeOf, ROLE_LABEL } from "../lib/roles";
+import { homeOf } from "../lib/roles";
 import { Link, navigate } from "../lib/router";
-import { loginAs, logout, pushAlert, useAppState } from "../state/store";
+import { loginAs, logout, useAppState } from "../state/store";
+import { LimeButton, OUTLINE, TEXT_LINK, WRAP } from "../story/parts";
+import { GrassFooter, Notice, PasswordField, refusalNotice, refusalOf, TEXT_ACTION, TextField, WIDE_OUTLINE, type Refusal } from "./account";
 
-const ROLE_ORDER: Role[] = ["farmer", "coop", "storage", "buyer", "bank", "driver", "judge", "admin"];
-const ROLE_ICON: Record<Role, LucideIcon> = {
-  farmer: Sprout, coop: Warehouse, storage: Snowflake, buyer: ShoppingCart, bank: Landmark, driver: Truck, judge: Gavel, admin: ShieldCheck,
-};
+// The judge comes first, because most visitors to the list are judges; the admin, who needs a password, comes last.
+const ROLE_ORDER: Role[] = ["judge", "farmer", "buyer", "driver", "coop", "storage", "bank", "admin"];
 const DEMO_PASSWORD = "krishi2026"; // backend/auth.py DEMO_PASSWORD
+
+/** The server keeps the demo accounts' names in English; these are the same names for Bangla readers. */
+const BN_ACCOUNT: Record<string, [name: string, district?: string]> = {
+  "JUDGE-01": ["এআই কংগ্রেসের বিচারক"],
+  "FARM-RAN-001": ["রহিম মিয়া", "রংপুর"],
+  "FARM-BOG-104": ["আব্দুল করিম", "বগুড়া"],
+  "FARM-SUN-007": ["জমিলা বেগম", "সুনামগঞ্জ"],
+  "BUY-DHK-01": ["ঢাকা ফ্রেশ বিতরণ কেন্দ্র", "ঢাকা"],
+  "BUY-BOG-02": ["বগুড়া অ্যাগ্রো ট্রেডার্স", "বগুড়া"],
+  "DRIVER-BOG-01": ["জালাল উদ্দিন", "বগুড়া"],
+  "COOP-BOG-01": ["শিবগঞ্জ ইউনিয়ন সমবায়", "বগুড়া"],
+  "HIMAGAR-BOG-05": ["শাজাহানপুর হিমাগার", "বগুড়া"],
+  "BANK-UCB-01": ["ইউসিবি অ্যাগ্রি ডেস্ক", "ঢাকা"],
+  "ADMIN-01": ["প্ল্যাটফর্ম অ্যাডমিন"],
+};
 
 const COPY = {
   en: {
-    title: "Log in",
-    lede: "Sign in to your KrishiNexus OS workspace.",
-    accountId: "Account ID",
-    accountHint: "e.g. FARM-RAN-001",
-    password: "Password",
-    show: "Show password",
-    hide: "Hide password",
-    submit: "Log in",
-    demo: (pw: string) => `Demo accounts use the password ${pw}. Account IDs are listed under Quick login.`,
-    quick: "Quick login",
-    quickLede: "Demo only: one click logs you in as that account, no password needed.",
-    roleHint: {
-      farmer: "Ask in your own dialect, grade a crop, get a store-or-sell decision, join a truck pool.",
-      coop: "Watch cold chambers, quota and truck pools; run the live agent trace.",
-      storage: "Run your himagar: chamber health, smallholder quota, signed slot bookings and shelf life.",
-      buyer: "Bid directly on farmers' lots, see graded loads, verify quality certificates.",
-      driver: "Take a delivery, report the load's temperature on the road, confirm delivery to release the farmer's money.",
-      bank: "Verify certificates and underwrite warehouse-receipt credit.",
-      judge: "Every seat side by side, with the anomaly buttons.",
-      admin: "Manage accounts and the demo state.",
-    },
-    login: "Log in",
-    signedIn: (name: string) => `You are logged in as ${name}.`,
-    continue: "Go to my workspace",
-    logout: "Log out",
-    loading: "Loading demo accounts…",
-    waking: "The server is waking up. This can take up to a minute…",
-    down: "The server did not answer. It may still be waking up.",
-    retry: "Try again",
-    failed: "Login failed",
-    noAccount: "New to KrishiNexus?",
-    create: "Create an account",
-    appTitle: "On an Android phone?",
-    appLede: "The app uses the same account, with voice in Bangla and the phone's camera.",
+    title: "Log in", lede: "Use your account ID and password.",
+    id: "Account ID", idHint: "Looks like FARM-RAN-001. Small letters work too.", idMissing: "Write your account ID.",
+    password: "Password", passwordMissing: "Write your password.",
+    lost: "Lost your ID or password? Ask an admin.",
+    login: "Log in", sending: "Logging in", create: "Create an account",
+    visitor: "Judge or visitor?", demo: "Try a demo account",
+    demoLede: "For the demonstration. One click opens the account, no password needed.",
+    enterPassword: "Enter password",
+    role: { judge: "Judge, sees every desk side by side", farmer: "Farmer", buyer: "Buyer", driver: "Truck driver", coop: "Co-op", storage: "Cold store", bank: "Bank", admin: "Admin, needs its own password" } satisfies Record<Role, string>,
+    byHand: (pw: string) => `To log in by hand, use the account ID and the password ${pw}. The admin account has its own password.`,
+    loading: "Loading the demo accounts",
+    waking: "The server is waking up", wakingText: "This can take up to a minute.",
+    down: "The server did not answer", downText: "It may still be waking up.", retry: "Try again",
+    signedIn: (name: string) => `You are logged in as ${name}`, signedInText: "Log out first to use another account.",
+    workspace: "Go to my workspace", logout: "Log out",
+    app: "On an Android phone?", appLede: "The app uses the same account, with voice in Bangla and the phone’s camera.",
+    get: "Get the Android app", meta: (mb: string, android: string) => `About ${mb} MB, Android ${android} or newer`, older: "For older phones (32-bit)",
   },
   bn: {
-    title: "লগইন",
-    lede: "আপনার কৃষিনেক্সাস ওএস কাজের জায়গায় প্রবেশ করুন।",
-    accountId: "অ্যাকাউন্ট আইডি",
-    accountHint: "যেমন FARM-RAN-001",
-    password: "পাসওয়ার্ড",
-    show: "পাসওয়ার্ড দেখুন",
-    hide: "পাসওয়ার্ড লুকান",
-    submit: "লগইন",
-    demo: (pw: string) => `ডেমো অ্যাকাউন্টের পাসওয়ার্ড ${pw}। অ্যাকাউন্ট আইডি নিচে দ্রুত লগইনে আছে।`,
-    quick: "দ্রুত লগইন",
-    quickLede: "শুধু ডেমোর জন্য: এক ক্লিকে সেই অ্যাকাউন্টে প্রবেশ, পাসওয়ার্ড লাগে না।",
-    roleHint: {
-      farmer: "নিজের ভাষায় প্রশ্ন, ফসল গ্রেডিং, রাখবেন না বেচবেন সিদ্ধান্ত, ট্রাক পুলে যোগ।",
-      coop: "হিমাগার চেম্বার, কোটা ও ট্রাক পুল দেখুন; লাইভ এজেন্ট ট্রেস চালান।",
-      storage: "আপনার হিমাগার চালান: চেম্বারের অবস্থা, কৃষকের কোটা, স্বাক্ষরিত বুকিং ও সংরক্ষণকাল।",
-      buyer: "কৃষকের লটে সরাসরি দর দিন, গ্রেড করা লট দেখুন, মান সনদ যাচাই করুন।",
-      driver: "ডেলিভারি নিন, পথে মালের তাপমাত্রা জানান, পৌঁছে দিয়ে কৃষকের টাকা ছাড় করুন।",
-      bank: "সনদ যাচাই করে গুদাম-রসিদ ঋণ দিন।",
-      judge: "সব আসন পাশাপাশি, অস্বাভাবিক ঘটনার বোতাম সহ।",
-      admin: "অ্যাকাউন্ট ও ডেমো অবস্থা পরিচালনা।",
-    },
-    login: "লগইন",
-    signedIn: (name: string) => `আপনি ${name} হিসেবে লগইন করেছেন।`,
-    continue: "আমার কাজের জায়গা",
-    logout: "লগআউট",
-    loading: "ডেমো অ্যাকাউন্ট লোড হচ্ছে…",
-    waking: "সার্ভার জেগে উঠছে। এতে এক মিনিট পর্যন্ত লাগতে পারে…",
-    down: "সার্ভার সাড়া দেয়নি। হয়তো এখনও জেগে উঠছে।",
-    retry: "আবার চেষ্টা করুন",
-    failed: "লগইন হয়নি",
-    noAccount: "কৃষিনেক্সাসে নতুন?",
-    create: "অ্যাকাউন্ট খুলুন",
-    appTitle: "অ্যান্ড্রয়েড ফোন আছে?",
-    appLede: "অ্যাপে একই অ্যাকাউন্ট চলে, বাংলায় কথা বলে আর ফোনের ক্যামেরা দিয়ে।",
+    title: "লগইন", lede: "আপনার অ্যাকাউন্ট আইডি আর পাসওয়ার্ড দিন।",
+    id: "অ্যাকাউন্ট আইডি", idHint: "FARM-RAN-001 এর মতো। ছোট হাতের অক্ষরেও হবে।", idMissing: "আপনার অ্যাকাউন্ট আইডি লিখুন।",
+    password: "পাসওয়ার্ড", passwordMissing: "আপনার পাসওয়ার্ড লিখুন।",
+    lost: "আইডি বা পাসওয়ার্ড হারালে অ্যাডমিনকে জানান।",
+    login: "লগইন", sending: "লগইন হচ্ছে", create: "অ্যাকাউন্ট খুলুন",
+    visitor: "বিচারক বা অতিথি?", demo: "ডেমো অ্যাকাউন্ট দেখুন",
+    demoLede: "শুধু ডেমোর জন্য। এক চাপেই লগইন হয়, পাসওয়ার্ড লাগে না।",
+    enterPassword: "পাসওয়ার্ড দিন",
+    role: { judge: "সব ডেস্ক পাশাপাশি দেখেন", farmer: "কৃষক", buyer: "ক্রেতা", driver: "ট্রাকচালক", coop: "সমবায়", storage: "হিমাগার", bank: "ব্যাংক", admin: "আলাদা পাসওয়ার্ড লাগে" } satisfies Record<Role, string>,
+    byHand: (pw: string) => `নিজে লিখে লগইন করতে চাইলে অ্যাকাউন্ট আইডি আর ${pw} পাসওয়ার্ড দিন। অ্যাডমিন অ্যাকাউন্টের পাসওয়ার্ড আলাদা।`,
+    loading: "ডেমো অ্যাকাউন্ট আনা হচ্ছে",
+    waking: "সার্ভার চালু হচ্ছে", wakingText: "এক মিনিট পর্যন্ত লাগতে পারে।",
+    down: "সার্ভার সাড়া দেয়নি", downText: "হয়তো এখনও চালু হচ্ছে।", retry: "আবার চেষ্টা করুন",
+    signedIn: (name: string) => `আপনি ${name} হিসেবে লগইন করে আছেন`, signedInText: "অন্য অ্যাকাউন্টে ঢুকতে আগে লগআউট করুন।",
+    workspace: "আমার কাজের পাতায় যান", logout: "লগআউট",
+    app: "অ্যান্ড্রয়েড ফোন আছে?", appLede: "অ্যাপে একই অ্যাকাউন্ট চলে। বাংলায় কথা বলা যায়, ফোনের ক্যামেরাও কাজে লাগে।",
+    get: "অ্যান্ড্রয়েড অ্যাপ নিন", meta: (mb: string, android: string) => `প্রায় ${mb} এমবি, অ্যান্ড্রয়েড ${android} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
   },
 };
 
-/** A centred sign-in form (account ID and password), with the demo quick-login accounts below it, grouped by role. */
-export function LoginPage() {
-  const c = useCopy(COPY);
-  const lang = useAppState((s) => s.lang);
-  const user = useAppState((s) => s.user);
+/** The demo accounts, or how far getting them is. The free host sleeps and takes about a minute to wake, so this asks
+ *  again every 4 s for 90 s before it gives up. */
+function useDemoAccounts() {
   const [accounts, setAccounts] = useState<AuthUser[] | null>(null);
-  const [down, setDown] = useState(false);
-  const [waking, setWaking] = useState(false); // a first try failed: say why the wait is long
+  const [state, setState] = useState<"loading" | "waking" | "down">("loading");
   const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [accountId, setAccountId] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // The free host sleeps and takes about a minute to wake: retry every 4 s for 90 s before giving up.
   useEffect(() => {
     let live = true;
     let timer: number | undefined;
     const deadline = Date.now() + 90_000;
-    setDown(false);
     const load = () => {
       api.demoUsers().then((list) => {
         if (live) setAccounts(list);
       }).catch(() => {
         if (!live) return;
-        setWaking(true);
-        if (Date.now() >= deadline) setDown(true);
-        else timer = window.setTimeout(load, 4_000);
+        const over = Date.now() >= deadline;
+        setState(over ? "down" : "waking");
+        if (!over) timer = window.setTimeout(load, 4_000);
       });
     };
     load();
@@ -128,22 +98,47 @@ export function LoginPage() {
       window.clearTimeout(timer);
     };
   }, [attempt]);
+  return { accounts, state, retry: () => { setState("waking"); setAttempt((n) => n + 1); } };
+}
 
-  const enter = async (key: string, userId: string, pw?: string) => {
-    setBusy(key);
-    setError(null);
+/** The account form beside the field photo, then the demo accounts for judges and visitors, then the Android app. */
+export function LoginPage() {
+  const c = useCopy(COPY);
+  const lang = useAppState((s) => s.lang);
+  const user = useAppState((s) => s.user);
+  const { accounts, state, retry } = useDemoAccounts();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState("");
+  const [password, setPassword] = useState("");
+  const [missing, setMissing] = useState(false);
+  const [refused, setRefused] = useState<{ at: "form" | "list"; why: Refusal; waitS?: number } | null>(null);
+  const idField = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  const focusPassword = () => form.current?.querySelector<HTMLInputElement>("#login-password")?.focus();
+  /** Fills the ID in the form and asks for its password. */
+  const askPassword = (userId: string) => {
+    setAccountId(userId);
+    setPassword("");
+    setMissing(false);
+    setRefused({ at: "form", why: "needsPassword" });
+    focusPassword();
+    form.current?.scrollIntoView({ block: "center" });
+  };
+
+  const enter = async (at: "form" | "list", userId: string, pw?: string) => {
+    setBusy(at === "form" ? "form" : userId);
+    setRefused(null);
     try {
-      const signedIn = await loginAs(userId, pw);
-      navigate(homeOf(signedIn.role));
+      navigate(homeOf((await loginAs(userId, pw)).role));
     } catch (failure) {
-      const text = failure instanceof ApiError ? failure.message : c.down;
-      // An account that needs a password (admin on the hosted demo): move it into the form instead of a toast.
-      const needsPassword = failure instanceof ApiError && failure.status === 401;
-      if (key === "form" || needsPassword) {
-        setAccountId(userId);
-        setError(text);
-        if (needsPassword) window.scrollTo({ top: 0, behavior: "smooth" });
-      } else pushAlert("danger", c.failed, text);
+      const why = refusalOf(failure, pw !== undefined);
+      if (why === "needsPassword") return askPassword(userId);
+      setRefused({ at, why, waitS: failure instanceof ApiError ? failure.retryAfterS : undefined });
+      if (why === "wrong") {
+        setPassword("");
+        focusPassword();
+      }
     } finally {
       setBusy(null);
     }
@@ -151,108 +146,122 @@ export function LoginPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void enter("form", accountId, password);
+    const id = accountId.trim();
+    setMissing(!id || !password);
+    if (!id) return idField.current?.focus();
+    if (!password) return focusPassword();
+    void enter("form", id, password);
   };
 
-  return (
-    <main id="main" className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
-      <section aria-labelledby="login-heading" className="flex min-h-[calc(100vh_-_var(--nav-h)_-_86px)] items-center justify-center py-10">
-        <div className="w-full max-w-[400px] animate-rise">
-          <div className="surface p-6 sm:p-7">
-            <h1 id="login-heading" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.title}</h1>
-            <p className="m-0 mt-1 text-sm text-muted">{c.lede}</p>
+  const notice = (at: "form" | "list") => refused?.at === at && <Notice {...refusalNotice(refused.why, refused.waitS, lang)} className="mt-6" />;
+  const nameOf = (account: AuthUser) => (lang === "bn" && BN_ACCOUNT[account.user_id]?.[0]) || account.name;
+  const lineOf = (account: AuthUser) => {
+    const district = (lang === "bn" && BN_ACCOUNT[account.user_id]?.[1]) || account.district;
+    return district ? `${c.role[account.role]}, ${district}` : c.role[account.role];
+  };
 
+  const listed = ROLE_ORDER.flatMap((role) => (accounts ?? []).filter((a) => a.role === role));
+  const half = Math.ceil(listed.length / 2);
+
+  return (
+    <main id="main" className="story flex min-h-[calc(100svh-var(--nav-h))] flex-col overflow-x-clip">
+      <section aria-labelledby="login-title" className="relative lg:min-h-[44.375rem]">
+        <div className={cn(WRAP, "py-8 lg:py-14")}>
+          <div className="lg:w-[27.5rem]">
+            <h1 id="login-title" className="t-h2 m-0">{c.title}</h1>
             {user ? (
-              <div className="mt-5 grid gap-2">
-                <Callout tone="emerald" icon={ShieldCheck}>{c.signedIn(user.name)}</Callout>
-                <Button variant="primary" onClick={() => navigate(homeOf(user.role))}>{c.continue} <ArrowRight className="size-4" aria-hidden /></Button>
-                <Button variant="ghost" onClick={logout}><LogOut className="size-4" aria-hidden /> {c.logout}</Button>
-              </div>
+              <>
+                <Notice tone="info" icon="check" title={c.signedIn(nameOf(user))} text={c.signedInText} className="mt-6" />
+                <LimeButton icon={ArrowRight} className="mt-6 w-full" onClick={() => navigate(homeOf(user.role))}>{c.workspace}</LimeButton>
+                <button type="button" onClick={logout} className={cn(WIDE_OUTLINE, "mt-3")}>{c.logout} <LogOut className="size-5" aria-hidden /></button>
+              </>
             ) : (
-              <form onSubmit={submit} className="mt-5 grid gap-4">
-                <Field id="login-account" label={c.accountId}>
-                  <input id="login-account" required autoComplete="username" autoCapitalize="characters" spellCheck={false} value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)} placeholder={c.accountHint} className={cn(INPUT, "font-mono uppercase placeholder:normal-case")} />
-                </Field>
-                <Field id="login-password" label={c.password}>
-                  <span className="relative">
-                    <input id="login-password" required type={showPassword ? "text" : "password"} autoComplete="current-password" value={password}
-                      onChange={(e) => setPassword(e.target.value)} className={cn(INPUT, "pr-12")} />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? c.hide : c.show}
-                      className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-muted hover:text-ink">
-                      {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-                    </button>
-                  </span>
-                </Field>
-                {error && <Callout tone="red"><span role="alert">{error}</span></Callout>}
-                <Button variant="primary" type="submit" className="text-base" disabled={busy !== null}>
-                  {busy === "form" ? <Spinner /> : <LogIn className="size-4" aria-hidden />} {c.submit}
-                </Button>
-                <p className="m-0 flex gap-2 text-xs text-muted">
-                  <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden /> <span>{c.demo(DEMO_PASSWORD)}</span>
-                </p>
-                <p className="m-0 flex flex-wrap items-center justify-center gap-x-1.5 border-t border-line pt-3 text-sm text-muted">
-                  {c.noAccount}
-                  <Link to="/signup" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand no-underline hover:text-emerald-800">
-                    {c.create} <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </p>
-              </form>
+              <>
+                <p className="t-body m-0 mt-2 text-k-muted">{c.lede}</p>
+                {notice("form")}
+                <form ref={form} method="post" noValidate onSubmit={submit} className="mt-6 grid gap-6">
+                  <TextField ref={idField} id="login-account" name="username" label={c.id} hint={c.idHint} error={missing && !accountId.trim() ? c.idMissing : undefined}
+                    autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={40} value={accountId} onChange={(e) => setAccountId(e.target.value)} />
+                  <PasswordField id="login-password" name="password" label={c.password} error={missing && !password ? c.passwordMissing : undefined}
+                    autoComplete="current-password" maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <p className="t-body m-0 text-k-muted">{c.lost}</p>
+                  <div className="grid gap-3">
+                    <LimeButton type="submit" icon={ArrowRight} busy={busy === "form"} disabled={busy !== null} className="w-full">{busy === "form" ? c.sending : c.login}</LimeButton>
+                    <Link to="/signup" className={WIDE_OUTLINE}>{c.create} <ArrowRight className="size-5" aria-hidden /></Link>
+                  </div>
+                </form>
+              </>
             )}
+            <p className="t-body m-0 mt-6 flex flex-wrap items-center gap-x-2.5 text-k-muted">
+              {c.visitor} <a href="#demo-title" className={TEXT_ACTION}>{c.demo} <ArrowDown className="size-5" aria-hidden /></a>
+            </p>
           </div>
-          <div className="surface mt-4 p-4">
-            <h2 className="m-0 text-base font-semibold text-ink">{c.appTitle}</h2>
-            <p className="m-0 mt-0.5 text-xs text-muted">{c.appLede}</p>
-            <AppDownload className="mt-3" quiet />
-          </div>
+        </div>
+        <img src="/photos/paddy-village.webp" alt="" draggable={false}
+          className="k-photo block h-50 w-full object-cover object-[74%_60%] sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:left-[max(50%-3.75rem,32.5rem)] lg:h-full lg:w-[calc(100%-max(50%-3.75rem,32.5rem))] lg:object-[74%_50%]" />
+      </section>
+
+      <section aria-labelledby="demo-title" className="bg-k-card">
+        <div className={cn(WRAP, "py-12 lg:py-16")}>
+          <h2 id="demo-title" className="t-h2 m-0">{c.demo}</h2>
+          <p className="t-body m-0 mt-2 text-k-muted">{c.demoLede}</p>
+          {notice("list")}
+          {!accounts && (state === "down" ? (
+            <div className="mt-8 max-w-[27.5rem]">
+              <Notice tone="warning" icon="offline" title={c.down} text={c.downText} />
+              <button type="button" onClick={retry} className={cn(WIDE_OUTLINE, "mt-4")}>{c.retry} <ArrowRight className="size-5" aria-hidden /></button>
+            </div>
+          ) : state === "waking" ? (
+            <Notice tone="info" icon="busy" title={c.waking} text={c.wakingText} className="mt-8 max-w-[27.5rem]" />
+          ) : (
+            <p className="t-body m-0 mt-8 flex items-center gap-3 text-k-muted" role="status"><Spinner /> {c.loading}</p>
+          ))}
+          {accounts && (
+            <>
+              <div className="mt-8 grid lg:grid-cols-2 lg:gap-x-12">
+                {[listed.slice(0, half), listed.slice(half)].map((column, i) => (
+                  <ul key={i} className="m-0 list-none p-0">
+                    {column.map((account) => {
+                      const locked = account.role === "admin";
+                      return (
+                        <li key={account.user_id} className="flex items-center gap-4 border-t border-k-line py-3.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="t-body m-0 font-semibold break-words">{nameOf(account)}</p>
+                            <p className="t-small m-0 text-k-muted">{lineOf(account)}</p>
+                            <p className="t-small m-0 text-k-muted sm:hidden">{account.user_id}</p>
+                          </div>
+                          <div className="flex shrink-0 items-center justify-between gap-3 sm:min-w-[14.6875rem]">
+                            <span className="t-small text-k-muted max-sm:hidden">{account.user_id}</span>
+                            <button type="button" disabled={busy !== null} aria-label={`${locked ? c.enterPassword : c.login}: ${nameOf(account)}`}
+                              onClick={() => (locked ? askPassword(account.user_id) : void enter("list", account.user_id))}
+                              className={cn(OUTLINE, "px-5 text-base")}>
+                              {busy === account.user_id && <Spinner />} {locked ? c.enterPassword : c.login}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ))}
+              </div>
+              <p className="t-small m-0 mt-8 text-k-muted">{c.byHand(DEMO_PASSWORD)}</p>
+            </>
+          )}
         </div>
       </section>
 
-      <section aria-labelledby="quick-heading" className="border-t border-line pt-8">
-        <h2 id="quick-heading" className="m-0 text-2xl font-semibold tracking-tight text-ink">{c.quick}</h2>
-        <p className="m-0 mt-1 text-sm text-muted">{c.quickLede}</p>
-
-        {down && (
-          <Callout tone="amber" className="mt-5">
-            <span role="alert" className="flex flex-wrap items-center gap-3">
-              {c.down}
-              <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{c.retry}</Button>
-            </span>
-          </Callout>
-        )}
-        {!accounts && !down && <p className="mt-5 flex items-center gap-2 text-sm text-muted" role="status"><Spinner /> {waking ? c.waking : c.loading}</p>}
-
-        {accounts && (
-          <div className="mt-6 grid gap-8 md:grid-cols-2">
-            {ROLE_ORDER.filter((role) => accounts.some((a) => a.role === role)).map((role) => {
-              const Icon = ROLE_ICON[role];
-              return (
-                <section key={role} aria-labelledby={`quick-${role}`} className="min-w-0">
-                  <h3 id={`quick-${role}`} className="m-0 flex items-center gap-2 text-lg font-semibold text-ink">
-                    <Icon className="size-5 shrink-0 text-brand" aria-hidden /> {ROLE_LABEL[lang][role]}
-                  </h3>
-                  <p className="m-0 mt-1 text-sm text-muted">{c.roleHint[role]}</p>
-                  <ul className="surface m-0 mt-3 list-none divide-y divide-line overflow-hidden p-0">
-                    {accounts.filter((a) => a.role === role).map((account) => (
-                      <li key={account.user_id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", user?.user_id === account.user_id && "bg-emerald-50")}>
-                        <div className="min-w-0 flex-1 basis-40">
-                          <div className="break-words text-base font-semibold text-ink">{account.name}</div>
-                          <div className="break-words text-sm text-muted">
-                            <span className="font-mono">{account.user_id}</span>{account.district ? ` · ${account.district}` : ""}
-                          </div>
-                        </div>
-                        <Button variant="ghost" aria-label={`${c.login}: ${account.name}`} onClick={() => void enter(account.user_id, account.user_id)} disabled={busy !== null}>
-                          {busy === account.user_id && <Spinner />} {c.login}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        )}
+      <section aria-labelledby="login-app-title" className={cn(WRAP, "flex flex-wrap items-center justify-between gap-x-12 gap-y-5 pt-12")}>
+        <div className="min-w-0">
+          <h2 id="login-app-title" className="t-h3 m-0">{c.app}</h2>
+          <p className="t-body m-0 mt-1 text-pretty text-k-muted">{c.appLede}</p>
+        </div>
+        <div className="flex flex-col max-sm:w-full sm:items-end">
+          <a href={site.apk} className={cn(OUTLINE, "max-sm:justify-between")}>{c.get} <Download className="size-5" aria-hidden /></a>
+          <p className="t-small m-0 mt-1 text-k-muted">{c.meta(num(site.apk_size_mb, lang), num(Number(site.android_min), lang))}</p>
+          <a href={site.apk_armv7} className={cn(TEXT_LINK, "mt-1 text-base")}>{c.older} <Download className="size-5" aria-hidden /></a>
+        </div>
       </section>
+      <GrassFooter />
     </main>
   );
 }

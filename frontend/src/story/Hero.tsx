@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "../lib/format";
@@ -37,14 +37,31 @@ function Slides({ photos }: { photos: string[] }) {
   );
 }
 
+function HeroAction({ to, label }: { to: string; label: string }) {
+  const down = to.startsWith("#");
+  const Icon = down ? ArrowDown : ArrowUpRight;
+  const cls = "group inline-flex min-h-14 items-center gap-4 rounded-full bg-accent py-2 pr-2 pl-6 text-lg font-semibold text-on-accent no-underline transition-[background-color,transform] duration-150 hover:bg-accent/80 active:scale-[0.98] sm:gap-6 sm:pl-8";
+  const inner = <>
+    {label}
+    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-on-accent text-accent transition-transform duration-200",
+      down ? "group-hover:translate-y-0.5" : "group-hover:rotate-45")}>
+      <Icon className="size-4" />
+    </span>
+  </>;
+  return down ? <a href={to} className={cls}>{inner}</a> : <Link to={to} className={cls}>{inner}</Link>;
+}
+
 /** The page hero every public page opens with: a photo banner; the title, lede and an optional action sit in sage
  *  panels cut into its top-left corner, each join curved inward. From xl the panels lift 96px above the photo.
  *  Photos are names in public/photos (see CREDITS.txt: Gemini-generated illustrative scenes, haat-market from Unsplash). */
-export function Hero({ id, title, lede, action, photos }: {
+export function Hero({ id, title, lede, action, secondary, photos }: {
   id: string;
   title: string;
   lede: string;
+  /** The one main action, on the accent fill. A "#id" jumps down this page. */
   action?: { to: string; label: string };
+  /** A quiet text link under the main action: a file download. */
+  secondary?: { href: string; label: string };
   photos: string[];
 }) {
   return (
@@ -53,17 +70,17 @@ export function Hero({ id, title, lede, action, photos }: {
         <div className="relative z-[1] xl:absolute xl:top-0 xl:left-0 xl:-translate-y-[96px]">
           <div className="hero-curve relative inline-block max-w-[1100px] bg-[#f0f2dd] pt-[32px] pr-[32px] pb-[20px] xl:rounded-br-[40px] 2xl:pt-[40px]">
             <h1 id={id} className="hero-in m-0 mb-[12px] text-[32px] leading-[1.2] font-bold! tracking-normal text-[#073d3d] sm:text-[44px] xl:text-[56px]">{title}</h1>
-            <p className="hero-in m-0 inline-block max-w-[900px] text-[16px] leading-[24px] text-[#0b1a06] [animation-delay:120ms]">{lede}</p>
+            <p className="hero-in m-0 inline-block max-w-[900px] text-base leading-relaxed text-[#0b1a06] [animation-delay:120ms]">{lede}</p>
           </div>
           {action && (
             <div>
               <div className="hero-btn-curve hero-in relative inline-block rounded-br-[40px] bg-[#f0f2dd] pr-[20px] pb-[20px] [animation-delay:240ms]">
-                <Link to={action.to} className="group inline-flex items-center gap-[24px] rounded-full border border-[#96c0a4] py-[11px] pr-[12px] pl-[32px] text-[16px] leading-[24px] font-medium whitespace-nowrap text-[#073d3d] no-underline transition-colors hover:bg-white">
-                  {action.label}
-                  <span aria-hidden className="grid size-[40px] place-items-center rounded-full border border-[#96c0a4] transition-transform duration-200 group-hover:rotate-45">
-                    <ArrowUpRight className="size-[16px]" />
-                  </span>
-                </Link>
+                <HeroAction {...action} />
+                {secondary && (
+                  <a href={secondary.href} className="mt-1 flex min-h-11 w-fit items-center gap-2 px-2 text-base font-medium text-brand underline decoration-1 hover:decoration-2">
+                    <Download className="size-4" aria-hidden /> {secondary.label}
+                  </a>
+                )}
               </div>
             </div>
           )}
