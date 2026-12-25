@@ -54,7 +54,8 @@ const COPY = {
 };
 
 const GRADES: { value: LotGrade; label: string }[] = [{ value: "A", label: "A" }, { value: "B", label: "B" }, { value: "C", label: "C" }];
-const WALLETS: { value: Wallet; label: string }[] = [{ value: "bKash", label: "bKash" }, { value: "Nagad", label: "Nagad" }];
+const WALLETS: { value: Wallet; label: string }[] = [{ value: "bKash", label: "bKash" }, { value: "Nagad", label: "Nagad" },
+  { value: "Rocket", label: "Rocket" }, { value: "Upay", label: "Upay" }];
 
 /** Modelled buyer bids ranked by net payout after transport, and a 1-tap lock into a simulated escrow (backend/market_bids.py). */
 export function BuyerBidsPanel({ className }: { className?: string }) {

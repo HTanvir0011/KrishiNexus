@@ -187,6 +187,20 @@ with TestClient(app) as client:
     assert client.post("/market/bids/lock", json={**lock_body, "farmer_id": "farm-ran-001"}, headers=other_farmer).status_code == 200  # as itself
     upay = client.post("/market/bids/lock", json=lock_body, headers=buyer)  # a buyer's bid screen names the farmer
     assert upay.status_code == 200 and upay.json()["wallet"] == "Upay" and "Upay" in upay.json()["note"]
+    # It pays a sign-up only into the wallet they registered, whoever asks; only the farmer is told which wallet that is.
+    shirin_id = next(u.user_id for u in auth.USERS.users.values() if u.name == "Sign-up 1")
+    for_shirin = {**lock_body, "farmer_id": shirin_id, "wallet": "Rocket", "wallet_number": "01812000001"}
+    for wrong in ({"wallet": "bKash"}, {"wallet_number": "01812000009"}, {"wallet_number": "01812000009", "farmer_id": shirin_id.lower()}):
+        own = client.post("/market/bids/lock", json={**for_shirin, **wrong}, headers=shirin)
+        assert own.status_code == 409 and "Rocket 018••••0001" in own.json()["detail"], own.text
+        for who in (buyer, bank, admin):
+            other = client.post("/market/bids/lock", json={**for_shirin, **wrong}, headers=who)
+            assert other.status_code == 409 and other.json()["detail"] == "Payouts go only to the wallet this farmer registered.", other.text
+    assert not any(r.farmer_id.upper() == shirin_id for r in market_bids.ESCROWS.receipts.values())  # a refusal holds nothing
+    held = client.post("/market/bids/lock", json=for_shirin, headers=buyer)
+    assert held.status_code == 200 and held.json()["wallet"] == "Rocket", held.text
+    assert client.post("/market/bids/lock", json={**for_shirin, "wallet": "bKash"}, headers=buyer).status_code == 409  # nor on a second tap
+    assert client.post("/market/bids/lock", json=for_shirin, headers=shirin).json()["escrow_id"] == held.json()["escrow_id"]
     wallets = {(r["kind"], r["wallet"]) for r in client.get("/market/ledger", headers=bank).json()}
     assert {("Direct sale", "Rocket"), ("Truckload lock", "Upay")} <= wallets
 

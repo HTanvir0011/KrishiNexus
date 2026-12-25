@@ -452,6 +452,17 @@ def own_farmer_id(user: User, farmer_id: str) -> None:
         raise HTTPException(status_code=403, detail="A farmer account can act only for its own farmer ID.")
 
 
+def own_payout_wallet(user: User, farmer_id: str, wallet: str, number: str) -> None:
+    """A sale pays only the wallet its farmer registered, whoever asks for it. Demo farmers and IDs with no account have
+    none to match. Only the farmer's own session is told which wallet that is (masked)."""
+    farmer = USERS.users.get(farmer_id.strip().upper())
+    if farmer is None or USERS.payout_wallet_matches(farmer, wallet, number):
+        return
+    raise HTTPException(status_code=409, detail=(
+        f"Payouts go only to the wallet registered with this account ({farmer.kyc.wallet_provider} {farmer.kyc.wallet_masked})."
+        if user.user_id == farmer.user_id else "Payouts go only to the wallet this farmer registered."))
+
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 admin = APIRouter(prefix="/auth/admin", tags=["auth"], dependencies=[Depends(admin_user)])
 
