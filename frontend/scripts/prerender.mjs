@@ -9,7 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ArrowRight, BriefcaseBusiness, Download, GitBranch, Globe, Mail, MessageCircle, Moon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Download, Menu, Moon, Sun, X } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -17,6 +17,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 const team = read("src/data/team.json");
+const teamWords = read("src/data/team-page.json");
 const guide = read("src/data/guide.json");
 const site = read("src/data/site.json");
 const footerCopy = read("src/data/footer.json"); // shared with src/story/SiteFooter.tsx
@@ -49,11 +50,16 @@ const lightAt = indexCss.indexOf(":root {\n  /* White paper");
 const K_LIGHT = indexCss.slice(lightAt, indexCss.indexOf("\n}", lightAt) + 2);
 const K_DARK = indexCss.slice(indexCss.indexOf("@media screen {", indexCss.indexOf("/* dark:start")), indexCss.indexOf("/* dark:end */"));
 
+// The app's type styles (.t-display to .t-role), copied whole for the same reason.
+const typeAt = indexCss.indexOf(".t-display {");
+const TYPE = indexCss.slice(typeAt, indexCss.indexOf("\n}\n\nh1,", typeAt) + 2);
+
 // The page's own short names, defined from those tokens.
 const CSS = `
 :root{${TOKENS};--script-scale:1;--nav-h:4.5rem}
 ${K_LIGHT}
 ${K_DARK}
+${TYPE}
 *{box-sizing:border-box}
 html{background:var(--k-page);font-size:clamp(16px,11.2px + .3333vw,20px);scrollbar-color:var(--k-control) transparent}
 body{margin:0;background:var(--k-page);color:var(--k-ink);font:1rem/1.625 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -67,42 +73,61 @@ svg{flex-shrink:0}
 @media (min-width:1280px){.wrap{width:max(84%,min(100% - 4rem,75rem))}}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:var(--k-card);padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .top{position:sticky;top:0;z-index:10;background:var(--k-page)}
-.bar{display:flex;align-items:center;gap:0 .25rem;min-height:var(--nav-h)}
-.brand{display:inline-flex;align-items:center;gap:.625rem;min-height:44px;margin-right:auto;color:var(--k-ink);text-decoration:none;font-size:1.25rem;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:.25rem;height:var(--nav-h)}
+.brand{display:inline-flex;align-items:center;gap:.625rem;min-height:2.75rem;margin-right:auto;color:var(--k-ink);text-decoration:none;font-size:1.25rem;line-height:1.75rem;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+[lang=bn] .brand{font-size:1.328125rem}
 .brand b{color:var(--k-brand);font-weight:400}
 .bar nav{display:flex;align-items:center;gap:.25rem}
-.item{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .75rem;border:0;background:none;border-radius:999px;color:var(--k-ink);font:600 .875rem/1.375rem "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
-.item:hover,.item[aria-current=page]{text-decoration:underline}
-.item[hidden]{display:none}
+.item{position:relative;display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .75rem;border:0;background:none;border-radius:999px;color:var(--k-ink);font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
+.item:hover{text-decoration:underline}
+.bar nav .item[aria-current=page]::after{content:"";position:absolute;inset:auto .75rem 0;height:3px;border-radius:2px;background:var(--k-brand)}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:.75rem;min-height:3rem;padding:0 1.5rem;border:1px solid var(--k-control);border-radius:999px;color:var(--k-ink);font-weight:600;text-decoration:none;white-space:nowrap}
 .pill:hover{background:var(--k-soft)}
-.bar .pill{margin-left:.5rem;font-size:.875rem}
-@media (max-width:1023px){.bar{flex-wrap:wrap;padding-top:.75rem}.bar nav{order:9;width:100%;overflow-x:auto;margin:0 -.75rem}.bar .pill{display:none}.top{position:static}}
-@media (max-width:639px){[data-theme-button] span{display:none}}
+.langs{display:inline-flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--k-track)}
+.langs a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1rem;border-radius:999px;color:var(--k-ink);font-weight:600;text-decoration:none}
+.langs a:hover{text-decoration:underline}
+.langs a[aria-current]{background:var(--k-deep);color:var(--k-on-deep);text-decoration:none}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+[hidden]{display:none!important}
+.drop{position:relative}
+.drop-panel{position:absolute;top:calc(100% + .5rem);right:0;padding:.375rem;border:1px solid var(--k-line);border-radius:.875rem;background:var(--k-card);box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}
+.themes{display:grid;gap:.25rem;min-width:11rem}
+.themes button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:2.75rem;padding:0 .75rem;border:0;border-radius:.625rem;background:none;color:var(--k-ink);font-family:inherit;text-align:left;cursor:pointer}
+.themes button:hover{background:var(--k-soft)}
+.themes button[aria-pressed=true]{background:var(--k-track);font-weight:600}
+.themes button:not([aria-pressed=true]) svg{visibility:hidden}
+.desk{display:none;align-items:center;gap:.25rem}
+.desk .langs{margin:0 .75rem}
+.desk .pill{margin-left:.5rem}
+/* What takes focus stops below the sticky header. Not scroll-padding on html: that also moves the page for the header's own links. */
+main,:is(main,.foot) :is(a,button,summary){scroll-margin-top:calc(var(--nav-h) + 8px)}
+.phone{display:flex;align-items:center;gap:.25rem}
+.phone details>summary{margin-right:-.75rem}
+/* The open menu holds the language switch, so the header has room for the longer "Close"; the page behind stays put. */
+.phone:has(details[open])>a{display:none}
+@media (max-width:69.99rem){html:has(.phone details[open]){overflow:hidden}}
+@media (max-width:24rem){.phone details[open]>summary{gap:.25rem}}
+details[open]>summary .when-shut,details:not([open])>summary .when-open,:root:not([data-theme=dark]) .when-dark,:root[data-theme=dark] .when-light{display:none}
+.sheet{position:absolute;inset:100% 0 auto;overscroll-behavior:contain;max-height:calc(100dvh - var(--nav-h));overflow-y:auto;border-top:1px solid var(--k-line);background:var(--k-page);box-shadow:0 12px 24px rgb(0 0 0/.18)}
+.sheet .wrap{display:grid;gap:1.5rem;padding:.5rem 0 2rem}
+.sheet nav{display:grid;gap:0}
+.sheet nav a{display:flex;align-items:center;min-height:3.5rem;border-bottom:1px solid var(--k-line);color:var(--k-ink);font-weight:600;text-decoration:none}
+.sheet nav a[aria-current=page]{color:var(--k-brand);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
+.sheet p{margin:0 0 .5rem;font-weight:600}
+@media (min-width:70rem){:root{--nav-h:4.75rem}.desk{display:flex}.phone{display:none}}
+/* High-contrast mode drops backgrounds, which mark the current page and language here. */
+@media (forced-colors:active){.bar nav .item[aria-current=page]::after{background:LinkText;forced-color-adjust:none}.langs a[aria-current]{border:2px solid}.lime{border:1px solid}}
+@media (width<22.5rem){.brand b{display:none}.bar .item{gap:.25rem;padding:0 .375rem}.phone details>summary{margin-right:-.375rem}}
 main{padding-bottom:4rem}
 h1{margin:1.5rem 0 0;font-size:2.25rem;line-height:2.75rem;font-weight:700}
 @media (min-width:1024px){h1{margin-top:2.5rem;font-size:3.25rem;line-height:3.75rem}}
 h2{margin:0;font-size:1.75rem;line-height:2.25rem;font-weight:700}
 [lang=bn] h1,[lang=bn] h2{line-height:1.4}
 .lede{margin:.75rem 0 0;max-width:44rem;color:var(--k-muted);font-size:1.1875rem;line-height:1.6}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5rem 1.25rem;margin:2.5rem 0 0;padding:0}
-@media (min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3rem 2rem}}
-@media (max-width:419px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{display:flex;flex-direction:column;min-width:0}
-.card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;border-radius:1.125rem;background:var(--k-track)}
-@media (min-width:768px){.card img{aspect-ratio:1}}
-.card .body{display:flex;flex:1;flex-direction:column;padding-top:1rem}
-.card h3{margin:0;font-size:1.375rem;line-height:1.875rem;font-weight:600}
-.card .role{margin:.125rem 0 0;font-weight:600;color:var(--k-brand)}
-.card .bio{margin:.5rem 0 0;color:var(--k-muted)}
-.links{display:flex;flex-wrap:wrap;gap:0 .5rem;list-style:none;margin:.25rem 0 0 -.75rem;padding:0}
-.panel{display:grid;gap:1.5rem 4rem;margin-top:4rem;padding:2rem 1.25rem;background:var(--k-panel);border-radius:1.75rem}
-@media (min-width:1024px){.panel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;padding:3rem}}
-.panel p{margin:.75rem 0 0;max-width:44rem}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem}
-.btn{display:inline-flex;align-items:center;gap:.75rem;min-height:3.5rem;padding:0 1.5rem;border-radius:999px;background:var(--k-action);color:var(--k-on-action);text-decoration:none;font-size:1.0625rem;font-weight:600}
-.btn:hover{background:var(--k-action-hover)}
 .app{margin-top:1rem}
 .meta{color:var(--k-muted);font-size:.875rem}
 .inline{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-weight:600;text-decoration:none}
@@ -111,13 +136,14 @@ footer{margin-top:2rem;background:var(--k-deep);color:var(--k-on-deep)}
 .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 1.5rem;padding-top:3rem}
 .foot-about{grid-column:1/-1;min-width:0}
 .foot-about .name{display:flex;align-items:center;gap:.625rem;margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.025em;color:var(--k-on-deep)}
+[lang=bn] .foot-about .name{font-size:1.328125rem}
 .foot-about .name b{font-weight:400}
 .foot-about p{margin:1rem 0 0;color:var(--k-on-deep-muted)}
 .doodle{display:block;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
 .foot-village{margin-top:1.5rem;width:100%;aspect-ratio:2400/182;opacity:.75}
 .foot h3{margin:0;font-size:1rem;font-weight:600}
 .foot ul{list-style:none;margin:.25rem 0 0;padding:0;color:var(--k-on-deep-muted)}
-.foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--k-on-deep);text-decoration:none}
+.foot a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:var(--k-on-deep);text-decoration:none}
 .foot a:hover{text-decoration:underline}
 .foot section:last-child{grid-column:1/-1}
 @media (min-width:1024px){.foot{grid-template-columns:minmax(0,37.5rem) repeat(3,minmax(0,1fr));gap:0;padding-top:4rem}.foot-about{grid-column:auto;padding-right:2.5rem}.foot section:last-child{grid-column:auto}}
@@ -126,11 +152,62 @@ footer{margin-top:2rem;background:var(--k-deep);color:var(--k-on-deep)}
 @media (max-width:639px){.foot-grass{aspect-ratio:auto;height:3.75rem;-webkit-mask-size:cover;mask-size:cover}}
 `;
 
+/* The team page (Figma page "Team"). A person is a portrait with name, role and drawing beside it and the sentence below;
+   from 80rem the sentence moves beside the portrait too. --h is a drawing's height, so its crop scales with it. */
+const TEAM_CSS = `
+main{padding:0}
+footer{margin-top:0}
+main p{margin:0}
+main h1,main h2{margin:0}
+.panel h2{text-wrap:balance}
+.on-deep{background:var(--k-deep);color:var(--k-on-deep)}
+.on-deep :focus-visible{outline-color:var(--k-action-hover)}
+.band{overflow:hidden;padding-top:2.5rem}
+.band p{max-width:37.5rem;margin-top:.75rem;color:var(--k-on-deep-muted);text-wrap:pretty}
+.village{width:56.25rem;margin:2rem 0 0 calc(100% - 38.75rem);aspect-ratio:2400/182;opacity:.9}
+.people{display:grid;align-items:start;gap:2.5rem;padding:3rem 0 3.5rem}
+.person{--h:2.75rem;display:grid;grid-template:"photo who" auto "photo art" 1fr "about about" auto/7.5rem minmax(0,1fr);gap:.75rem 1rem}
+.person img{grid-area:photo;display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:.875rem;background:var(--k-track);filter:var(--k-photo)}
+.who{grid-area:who}
+.who p{margin-top:.25rem;color:var(--k-brand);font-weight:600}
+.about{grid-area:about}
+/* A frame that crops its drawing. Cropping with the mask's own size and position breaks thin lines into dashes in Chrome. */
+.art{grid-area:art;align-self:end;margin-top:-.5rem;overflow:hidden;width:calc(var(--h)*2.5);max-width:100%;height:var(--h);opacity:.75}
+.art::before{content:"";display:block;height:100%;background:currentColor;-webkit-mask:var(--m) 0 0/contain no-repeat;mask:var(--m) 0 0/contain no-repeat}
+.art-harvest::before{width:calc(var(--h)*6.875);height:calc(var(--h)*1.16);margin:calc(var(--h)*-.158) 0 0 calc(var(--h)*-2.47)}
+.art-market::before{width:calc(var(--h)*4.25);margin-left:calc(var(--h)*-1.25)}
+.art-store{opacity:.55}
+.out{display:inline-flex;align-items:center;gap:.75rem;min-height:3rem;margin-top:.75rem;text-decoration:none}
+.out:hover{text-decoration:underline}
+.panel{position:relative;margin-bottom:4rem;padding:2rem 1.5rem;border-radius:1.25rem;overflow:hidden}
+.panel .t-body{max-width:35rem;margin-top:1rem;color:var(--k-on-deep-muted);text-wrap:pretty}
+.panel .actions{margin-top:1.5rem}
+.panel .doodle{width:100%;max-width:36rem;margin:2rem 0 0 auto;aspect-ratio:1200/201;opacity:.9}
+.lime{display:inline-flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:3.5rem;padding:.5rem .5rem .5rem 1.5rem;border-radius:999px;background:var(--k-action);color:var(--k-on-action);text-decoration:none;transition:background-color .15s}
+.lime:hover{background:var(--k-action-hover)}
+.lime:active{background:var(--k-action-pressed)}
+.lime span{display:grid;place-items:center;flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:999px;background:var(--k-on-action);color:var(--k-action)}
+.ghost{display:inline-flex;align-items:center;gap:.75rem;min-height:3.125rem;padding:.5rem 1.5rem;border:1px solid var(--k-line-deep);border-radius:999px;color:inherit;text-decoration:none}
+.ghost:hover{background:rgb(255 255 255/.1)}
+@media (max-width:22.75rem){.panel{padding:2rem 1.25rem}}
+@media (min-width:30rem){.village{width:145.83vw;margin-left:-2.7vw}}
+@media (min-width:40rem){.panel{padding:3rem}}
+@media (min-width:48rem){.people{grid-template-columns:repeat(2,minmax(0,1fr));gap:3rem 2.5rem}}
+@media (min-width:64rem){.band{padding-top:4rem}.band p{margin-top:1rem}.village{margin-top:0}.people{gap:4rem;padding:4.5rem 0 6rem}.person{--h:4rem;grid-template-columns:10rem minmax(0,1fr)}.panel{margin-bottom:6rem}}
+@media (min-width:80rem){
+.person{grid-template:"photo who" auto "photo about" auto "photo art" 1fr/15rem minmax(0,1fr);column-gap:1.5rem}
+.who p{font-size:1rem;line-height:1.625rem}
+[lang=bn] .who p{font-size:1.0625rem;line-height:1.875rem}
+.panel{padding:4rem}
+.panel .doodle{position:absolute;right:0;bottom:.5rem;width:48.2%;max-width:none;margin:0}
+}
+`;
+
 const GUIDE_CSS = `
 .guide{display:grid;gap:0 4rem;align-items:start}
 @media (min-width:1024px){.guide{grid-template-columns:15rem minmax(0,1fr)}.toc{position:sticky;top:calc(var(--nav-h) + 24px);grid-row:1/span 2;padding-top:2.5rem}}
 .guide header{grid-column:-2/-1;border-bottom:1px solid var(--k-line);padding-bottom:1.5rem}
-.toc h2{margin:1.5rem 0 .5rem;font-size:1rem;line-height:1.5}
+.toc h2{margin:1.5rem 0 .5rem;font-size:1rem;line-height:1.625}
 .toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--k-line)}
 .toc a{display:flex;align-items:center;min-height:44px;padding:4px 1rem;color:var(--k-muted);text-decoration:none;font-size:.875rem;font-weight:500}
 .toc a:hover{color:var(--k-ink);text-decoration:underline}
@@ -162,40 +239,30 @@ const GUIDE_CSS = `
 
 const COPY = {
   en: {
-    skip: "Skip to content", other: "বাংলা", otherLang: "bn",
+    skip: "Skip to content",
     nav: { docs: "Whitepaper", guide: "User guide", team: "Team" },
     app: "Get the Android app", appMeta: `About ${site.apk_size_mb} MB · Android ${site.android_min} or newer`, older: "For older phones (32-bit)",
-    open: "Open KrishiNexus OS", theme: "Dark theme", login: "Log in",
+    login: "Log in", home: "KrishiNexus OS, overview", main: "Main", menu: "Menu", close: "Close", language: "Language",
+    theme: "Theme", themes: { light: "Light", dark: "Dark", device: "Same as device" },
     teamTitle: "Team Heat Wave · the people behind KrishiNexus OS",
-    teamLede: "The people building KrishiNexus OS: five builders in Bangladesh and an advisor who joins online.",
     teamDescription: "Team Heat Wave builds KrishiNexus OS, an AI system that helps Bangladeshi farmers sell at a fair price, find cold storage and harvest before floods.",
-    aboutTitle: "What we are building",
-    about: "KrishiNexus OS listens to a farmer's question in their own dialect and answers with a decision: grade the crop, sell on a shared truck past the middlemen, keep it in cold storage with credit, or harvest before a flood. Buyers bid in the open, drivers deliver, and the bank holds the payment until delivery.",
-    portrait: (name) => `Portrait of ${name}`, on: (name, network) => `${name} on ${network}`,
+    portrait: (name) => `Portrait of ${name}`, on: (name, network) => `${name} on ${network}`, newTab: "opens in a new tab",
     guideDescription: "How to use KrishiNexus, step by step, for farmers, buyers, truck drivers, co-ops, cold stores and banks: accounts and data, live tracking, and the Android app.",
   },
   bn: {
-    skip: "মূল অংশে যান", other: "English", otherLang: "en",
+    skip: "মূল অংশে যান",
     nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" },
     app: "অ্যান্ড্রয়েড অ্যাপ নিন", appMeta: `প্রায় ${bnDigits(site.apk_size_mb)} এমবি · অ্যান্ড্রয়েড ${bnDigits(site.android_min)} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
-    open: "কৃষিনেক্সাস ওএস খুলুন", theme: "গাঢ় থিম", login: "লগইন",
+    login: "লগইন", home: "কৃষিনেক্সাস ওএস, প্রথম পাতা", main: "প্রধান", menu: "মেনু", close: "বন্ধ করুন", language: "ভাষা",
+    theme: "থিম", themes: { light: "হালকা", dark: "গাঢ়", device: "ডিভাইস অনুযায়ী" },
     teamTitle: "টিম হিট ওয়েভ · কৃষিনেক্সাস ওএসের পেছনের মানুষেরা",
-    teamLede: "কৃষিনেক্সাস ওএস যাঁরা তৈরি করছেন: বাংলাদেশে পাঁচজন নির্মাতা, আর অনলাইনে যুক্ত একজন উপদেষ্টা।",
     teamDescription: "টিম হিট ওয়েভ কৃষিনেক্সাস ওএস তৈরি করছে: একটি এআই ব্যবস্থা, যা বাংলাদেশের কৃষককে ন্যায্য দামে বেচতে, হিমাগারে জায়গা পেতে আর বন্যার আগে ফসল তুলতে সাহায্য করে।",
-    aboutTitle: "আমরা যা তৈরি করছি",
-    about: "কৃষিনেক্সাস ওএস কৃষকের নিজের ভাষায় প্রশ্ন শোনে আর সিদ্ধান্ত দেয়: ফসল গ্রেড, মধ্যস্বত্বভোগী এড়িয়ে যৌথ ট্রাকে বিক্রি, ঋণসহ হিমাগারে রাখা, বা বন্যার আগে ধান কাটা। ক্রেতারা খোলাখুলি দর দেন, চালক পৌঁছে দেন, আর ডেলিভারি পর্যন্ত ব্যাংক টাকা আটকে রাখে।",
-    portrait: (name) => `${name}-এর প্রতিকৃতি`, on: (name, network) => `${network}-এ ${name}`,
+    portrait: (name) => `${name}-এর প্রতিকৃতি`, on: (name, network) => `${network}-এ ${name}`, newTab: "নতুন ট্যাবে খোলে",
     guideDescription: "কৃষিনেক্সাস ধাপে ধাপে ব্যবহারের নিয়ম: কৃষক, ক্রেতা, ট্রাকচালক, সমবায়, হিমাগার ও ব্যাংকের জন্য; অ্যাকাউন্ট ও তথ্য, লাইভ ট্র্যাকিং আর অ্যান্ড্রয়েড অ্যাপ।",
   },
 };
 
-const LINKS = {
-  github: { icon: GitBranch, label: "GitHub" },
-  linkedin: { icon: BriefcaseBusiness, label: "LinkedIn" },
-  facebook: { icon: MessageCircle, label: "Facebook" },
-  website: { icon: Globe, label: "Website" },
-  email: { icon: Mail, label: "Email" },
-};
+const NETWORKS = { github: "GitHub", linkedin: "LinkedIn", facebook: "Facebook", website: "Website", email: "Email" };
 
 /** /team/ and /team/bn/ (or the guide's pair): English at the base path, Bangla under bn/. */
 const pathFor = (base, lang) => (lang === "bn" ? `${base}bn/` : base);
@@ -224,11 +291,36 @@ ${group(f.showcase, [`<li>${esc(f.event)}</li>`])}
 </footer>`;
 }
 
-function page({ lang, base, current, title, description, jsonLd = "", css = "", main }) {
+const LANGS = [["bn", "বাংলা"], ["en", "English"]];
+
+/** The static twin of src/components/Navbar.tsx. The menus are <details>, so they open without JavaScript; public/theme.js
+ *  shows the theme choices, closes a menu on Escape or a press outside, and remembers the language. */
+function header(lang, base) {
+  const c = COPY[lang];
+  const [other, otherName] = LANGS.find(([code]) => code !== lang);
+  const nav = [[pathFor("/guide/", lang), c.nav.guide], ["/docs", c.nav.docs], [pathFor("/team/", lang), c.nav.team]];
+  const links = (cls) => `<nav aria-label="${esc(c.main)}">${nav.map(([href, label]) => `<a${cls} href="${href}"${href === pathFor(base, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>`;
+  const langs = `<div class="langs t-small" role="group" aria-label="${esc(c.language)}">${LANGS.map(([code, name]) => `<a href="${pathFor(base, code)}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ""}>${name}</a>`).join("")}</div>`;
+  const themes = `<div class="themes" role="group" aria-label="${esc(c.theme)}">${Object.entries(c.themes).map(([value, label]) => `<button class="t-small" type="button" data-theme-choice value="${value}">${esc(label)} ${icon(Check)}</button>`).join("")}</div>`;
+  const swap = (cls, Icon) => icon(Icon, 20).replace('class="', `class="${cls} `);
+  return `<header class="top"><div class="wrap bar">
+<a class="brand" href="/" aria-label="${esc(c.home)}">${WORDMARK}<span>${brand(lang)}</span></a>
+<div class="desk">${links(' class="item t-small"')}${langs}
+<details class="drop" data-themes hidden><summary class="item t-small">${swap("when-light", Sun)}${swap("when-dark", Moon)}${esc(c.theme)}</summary><div class="drop-panel">${themes}</div></details>
+<a class="pill t-small" href="/login">${esc(c.login)}</a></div>
+<div class="phone"><a class="item t-small" href="${pathFor(base, other)}" hreflang="${other}" lang="${other}">${otherName}</a>
+<details><summary class="item t-small"><span class="when-shut">${esc(c.menu)}</span><span class="when-open">${esc(c.close)}</span>${swap("when-shut", Menu)}${swap("when-open", X)}</summary>
+<div class="sheet"><div class="wrap">${links("")}
+<a class="pill" href="/login">${esc(c.login)}</a>
+<div><p class="t-small">${esc(c.language)}</p>${langs}</div>
+<div data-themes hidden><p class="t-small">${esc(c.theme)}</p>${themes}</div></div></div></details></div>
+</div></header>`;
+}
+
+function page({ lang, base, title, description, jsonLd = "", css = "", mainClass = "", main }) {
   const c = COPY[lang];
   const url = `${ORIGIN}${pathFor(base, lang)}`;
   const image = `${ORIGIN}/icons/Icon-512.png`;
-  const nav = [[pathFor("/guide/", lang), c.nav.guide], ["/docs", c.nav.docs], [pathFor("/team/", lang), c.nav.team]];
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -260,14 +352,8 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>\n` : ""}<style
 </head>
 <body>
 <a class="skip" href="#main">${esc(c.skip)}</a>
-<header class="top"><div class="wrap bar">
-<a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>${brand(lang)}</span></a>
-<nav aria-label="Main">${nav.map(([href, label]) => `<a class="item" href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>
-<a class="item" href="${pathFor(base, c.otherLang)}" hreflang="${c.otherLang}" lang="${c.otherLang}">${c.other}</a>
-<button class="item" type="button" data-theme-button hidden aria-label="${esc(c.theme)}">${icon(Moon, 20)}<span>${esc(c.theme)}</span></button>
-<a class="pill" href="/login">${esc(c.login)}</a>
-</div></header>
-<main id="main" class="wrap">
+${header(lang, base)}
+<main id="main"${mainClass && ` class="${mainClass}"`}>
 ${main}
 </main>
 ${footer(lang)}
@@ -284,15 +370,14 @@ const appButtons = (lang) => {
 function teamPage(lang) {
   const c = COPY[lang];
   const other = lang === "bn" ? "en" : "bn";
-  const cards = team.members.map((m) => {
-    const name = m.name[lang];
-    const links = m.links.map((link) => {
-      const kind = LINKS[link.type] ?? LINKS.website;
-      return `<li><a class="item" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.on(name, kind.label))}">${icon(kind.icon)} ${kind.label}</a></li>`;
-    }).join("");
-    return `<article class="card">
-<img src="${m.photo_small}" srcset="${m.photo_small} 320w, ${m.photo} 640w" sizes="(min-width: 768px) 28vw, (min-width: 420px) 46vw, 92vw" width="640" height="800" loading="lazy" decoding="async" alt="${esc(c.portrait(name))}">
-<div class="body"><h3>${esc(name)}</h3><p class="role">${esc(m.role[lang])}</p><p class="bio">${esc(m.bio[lang])}</p>${links ? `<ul class="links">${links}</ul>` : ""}</div>
+  const people = team.members.map((m, i) => {
+    const words = teamWords.members[m.slug];
+    const links = m.links.map((link) => `<a class="out t-button" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(words.links?.[link.type]?.[lang] ?? c.on(m.name[lang], NETWORKS[link.type] ?? link.type))}${icon(ArrowUpRight, 20)}<span class="sr"> (${esc(c.newTab)})</span></a>`).join("");
+    return `<article class="person">
+<img src="${m.photo_small}" srcset="${m.photo_small} 320w, ${m.photo} 640w" sizes="(min-width: 80rem) 17vw, (min-width: 64rem) 10rem, 7.5rem" width="640" height="800"${i > 1 ? ' loading="lazy"' : ""} decoding="async" alt="${esc(c.portrait(m.name[lang]))}">
+<div class="who"><h2 class="t-h3">${esc(m.name[lang])}</h2><p class="t-small">${esc(words.role[lang])}</p></div>
+<div class="about"><p class="t-body">${esc(words.about[lang])}</p>${links}</div>
+<span class="art art-${words.drawing}" style="--m:url(/doodles/${words.drawing}.webp)" aria-hidden="true"></span>
 </article>`;
   }).join("\n");
   const jsonLd = JSON.stringify({
@@ -305,25 +390,29 @@ function teamPage(lang) {
       "@type": "Person",
       name: m.name[lang],
       alternateName: m.name[other],
-      jobTitle: m.role[lang],
+      jobTitle: teamWords.members[m.slug].role[lang],
       image: `${ORIGIN}${m.photo}`,
       sameAs: m.links.map((link) => link.url),
     })),
   }).replace(/</g, "\\u003c");
-  const main = `<section aria-labelledby="team-heading">
-<h1 id="team-heading">${esc(lang === "bn" ? "টিম হিট ওয়েভ" : team.team)}</h1>
-<p class="lede">${esc(c.teamLede)}</p>
-<div class="grid">
-${cards}
-</div>
+  const main = `<section class="band on-deep" aria-labelledby="team-heading">
+<div class="wrap"><h1 id="team-heading" class="t-display">${esc(lang === "bn" ? "টিম হিট ওয়েভ" : team.team)}</h1>
+<p class="t-lead">${esc(teamWords.lede[lang])}</p>
+<span class="doodle village" style="--m:url(/doodles/village.webp)" aria-hidden="true"></span></div>
 </section>
-<section class="panel" aria-labelledby="about-heading">
-<div><h2 id="about-heading">${esc(c.aboutTitle)}</h2>
-<p>${esc(c.about)}</p></div>
-<div><div class="actions"><a class="btn" href="/">${esc(c.open)} ${icon(ArrowRight, 20)}</a></div>
-${appButtons(lang)}</div>
-</section>`;
-  return page({ lang, base: "/team/", current: "/team/", title: c.teamTitle, description: c.teamDescription, jsonLd, main });
+<div class="wrap">
+<div class="people">
+${people}
+</div>
+<section class="panel on-deep" aria-labelledby="about-heading">
+<h2 id="about-heading" class="t-h2">${esc(teamWords.aboutTitle[lang])}</h2>
+<p class="t-body">${esc(teamWords.about[lang])}</p>
+<div class="actions"><a class="lime t-button" href="/#run-title">${esc(teamWords.run[lang])}<span aria-hidden="true">${icon(ArrowRight, 20)}</span></a>
+<a class="ghost t-button" href="/docs">${esc(teamWords.docs[lang])}${icon(ArrowRight, 20)}</a></div>
+<span class="doodle" style="--m:url(/doodles/harvest.webp)" aria-hidden="true"></span>
+</section>
+</div>`;
+  return page({ lang, base: "/team/", title: c.teamTitle, description: c.teamDescription, jsonLd, css: TEAM_CSS, main });
 }
 
 function guidePage(lang) {
@@ -345,7 +434,7 @@ function guidePage(lang) {
 ${g.sections.map((s) => `<section id="${s.id}" aria-labelledby="${s.id}-heading"><h2 id="${s.id}-heading">${esc(s.title)}</h2>${s.blocks.map(block).join("")}</section>`).join("\n")}
 </div>
 </article>`;
-  return page({ lang, base: "/guide/", current: "/guide/", title: `${g.title} · KrishiNexus OS`, description: c.guideDescription, css: GUIDE_CSS, main });
+  return page({ lang, base: "/guide/", title: `${g.title} · KrishiNexus OS`, description: c.guideDescription, css: GUIDE_CSS, mainClass: "wrap", main });
 }
 
 const written = {};
@@ -355,6 +444,7 @@ function write(rel, text) {
   written[rel] = text;
 }
 
+assert.deepEqual(Object.keys(teamWords.members), team.members.map((m) => m.slug), "team-page.json and team.json list different people");
 for (const lang of ["en", "bn"]) {
   write(`${pathFor("team/", lang)}index.html`, teamPage(lang));
   write(`${pathFor("guide/", lang)}index.html`, guidePage(lang));
@@ -390,12 +480,16 @@ for (const lang of ["en", "bn"]) {
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
   assert.equal(ld["@type"], "Organization");
   assert.equal(ld.member.length, team.members.length);
-  assert.equal((html.match(/<article class="card">/g) ?? []).length, team.members.length);
+  assert.equal((html.match(/<article class="person">/g) ?? []).length, team.members.length);
 }
 assert.ok(K_LIGHT.includes("--k-page: #f0f2dd") && K_DARK.includes("--k-page: #0e211a") && K_DARK.trimEnd().endsWith("}"), "the light or dark k-* palette was not found in src/index.css");
+assert.ok(TYPE.includes(".t-role") && TYPE.split("{").length === TYPE.split("}").length, "the type styles were not copied whole from src/index.css");
+for (const { drawing } of Object.values(teamWords.members)) assert.ok(existsSync(join(root, "public/doodles", `${drawing}.webp`)), `no drawing called ${drawing}`);
 assert.ok(tokens.length > 0, "no --color-* tokens found in src/index.css @theme");
-const known = new Set(tokens.map(([, name]) => name));
-for (const [, name] of (CSS + GUIDE_CSS).matchAll(/var\((--color-[\w-]+)\)/g)) assert.ok(known.has(name), `inline CSS uses ${name}, which is not defined in src/index.css @theme`);
+const css = CSS + TEAM_CSS + GUIDE_CSS;
+const defined = new Set(["--m", ...[...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name)]); // --m is set inline, one drawing each
+for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(defined.has(name), `inline CSS uses ${name}, which is not defined in src/index.css`);
+for (const [, name] of Object.values(written).join("").matchAll(/[" ](t-[\w-]+)(?=[" ][^<]*>)/g)) assert.ok(TYPE.includes(`.${name} {`), `a page uses the type style ${name}, which is not defined in src/index.css`);
 // The dev server prerenders before any build exists; there the font check has nothing to read, so it applies to builds only.
 if (builtCss) assert.ok(fontFaces.includes("Anek Bangla"), "no Anek Bangla @font-face found in dist/assets");
 assert.deepEqual(JSON.parse(readFileSync(join(dist, "team/team.json"), "utf8")), team);

@@ -35,7 +35,7 @@ export function Wordmark({ onGreen = false, compact = false, markOnly = false }:
   const lang = useAppState((s) => s.lang);
   const [name, os] = lang === "bn" ? ["কৃষিনেক্সাস", "ওএস"] : ["KrishiNexus", "OS"];
   return (
-    <Link to="/" className={cn("flex min-h-11 shrink-0 items-center gap-2.5 no-underline", onGreen ? "text-k-on-deep" : "text-k-ink")} aria-label="KrishiNexus OS, overview">
+    <Link to="/" className={cn("flex min-h-11 shrink-0 items-center gap-2.5 no-underline", onGreen ? "text-k-on-deep" : "text-k-ink")} aria-label={lang === "bn" ? "কৃষিনেক্সাস ওএস, প্রথম পাতা" : "KrishiNexus OS, overview"}>
       <Mark onGreen={onGreen} className={markOnly ? "size-8 max-sm:size-9" : undefined} />
       <span className={cn("text-xl font-bold tracking-tight whitespace-nowrap", compact && "max-[22.5rem]:hidden", markOnly && "max-sm:hidden")}>{name} <span className={cn("font-normal max-[22.5rem]:hidden", onGreen ? "text-k-on-deep-muted" : "text-k-brand")}>{os}</span></span>
     </Link>

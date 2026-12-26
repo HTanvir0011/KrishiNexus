@@ -504,7 +504,8 @@ versions `v1.0` → `v1.2-dspy-optimized`; agents read decision parameters from 
   - emerald is the brand teal-green #0B4A46 (700), slate a warm neutral, amber the mustard, rose the danger red, sky a blue-grey for info, violet the same as sky until it is removed;
   - new code uses the semantic aliases: `brand`, `accent`, `ink`, `muted`, `line`, `canvas`, `danger`;
   - lime (`accent`) is a fill for the one main action of a screen, never text; mustard (amber-400) marks the farmer's share and warnings, and amber text uses 700;
-  - the `/guide` and `/team` prerender (`scripts/prerender.mjs`) copies the `--color-*` tokens and the light and dark `k-*` palettes from `index.css`.
+  - the `/guide` and `/team` prerender (`scripts/prerender.mjs`) copies the `--color-*` tokens, the light and dark `k-*` palettes and the `.t-*` type styles from `index.css`. Its header is the static twin of `Navbar.tsx`.
+    The team page takes names, photos and links from `data/team.json` (also served at `/team/team.json` for the mobile app) and its words and drawings from `data/team-page.json`.
   - Surfaces: `--color-canvas` #F0F2DD, `.surface` bordered cards, `.well` obsidian #0A1714. `.well` and `.on-dark` stay dark in both themes, `.on-paper` stays light.
   - The public pages, the login and the workspace frame use the `k-*` tokens (light and dark, from the approved Figma page) and `t-*` type classes, in the same file.
     `public/theme.js` sets `data-theme="dark"` on `<html>` before the first paint (a file, because the page CSP allows no inline script) and `App.tsx` keeps it

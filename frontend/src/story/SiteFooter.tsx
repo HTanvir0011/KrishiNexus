@@ -10,7 +10,7 @@ import { Doodle } from "./Doodles";
 import { WRAP } from "./parts";
 
 // The words are in src/data/footer.json, which scripts/prerender.mjs also reads for the static pages.
-const LINK = "inline-flex min-h-11 items-center text-k-on-deep no-underline underline-offset-4 hover:underline";
+const LINK = "inline-flex min-h-11 min-w-11 items-center text-k-on-deep no-underline underline-offset-4 hover:underline";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (

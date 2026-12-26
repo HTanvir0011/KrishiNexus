@@ -1,0 +1,65 @@
+{
+  "note": "Words and drawings of the website's /team/ page (scripts/prerender.mjs). Names, photos and links come from team.json, which the mobile app also reads: its roles and bios are the app's own wording. A new person in team.json needs an entry here too, or the build stops; a new link may have its own words under `links`, or it reads \"<name> on <network>\". `drawing` names a file in public/doodles/. `run` repeats the overview's main button (src/story/HeroSection.tsx).",
+  "lede": {
+    "en": "The people building KrishiNexus OS: five builders in Bangladesh and an advisor who joins online.",
+    "bn": "বাংলাদেশ থেকে কৃষিনেক্সাস ওএস তৈরি করছেন পাঁচজন, অনলাইনে সঙ্গে আছেন একজন উপদেষ্টা।"
+  },
+  "aboutTitle": { "en": "What we are building", "bn": "আমরা যা তৈরি করছি" },
+  "about": {
+    "en": "A farmer asks a question in their own dialect. AI agents compare a trader’s offer, a shared truck and cold storage, and show the flood risk. The farmer decides. Buyers bid in the open and drivers deliver.",
+    "bn": "কৃষক নিজের আঞ্চলিক ভাষায় প্রশ্ন করেন। এআই সহকারীরা ফড়িয়ার দাম, যৌথ ট্রাক আর হিমাগারের হিসাব পাশাপাশি দেখায়, বন্যার ঝুঁকিও জানায়। সিদ্ধান্ত নেন কৃষক। ক্রেতারা খোলাখুলি দর দেন, চালক পৌঁছে দেন।"
+  },
+  "run": { "en": "See what each choice pays", "bn": "কোন পথে কত টাকা, দেখুন" },
+  "docs": { "en": "Read the whitepaper", "bn": "শ্বেতপত্র পড়ুন" },
+  "members": {
+    "tanvir-hossin": {
+      "drawing": "harvest",
+      "role": { "en": "Team lead, product and architecture", "bn": "দলনেতা, প্রোডাক্ট ও আর্কিটেকচার" },
+      "about": {
+        "en": "Leads the team and the whole build, from the AI agents to the live demo. Keeps the farmer’s decision at the centre.",
+        "bn": "এআই সহকারী থেকে চালু ডেমো পর্যন্ত পুরো কাজে দলের নেতৃত্ব দেন। সবকিছুর কেন্দ্রে রাখেন কৃষকের সিদ্ধান্ত।"
+      },
+      "links": { "github": { "en": "Tanvir on GitHub", "bn": "গিটহাবে তানভীর" } }
+    },
+    "md-omar-faruk": {
+      "drawing": "plants",
+      "role": { "en": "AI and ML engineer", "bn": "এআই ও এমএল ইঞ্জিনিয়ার" },
+      "about": {
+        "en": "Works on the models behind each answer: regional speech, finding facts and grading crops, and the tests that measure them.",
+        "bn": "প্রতিটি উত্তরের পেছনের মডেল নিয়ে কাজ করেন: আঞ্চলিক ভাষা বোঝা, তথ্য খোঁজা আর ফসলের মান যাচাই। মডেলগুলো কতটা ভালো কাজ করে, তা-ও পরীক্ষা করেন।"
+      }
+    },
+    "md-abdur-rahman": {
+      "drawing": "market",
+      "role": { "en": "Full-stack and backend developer", "bn": "ফুল-স্ট্যাক ও ব্যাকএন্ড ডেভেলপার" },
+      "about": {
+        "en": "Builds the server side: the marketplace, the demo payments held until delivery, and the services the AI agents call.",
+        "bn": "সার্ভারের অংশ তৈরি করেন: বাজার, ডেলিভারি পর্যন্ত ডেমো লেনদেনের টাকা আটকে রাখার ব্যবস্থা, আর এআই সহকারীরা যেসব সেবা ব্যবহার করে।"
+      }
+    },
+    "mohammed-mahmud-parvez": {
+      "drawing": "truck",
+      "role": { "en": "Full-stack developer", "bn": "ফুল-স্ট্যাক ডেভেলপার" },
+      "about": {
+        "en": "Builds the screens that farmers, buyers and drivers use, on the web and on the phone.",
+        "bn": "কৃষক, ক্রেতা ও চালক ওয়েবে আর ফোনে যেসব স্ক্রিন ব্যবহার করেন, সেগুলো তৈরি করেন।"
+      }
+    },
+    "md-morsalin": {
+      "drawing": "desk",
+      "role": { "en": "Full-stack and backend developer", "bn": "ফুল-স্ট্যাক ও ব্যাকএন্ড ডেভেলপার" },
+      "about": {
+        "en": "Works across the whole system: connects its parts, puts the site online and runs the checks that keep the demo honest.",
+        "bn": "পুরো সিস্টেম জুড়ে কাজ করেন: নানা অংশ জোড়া দেন, সাইট অনলাইনে তোলেন, আর ডেমোতে যা দেখানো হয় তা ঠিক কি না, পরীক্ষা করেন।"
+      }
+    },
+    "md-rifat": {
+      "drawing": "store",
+      "role": { "en": "Advisor, farming and network expert", "bn": "উপদেষ্টা, কৃষি ও নেটওয়ার্ক বিশেষজ্ঞ" },
+      "about": {
+        "en": "Advises on Bangladesh’s farm supply chain and on networks for villages. Joins the team online.",
+        "bn": "বাংলাদেশের কৃষিপণ্য সরবরাহ ব্যবস্থা আর গ্রামের নেটওয়ার্ক নিয়ে পরামর্শ দেন। দলের সঙ্গে অনলাইনে যুক্ত।"
+      }
+    }
+  }
+}
