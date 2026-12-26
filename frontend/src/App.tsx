@@ -160,9 +160,8 @@ export default function App() {
     document.documentElement.lang = lang === "bn" ? "bn" : "en";
   }, [lang]);
 
-  // The overview, login and sign-up have a dark palette; every other page stays light. A visitor who opens the workspace
-  // without an account sees the login page there. index.html does the same for the first three before first paint.
-  const dark = useDark() && (route.page === "story" || route.page === "login" || route.page === "signup" || (workspace && authChecked && !user));
+  // public/theme.js does the same before the first paint.
+  const dark = useDark();
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (dark) root.dataset.theme = "dark";
@@ -183,8 +182,8 @@ export default function App() {
           {route.page === "login" && <LoginPage />}
           {route.page === "signup" && <SignupPage />}
           {route.page === "guide" && <GuidePage />}
-          {route.page === "os" && <Gate><OsPage view={route.view} /></Gate>}
-          {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} /></Gate>}
+          {route.page === "os" && <Gate><OsPage view={route.view} rest={route.rest} /></Gate>}
+          {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} rest={route.rest} /></Gate>}
           {route.page === "docs" && <DocsShell />}
         </Suspense>
       </PageBoundary>

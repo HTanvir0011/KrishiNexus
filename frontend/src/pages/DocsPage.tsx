@@ -34,7 +34,7 @@ export function DocsPage() {
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
-    const navH = document.querySelector("header")?.offsetHeight ?? 51;
+    const navH = document.querySelector("header")?.offsetHeight ?? 76;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
@@ -54,8 +54,8 @@ export function DocsPage() {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-x-10 gap-y-6 pb-24 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <header className="min-w-0 max-w-[980px] border-b border-line pb-6 lg:col-start-2 lg:row-start-1">
+    <div className="grid w-full grid-cols-1 gap-x-16 gap-y-8 pb-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <header className="min-w-0 max-w-[72rem] border-b border-line pb-6 lg:col-start-2 lg:row-start-1">
         <ModelStatusStrip />
       </header>
 
@@ -72,7 +72,7 @@ export function DocsPage() {
                 <li key={s.id} className="shrink-0">
                   <button type="button" onClick={() => jump(s.id)} aria-current={on ? "location" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors",
+                      "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
                       "lg:-ml-px lg:min-h-0 lg:w-full lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l-2 lg:px-4 lg:py-2 lg:text-left lg:whitespace-normal",
                       on
                         ? "bg-emerald-50 text-emerald-800 border-emerald-700/25 lg:border-emerald-700 lg:bg-transparent lg:text-brand"
@@ -92,7 +92,7 @@ export function DocsPage() {
         </nav>
       </aside>
 
-      <div className="min-w-0 max-w-[980px] space-y-16 lg:col-start-2 lg:row-start-2">
+      <div className="min-w-0 max-w-[72rem] space-y-16 lg:col-start-2 lg:row-start-2">
         {SECTIONS.map((s) => (
           <section key={s.id} id={s.id} ref={(el) => { refs.current[s.id] = el; }} className="scroll-mt-[calc(var(--nav-h)+24px)]">
             <div className="mb-5 flex items-start gap-3">

@@ -119,7 +119,7 @@ export function CameraDialog({ open, onClose, onCapture, onGallery, onPhoneCamer
             className="grid size-11 place-items-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink"><X className="size-5" aria-hidden /></button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col justify-center bg-obsidian">
+        <div className="flex min-h-0 flex-1 flex-col justify-center bg-obsidian on-dark">
           {problem ? (
             <div role="alert" className="grid gap-3 p-6 text-center text-white">
               <p lang="bn" className="m-0 text-base">{problem.bn}</p>

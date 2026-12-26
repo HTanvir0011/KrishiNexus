@@ -17,8 +17,8 @@ export function Alerts() {
   const c = useCopy(COPY);
   const alerts = useAppState((s) => s.alerts);
   return (
-    // On phones the workspace has a bottom navigation bar, so toasts sit above it (and above the home indicator).
-    <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2 max-sm:bottom-[calc(5rem_+_env(safe-area-inset-bottom))] print:hidden" aria-live="polite">
+    // Below 1024 px a page of the workspace may have its buttons in a bar at the foot, so toasts sit above it (and above the home indicator).
+    <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2 max-lg:bottom-[calc(6rem_+_env(safe-area-inset-bottom))] print:hidden" aria-live="polite">
       {alerts.map((alert) => {
         const { Icon, color } = TONE[alert.tone];
         return (

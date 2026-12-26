@@ -6,6 +6,7 @@ import { Button } from "../components/ui";
 import guide from "../data/guide.json";
 import { Link } from "../lib/router";
 import { Hero } from "../story/Hero";
+import { WRAP } from "../story/parts";
 import { useAppState } from "../state/store";
 
 interface Block {
@@ -66,9 +67,9 @@ export function GuidePage() {
   }, []);
 
   return (
-    <main id="main" lang={lang} className="guide">
-      <Hero id="guide-title" title={g.title} lede={g.lede} photos={["paddy-village"]} />
-      <div className="mx-auto grid max-w-[1320px] gap-x-12 px-[5%] pt-8 pb-20 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <main id="main" lang={lang} className="story guide">
+      <Hero id="guide-title" title={g.title} lede={g.lede} photo="paddy-village" focus="object-[60%_45%]" />
+      <div className={`${WRAP} grid gap-x-16 pt-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:pt-12`}>
       <header className="min-w-0 border-b border-line pb-6 lg:col-start-2">
         <div className="flex flex-wrap items-center gap-3 print:hidden">
           <Button variant="ghost" className="min-h-11" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> {g.print}</Button>

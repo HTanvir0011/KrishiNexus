@@ -9,7 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ArrowRight, BriefcaseBusiness, Download, GitBranch, Globe, Mail, MessageCircle } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Download, GitBranch, Globe, Mail, MessageCircle, Moon } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -33,7 +33,7 @@ const bnDigits = (value) => String(value).replace(/[0-9]/g, (d) => "০১২৩
 const builtCss = (existsSync(join(dist, "assets")) ? readdirSync(join(dist, "assets")) : []).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("");
 const fontFaces = (builtCss.match(/@font-face\{[^}]*\}/g) ?? []).filter((rule) => rule.includes("Anek Bangla")).join("");
 
-const WORDMARK = `<svg width="32" height="32" aria-hidden="true" viewBox='0 0 32 32'><path transform='translate(1.3333 1.3333)' fill='#0b4a46' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/><path transform='translate(11.9333 1.3333)' fill='#edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/><path transform='translate(13.5 4.1035)' fill='#1d725f' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/><path transform='translate(11.9333 19.6561)' fill='#4e8c9b' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/></svg>`;
+const WORDMARK = `<svg width="32" height="32" aria-hidden="true" viewBox='0 0 32 32'><path transform='translate(1.3333 1.3333)' fill='var(--k-logo-field)' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/><path transform='translate(11.9333 1.3333)' fill='var(--k-logo-grain)' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/><path transform='translate(13.5 4.1035)' fill='var(--k-logo-leaf)' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/><path transform='translate(11.9333 19.6561)' fill='var(--k-logo-water)' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/></svg>`;
 // The same mark, white tile on the deep-teal footer, at the footer's 108px.
 const WORDMARK_ON_DEEP = `<svg width="32" height="32" aria-hidden="true" viewBox='0 0 32 32'><path transform='translate(1.3333 1.3333)' fill='#fff' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/><path transform='translate(11.9333 1.3333)' fill='#edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/><path transform='translate(13.5 4.1035)' fill='#aacfb8' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/><path transform='translate(11.9333 19.6561)' fill='#6fa8b5' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/></svg>`;
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath transform='translate(1.3333 1.3333)' fill='%230b4a46' d='M0 3.4667C0 1.1556 1.1556 0 3.4667 0L5.8667 0C6.5778 0 6.9333.3556 6.9333 1.0667L6.9333 28.2667C6.9333 28.9778 6.5778 29.3333 5.8667 29.3333L3.4667 29.3333C1.1556 29.3333 0 28.1778 0 25.8667Z'/%3E%3Cpath transform='translate(11.9333 1.3333)' fill='%23edb723' d='M0 1.0667C0 .3556.3556 0 1.0667 0L14.7333 0C15.7111 0 15.8.2822 15 .8467L.8733 10.7867C.2911 11.1956 0 11.0444 0 10.3333Z'/%3E%3Cpath transform='translate(13.5 4.1035)' fill='%231d725f' d='M15.7533.3698C16.6956-.3013 17.1667-.059 17.1667 1.0965L17.1667 22.6965C17.1667 23.8521 16.6956 24.0943 15.7533 23.4232L.4333 12.5165C-.1444 12.1032-.1444 11.6898.4333 11.2765Z'/%3E%3Cpath transform='translate(11.9333 19.6561)' fill='%234e8c9b' d='M0 .6772C0-.0339.2911-.185.8733.2239L15 10.1639C15.8 10.7284 15.7111 11.0106 14.7333 11.0106L1.0667 11.0106C.3556 11.0106 0 10.655 0 9.9439Z'/%3E%3C/svg%3E";
@@ -44,102 +44,108 @@ const indexCss = readFileSync(join(root, "src/index.css"), "utf8");
 const themeBlock = indexCss.slice(indexCss.indexOf("@theme"), indexCss.indexOf("\n}", indexCss.indexOf("@theme")));
 const tokens = [...themeBlock.matchAll(/^\s*(--color-[\w-]+):\s*([^;]+);/gm)];
 const TOKENS = tokens.map(([, name, value]) => `${name}:${value.trim()}`).join(";");
+// The k-* palette the public pages use, light then dark, copied whole so the static pages follow the app's theme.
+const lightAt = indexCss.indexOf(":root {\n  /* White paper");
+const K_LIGHT = indexCss.slice(lightAt, indexCss.indexOf("\n}", lightAt) + 2);
+const K_DARK = indexCss.slice(indexCss.indexOf("@media screen {", indexCss.indexOf("/* dark:start")), indexCss.indexOf("/* dark:end */"));
 
 // The page's own short names, defined from those tokens.
 const CSS = `
-:root{${TOKENS};--nav-h:51px;--deep:#073d3d;--cream:#f0f2dd;--canvas:var(--color-canvas);--em7:var(--color-emerald-700);--em8:var(--color-emerald-800);--em50:var(--color-emerald-50);--s9:var(--color-slate-900);--s7:var(--color-slate-700);--s6:var(--color-slate-600);--s5:var(--color-slate-500);--s3:var(--color-slate-300);--s2:var(--color-slate-200);--s1:var(--color-slate-100);--card:0 1px 2px color-mix(in srgb,var(--color-slate-900) 5%,transparent),0 6px 18px color-mix(in srgb,var(--color-slate-900) 6%,transparent)}
+:root{${TOKENS};--script-scale:1;--nav-h:4.5rem}
+${K_LIGHT}
+${K_DARK}
 *{box-sizing:border-box}
-html{background:var(--canvas);scrollbar-color:var(--s3) transparent}
-body{margin:0;background:var(--canvas);color:var(--s9);font:15px/1.55 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-[lang=bn]{line-height:1.7}
-a{color:var(--em7);text-underline-offset:3px}
-a:hover{color:var(--em8)}
-:focus-visible{outline:2px solid var(--em7);outline-offset:2px}
-::selection{background:var(--color-emerald-100);color:var(--color-emerald-900)}
+html{background:var(--k-page);font-size:clamp(16px,11.2px + .3333vw,20px);scrollbar-color:var(--k-control) transparent}
+body{margin:0;background:var(--k-page);color:var(--k-ink);font:1rem/1.625 "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+[lang=bn]{line-height:1.76}
+a{color:var(--k-brand);text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--k-focus);outline-offset:3px}
+footer :focus-visible{outline-color:var(--k-action-hover)}
 svg{flex-shrink:0}
-.wrap{margin:0 auto;padding:0 5%}
-.skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;padding:10px 14px;border-radius:8px}
+.wrap{margin:0 auto;width:min(100% - 2.5rem,75rem)}
+@media (min-width:640px){.wrap{width:min(100% - 4rem,75rem)}}
+@media (min-width:1280px){.wrap{width:max(84%,min(100% - 4rem,75rem))}}
+.skip{position:absolute;left:-9999px;top:8px;z-index:20;background:var(--k-card);padding:10px 14px;border-radius:8px}
 .skip:focus{left:16px}
-.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-slate-200) 80%,transparent)}
-.bar{display:flex;align-items:center;gap:0 12px;min-height:var(--nav-h)}
-.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--s9);text-decoration:none;font-size:16px;font-weight:600;letter-spacing:-.01em}
-.brand b{color:var(--em7);font-weight:600}
-.explore{position:relative;margin-left:auto}
-.explore summary{list-style:none;cursor:pointer}
-.explore summary::-webkit-details-marker{display:none}
-.explore summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.explore[open] summary::after{margin-top:3px;transform:rotate(-135deg)}
-.explore nav{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;width:224px;padding:6px;background:#fff;border:1px solid var(--s2);border-radius:12px;box-shadow:var(--card)}
-.explore summary,.explore nav a,.lang{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;color:var(--s7);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
-.explore summary:hover,.explore nav a:hover,.lang:hover{color:var(--s9);background:var(--s1)}
-.explore nav a[aria-current=page]{color:var(--deep);background:var(--cream)}
-.lang{box-shadow:inset 0 0 0 1px var(--s3);background:#fff}
-main{padding-bottom:64px}
-h1{margin:44px 0 0;font-size:32px;line-height:1.2;font-weight:700;color:var(--deep)}
-@media (min-width:640px){h1{font-size:44px}}
-@media (min-width:1280px){h1{margin-top:90px;font-size:56px}}
-[lang=bn] h1,[lang=bn] h2{letter-spacing:0;line-height:1.32}
-h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:600}
-.lede{margin:12px 0 0;max-width:46rem;color:var(--s6);font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:32px 0 0;padding:0}
-@media (min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1280px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid var(--s2);border-radius:12px}
-.card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:var(--s1)}
-.card .body{display:flex;flex:1;flex-direction:column;padding:14px}
-.card h3{margin:0;font-size:16px;line-height:1.35;font-weight:600}
-.card .role{margin:2px 0 0;font-size:13px;font-weight:500;color:var(--em8)}
-.card .bio{margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--s6)}
-.links{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:auto 0 0 -8px;padding:8px 0 0}
-.links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border-radius:8px;color:var(--s7);text-decoration:none;font-size:13px;font-weight:500}
-.links a:hover{background:var(--s1);color:var(--s9)}
-.panel{margin-top:48px;padding:20px;background:#fff;border:1px solid var(--s2);border-radius:12px;box-shadow:var(--card)}
-.panel p{margin:8px 0 0;max-width:48rem;color:var(--s6)}
-.actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:16px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:var(--em7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;box-shadow:0 1px 2px color-mix(in srgb,var(--color-slate-900) 8%,transparent)}
-.btn:hover{background:var(--em8);color:#fff}
-.btn.quiet{background:#fff;color:var(--s9);box-shadow:inset 0 0 0 1px var(--s3)}
-.btn.quiet:hover{background:var(--s1)}
-.meta{color:var(--s6);font-size:13px}
-.inline{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;text-decoration:none}
-footer{margin-top:40px;background:var(--deep);color:#fff}
-.foot{display:grid;gap:40px;padding:40px 5% 0}
-.foot-about{display:flex;flex-direction:column;min-width:0}
-.foot-about p{margin:16px 0 0;max-width:600px;font-size:16px;line-height:24px}
+.top{position:sticky;top:0;z-index:10;background:var(--k-page)}
+.bar{display:flex;align-items:center;gap:0 .25rem;min-height:var(--nav-h)}
+.brand{display:inline-flex;align-items:center;gap:.625rem;min-height:44px;margin-right:auto;color:var(--k-ink);text-decoration:none;font-size:1.25rem;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.brand b{color:var(--k-brand);font-weight:400}
+.bar nav{display:flex;align-items:center;gap:.25rem}
+.item{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .75rem;border:0;background:none;border-radius:999px;color:var(--k-ink);font:600 .875rem/1.375rem "Anek Bangla Variable","Anek Bangla",system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.item:hover,.item[aria-current=page]{text-decoration:underline}
+.item[hidden]{display:none}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.75rem;min-height:3rem;padding:0 1.5rem;border:1px solid var(--k-control);border-radius:999px;color:var(--k-ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.pill:hover{background:var(--k-soft)}
+.bar .pill{margin-left:.5rem;font-size:.875rem}
+@media (max-width:1023px){.bar{flex-wrap:wrap;padding-top:.75rem}.bar nav{order:9;width:100%;overflow-x:auto;margin:0 -.75rem}.bar .pill{display:none}.top{position:static}}
+@media (max-width:639px){[data-theme-button] span{display:none}}
+main{padding-bottom:4rem}
+h1{margin:1.5rem 0 0;font-size:2.25rem;line-height:2.75rem;font-weight:700}
+@media (min-width:1024px){h1{margin-top:2.5rem;font-size:3.25rem;line-height:3.75rem}}
+h2{margin:0;font-size:1.75rem;line-height:2.25rem;font-weight:700}
+[lang=bn] h1,[lang=bn] h2{line-height:1.4}
+.lede{margin:.75rem 0 0;max-width:44rem;color:var(--k-muted);font-size:1.1875rem;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5rem 1.25rem;margin:2.5rem 0 0;padding:0}
+@media (min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3rem 2rem}}
+@media (max-width:419px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{display:flex;flex-direction:column;min-width:0}
+.card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;border-radius:1.125rem;background:var(--k-track)}
+@media (min-width:768px){.card img{aspect-ratio:1}}
+.card .body{display:flex;flex:1;flex-direction:column;padding-top:1rem}
+.card h3{margin:0;font-size:1.375rem;line-height:1.875rem;font-weight:600}
+.card .role{margin:.125rem 0 0;font-weight:600;color:var(--k-brand)}
+.card .bio{margin:.5rem 0 0;color:var(--k-muted)}
+.links{display:flex;flex-wrap:wrap;gap:0 .5rem;list-style:none;margin:.25rem 0 0 -.75rem;padding:0}
+.panel{display:grid;gap:1.5rem 4rem;margin-top:4rem;padding:2rem 1.25rem;background:var(--k-panel);border-radius:1.75rem}
+@media (min-width:1024px){.panel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;padding:3rem}}
+.panel p{margin:.75rem 0 0;max-width:44rem}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem}
+.btn{display:inline-flex;align-items:center;gap:.75rem;min-height:3.5rem;padding:0 1.5rem;border-radius:999px;background:var(--k-action);color:var(--k-on-action);text-decoration:none;font-size:1.0625rem;font-weight:600}
+.btn:hover{background:var(--k-action-hover)}
+.app{margin-top:1rem}
+.meta{color:var(--k-muted);font-size:.875rem}
+.inline{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-weight:600;text-decoration:none}
+.inline:hover{text-decoration:underline}
+footer{margin-top:2rem;background:var(--k-deep);color:var(--k-on-deep)}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 1.5rem;padding-top:3rem}
+.foot-about{grid-column:1/-1;min-width:0}
+.foot-about .name{display:flex;align-items:center;gap:.625rem;margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.025em;color:var(--k-on-deep)}
+.foot-about .name b{font-weight:400}
+.foot-about p{margin:1rem 0 0;color:var(--k-on-deep-muted)}
 .doodle{display:block;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
-.foot-village{margin-top:40px;width:100%;max-width:600px;aspect-ratio:2400/182;color:rgba(255,255,255,.85)}
-.foot-cols{display:grid;align-content:start;gap:40px 28px;padding-bottom:40px}
-.foot-cols h3{margin:0;font-size:16px;line-height:26px;font-weight:600}
-.foot-cols ul{display:grid;gap:9px;list-style:none;margin:12px 0 0;padding:0;font-size:15px;line-height:24px;color:rgba(255,255,255,.9)}
-.foot-cols a{color:#fff;text-decoration:none}
-.foot-cols a:hover{color:#bdec3c;text-decoration:underline}
-.foot-grass{margin-top:-12px;width:100%;aspect-ratio:2400/187;color:var(--cream)}
-.rights{margin:-1px 0 0;padding:20px 16px;background:var(--cream);color:var(--s9);text-align:center;font-size:13px}
-@media (max-width:639px){.foot-grass{aspect-ratio:auto;height:40px;-webkit-mask-size:cover;mask-size:cover}}
-@media (min-width:500px){.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:800px){.foot-cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1200px){.foot{grid-template-columns:600px 1fr;padding-top:64px}}
+.foot-village{margin-top:1.5rem;width:100%;aspect-ratio:2400/182;opacity:.75}
+.foot h3{margin:0;font-size:1rem;font-weight:600}
+.foot ul{list-style:none;margin:.25rem 0 0;padding:0;color:var(--k-on-deep-muted)}
+.foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--k-on-deep);text-decoration:none}
+.foot a:hover{text-decoration:underline}
+.foot section:last-child{grid-column:1/-1}
+@media (min-width:1024px){.foot{grid-template-columns:minmax(0,37.5rem) repeat(3,minmax(0,1fr));gap:0;padding-top:4rem}.foot-about{grid-column:auto;padding-right:2.5rem}.foot section:last-child{grid-column:auto}}
+.foot-grass{margin-top:2rem;width:100%;aspect-ratio:2400/187;color:var(--k-ground)}
+.rights{margin:-1px 0 0;padding:1.5rem 1.25rem 2rem;background:var(--k-ground);color:var(--k-ink);text-align:center;font-size:.875rem}
+@media (max-width:639px){.foot-grass{aspect-ratio:auto;height:3.75rem;-webkit-mask-size:cover;mask-size:cover}}
 `;
 
 const GUIDE_CSS = `
-.guide{display:grid;gap:0 48px;align-items:start}
-@media (min-width:1024px){.guide{grid-template-columns:220px minmax(0,1fr)}.toc{position:sticky;top:calc(var(--nav-h) + 24px);grid-row:1/span 2}}
-.guide header{grid-column:-2/-1;border-bottom:1px solid var(--s2);padding-bottom:24px}
-.guide .lede{max-width:66ch;font-size:18px}
-.toc h2{margin:24px 0 8px;font-size:14px;letter-spacing:0;color:var(--s9)}
-.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--s2)}
-.toc a{display:flex;align-items:center;min-height:44px;padding:4px 16px;margin-left:-1px;border-left:2px solid transparent;color:var(--s6);text-decoration:none;font-size:14px;font-weight:500}
-.toc a:hover{color:var(--s9);border-left-color:var(--s3)}
+.guide{display:grid;gap:0 4rem;align-items:start}
+@media (min-width:1024px){.guide{grid-template-columns:15rem minmax(0,1fr)}.toc{position:sticky;top:calc(var(--nav-h) + 24px);grid-row:1/span 2;padding-top:2.5rem}}
+.guide header{grid-column:-2/-1;border-bottom:1px solid var(--k-line);padding-bottom:1.5rem}
+.toc h2{margin:1.5rem 0 .5rem;font-size:1rem;line-height:1.5}
+.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--k-line)}
+.toc a{display:flex;align-items:center;min-height:44px;padding:4px 1rem;color:var(--k-muted);text-decoration:none;font-size:.875rem;font-weight:500}
+.toc a:hover{color:var(--k-ink);text-decoration:underline}
 .content{grid-column:-2/-1}
-.content section{padding-top:48px;scroll-margin-top:calc(var(--nav-h) + 24px)}
-.content p,.content li,.content dd{max-width:66ch;color:var(--s9);font-size:18px}
-.content p{margin:16px 0 0}
-.content ol,.content ul{margin:16px 0 0;padding-left:24px}
-.content li{margin:10px 0 0;padding-left:4px}
-.content li::marker{color:var(--em7);font-weight:600}
-.faq{margin:4px 0 0}
-.faq dt{margin:24px 0 0;font-weight:600;font-size:18px}
-.faq dd{margin:4px 0 0}
+.content section{padding-top:3rem;scroll-margin-top:calc(var(--nav-h) + 24px)}
+.content p,.content li,.content dd{max-width:66ch;font-size:1.125rem}
+.content p{margin:1rem 0 0}
+.content .meta{font-size:.875rem}
+.content .actions{margin-top:1rem}
+.content ol,.content ul{margin:1rem 0 0;padding-left:1.5rem}
+.content li{margin:.625rem 0 0;padding-left:.25rem}
+.content li::marker{color:var(--k-brand);font-weight:600}
+.faq{margin:.25rem 0 0}
+.faq dt{margin:1.5rem 0 0;font-weight:600;font-size:1.125rem}
+.faq dd{margin:.25rem 0 0}
 @media print{
   .top,.toc,footer,.skip,.actions,.no-print{display:none!important}
   html,body{background:#fff}
@@ -157,9 +163,9 @@ const GUIDE_CSS = `
 const COPY = {
   en: {
     skip: "Skip to content", other: "বাংলা", otherLang: "bn",
-    nav: { docs: "Whitepaper", guide: "User guide", team: "Team" }, explore: "Explore",
+    nav: { docs: "Whitepaper", guide: "User guide", team: "Team" },
     app: "Get the Android app", appMeta: `About ${site.apk_size_mb} MB · Android ${site.android_min} or newer`, older: "For older phones (32-bit)",
-    open: "Open KrishiNexus OS",
+    open: "Open KrishiNexus OS", theme: "Dark theme", login: "Log in",
     teamTitle: "Team Heat Wave · the people behind KrishiNexus OS",
     teamLede: "The people building KrishiNexus OS: five builders in Bangladesh and an advisor who joins online.",
     teamDescription: "Team Heat Wave builds KrishiNexus OS, an AI system that helps Bangladeshi farmers sell at a fair price, find cold storage and harvest before floods.",
@@ -170,9 +176,9 @@ const COPY = {
   },
   bn: {
     skip: "মূল অংশে যান", other: "English", otherLang: "en",
-    nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" }, explore: "ঘুরে দেখুন",
+    nav: { docs: "শ্বেতপত্র", guide: "ব্যবহার নির্দেশিকা", team: "দল" },
     app: "অ্যান্ড্রয়েড অ্যাপ নিন", appMeta: `প্রায় ${bnDigits(site.apk_size_mb)} এমবি · অ্যান্ড্রয়েড ${bnDigits(site.android_min)} বা নতুন`, older: "পুরোনো ফোনের জন্য (৩২-বিট)",
-    open: "কৃষিনেক্সাস ওএস খুলুন",
+    open: "কৃষিনেক্সাস ওএস খুলুন", theme: "গাঢ় থিম", login: "লগইন",
     teamTitle: "টিম হিট ওয়েভ · কৃষিনেক্সাস ওএসের পেছনের মানুষেরা",
     teamLede: "কৃষিনেক্সাস ওএস যাঁরা তৈরি করছেন: বাংলাদেশে পাঁচজন নির্মাতা, আর অনলাইনে যুক্ত একজন উপদেষ্টা।",
     teamDescription: "টিম হিট ওয়েভ কৃষিনেক্সাস ওএস তৈরি করছে: একটি এআই ব্যবস্থা, যা বাংলাদেশের কৃষককে ন্যায্য দামে বেচতে, হিমাগারে জায়গা পেতে আর বন্যার আগে ফসল তুলতে সাহায্য করে।",
@@ -194,6 +200,8 @@ const LINKS = {
 /** /team/ and /team/bn/ (or the guide's pair): English at the base path, Bangla under bn/. */
 const pathFor = (base, lang) => (lang === "bn" ? `${base}bn/` : base);
 
+const brand = (lang) => (lang === "bn" ? "কৃষিনেক্সাস <b>ওএস</b>" : "KrishiNexus <b>OS</b>");
+
 /** The static twin of src/story/SiteFooter.tsx; both read their words from src/data/footer.json. */
 function footer(lang) {
   const c = COPY[lang];
@@ -201,17 +209,15 @@ function footer(lang) {
   const group = (title, items) => `<section aria-label="${esc(title)}"><h3>${esc(title)}</h3><ul>${items.join("")}</ul></section>`;
   const a = (href, text) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`;
   return `<footer>
-<div class="foot">
+<div class="wrap foot">
 <div class="foot-about">
-${WORDMARK_ON_DEEP}
+<p class="name">${WORDMARK_ON_DEEP}<span>${brand(lang)}</span></p>
 <p>${esc(f.lede)}</p>
 <span class="doodle foot-village" style="--m:url(/doodles/village.webp)" aria-hidden="true"></span>
 </div>
-<div class="foot-cols">
 ${group(f.use, [a("/os", f.os), a("/login", f.login), a(site.apk, c.app)])}
 ${group(f.read, [a("/docs", c.nav.docs), a(pathFor("/guide/", lang), c.nav.guide), a("/docs#agents", f.agents), a(pathFor("/team/", lang), c.nav.team)])}
 ${group(f.showcase, [`<li>${esc(f.event)}</li>`])}
-</div>
 </div>
 <span class="doodle foot-grass" style="--m:url(/doodles/grass.webp)" aria-hidden="true"></span>
 <p class="rights">${esc(f.rights)}</p>
@@ -222,13 +228,14 @@ function page({ lang, base, current, title, description, jsonLd = "", css = "", 
   const c = COPY[lang];
   const url = `${ORIGIN}${pathFor(base, lang)}`;
   const image = `${ORIGIN}/icons/Icon-512.png`;
-  const nav = [["/docs", c.nav.docs], [pathFor("/guide/", lang), c.nav.guide], [pathFor("/team/", lang), c.nav.team]];
+  const nav = [[pathFor("/guide/", lang), c.nav.guide], ["/docs", c.nav.docs], [pathFor("/team/", lang), c.nav.team]];
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
+<script src="/theme.js"></script>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${ORIGIN}${base}">
@@ -254,9 +261,11 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>\n` : ""}<style
 <body>
 <a class="skip" href="#main">${esc(c.skip)}</a>
 <header class="top"><div class="wrap bar">
-<a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>KrishiNexus <b>OS</b></span></a>
-<details class="explore"><summary>${esc(c.explore)}</summary><nav aria-label="Main">${nav.map(([href, label]) => `<a href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav></details>
-<a class="lang" href="${pathFor(base, c.otherLang)}" hreflang="${c.otherLang}" lang="${c.otherLang}">${c.other}</a>
+<a class="brand" href="/" aria-label="KrishiNexus OS, overview">${WORDMARK}<span>${brand(lang)}</span></a>
+<nav aria-label="Main">${nav.map(([href, label]) => `<a class="item" href="${href}"${href === pathFor(current, lang) ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("")}</nav>
+<a class="item" href="${pathFor(base, c.otherLang)}" hreflang="${c.otherLang}" lang="${c.otherLang}">${c.other}</a>
+<button class="item" type="button" data-theme-button hidden aria-label="${esc(c.theme)}">${icon(Moon, 20)}<span>${esc(c.theme)}</span></button>
+<a class="pill" href="/login">${esc(c.login)}</a>
 </div></header>
 <main id="main" class="wrap">
 ${main}
@@ -269,7 +278,7 @@ ${footer(lang)}
 
 const appButtons = (lang) => {
   const c = COPY[lang];
-  return `<div class="actions"><a class="btn" href="${site.apk}">${icon(Download)} ${esc(c.app)}</a><span class="meta">${esc(c.appMeta)} · <a class="inline" href="${site.apk_armv7}">${esc(c.older)}</a></span></div>`;
+  return `<div class="actions app"><a class="pill" href="${site.apk}">${icon(Download)} ${esc(c.app)}</a><span class="meta">${esc(c.appMeta)} · <a class="inline" href="${site.apk_armv7}">${esc(c.older)}</a></span></div>`;
 };
 
 function teamPage(lang) {
@@ -279,10 +288,10 @@ function teamPage(lang) {
     const name = m.name[lang];
     const links = m.links.map((link) => {
       const kind = LINKS[link.type] ?? LINKS.website;
-      return `<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.on(name, kind.label))}">${icon(kind.icon)} ${kind.label}</a></li>`;
+      return `<li><a class="item" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.on(name, kind.label))}">${icon(kind.icon)} ${kind.label}</a></li>`;
     }).join("");
     return `<article class="card">
-<img src="${m.photo_small}" srcset="${m.photo_small} 320w, ${m.photo} 640w" sizes="(min-width: 1280px) 192px, (min-width: 768px) 30vw, 46vw" width="640" height="800" loading="lazy" decoding="async" alt="${esc(c.portrait(name))}">
+<img src="${m.photo_small}" srcset="${m.photo_small} 320w, ${m.photo} 640w" sizes="(min-width: 768px) 28vw, (min-width: 420px) 46vw, 92vw" width="640" height="800" loading="lazy" decoding="async" alt="${esc(c.portrait(name))}">
 <div class="body"><h3>${esc(name)}</h3><p class="role">${esc(m.role[lang])}</p><p class="bio">${esc(m.bio[lang])}</p>${links ? `<ul class="links">${links}</ul>` : ""}</div>
 </article>`;
   }).join("\n");
@@ -309,10 +318,10 @@ ${cards}
 </div>
 </section>
 <section class="panel" aria-labelledby="about-heading">
-<h2 id="about-heading">${esc(c.aboutTitle)}</h2>
-<p>${esc(c.about)}</p>
-<div class="actions"><a class="btn quiet" href="/">${esc(c.open)} ${icon(ArrowRight)}</a></div>
-${appButtons(lang)}
+<div><h2 id="about-heading">${esc(c.aboutTitle)}</h2>
+<p>${esc(c.about)}</p></div>
+<div><div class="actions"><a class="btn" href="/">${esc(c.open)} ${icon(ArrowRight, 20)}</a></div>
+${appButtons(lang)}</div>
 </section>`;
   return page({ lang, base: "/team/", current: "/team/", title: c.teamTitle, description: c.teamDescription, jsonLd, main });
 }
@@ -383,6 +392,7 @@ for (const lang of ["en", "bn"]) {
   assert.equal(ld.member.length, team.members.length);
   assert.equal((html.match(/<article class="card">/g) ?? []).length, team.members.length);
 }
+assert.ok(K_LIGHT.includes("--k-page: #f0f2dd") && K_DARK.includes("--k-page: #0e211a") && K_DARK.trimEnd().endsWith("}"), "the light or dark k-* palette was not found in src/index.css");
 assert.ok(tokens.length > 0, "no --color-* tokens found in src/index.css @theme");
 const known = new Set(tokens.map(([, name]) => name));
 for (const [, name] of (CSS + GUIDE_CSS).matchAll(/var\((--color-[\w-]+)\)/g)) assert.ok(known.has(name), `inline CSS uses ${name}, which is not defined in src/index.css @theme`);

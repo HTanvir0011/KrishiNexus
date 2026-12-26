@@ -370,7 +370,9 @@ export interface PoolView {
     contract_value_tk: number;
     escrow_id: string;
     escrow_amount_tk: number;
+    road_distance_km?: number;
     eta_hours: number;
+    trigger?: string;
     rerouted_from?: string | null;
   } | null;
   lots: PoolLot[];
@@ -471,6 +473,8 @@ export interface QuotaFacility {
   farmer_quota_booked_mt: number;
   open_smallholder_quota_mt: number;
   tariff_tk_per_kg: number;
+  /** Loading and unloading, from the server; the offline copy of the quota has none. */
+  handling_fee_tk_per_kg?: number;
   power_status: string;
 }
 
@@ -814,8 +818,6 @@ export const api = {
   priceMonitor: (division: string) => request<PriceMonitorReport>(`/market/price-monitor?division=${encodeURIComponent(division)}`),
   marketBids: (crop: Crop, district: string, weightKg: number, grade: LotGrade) =>
     request<BidBoard>(`/market/bids?crop=${encodeURIComponent(crop)}&district=${encodeURIComponent(district)}&weight_kg=${weightKg}&grade=${grade}`),
-  lockBid: (body: { crop: Crop; origin_district: string; weight_kg: number; grade: LotGrade; hub_id: string; wallet: Wallet;
-                    wallet_number: string; farmer_id: string }) => post<EscrowReceipt>("/market/bids/lock", body),
 
   mcpServers: () => request<McpServerInfo[]>("/mcp/servers"),
   compress: (raw_context: string) => post<CompressReport>("/optimization/compress", { raw_context }),
@@ -831,7 +833,6 @@ export const api = {
   register: (body: RegisterBody) => post<RegisterResult>("/auth/register", body),
   me: () => request<AuthUser>("/auth/me", undefined, 8_000),
   adminUsers: () => request<AuthUser[]>("/auth/admin/users"),
-  adminOverview: () => request<AdminOverview>("/auth/admin/overview"),
   adminCreateUser: (body: Pick<AuthUser, "name" | "role" | "district" | "title"> & { password?: string }) => post<AuthUser>("/auth/admin/users", body),
   adminUpdateUser: (userId: string, patch: Partial<Omit<AuthUser, "user_id">> & { password?: string }) =>
     request<AuthUser>(`/auth/admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(patch) }),
@@ -872,7 +873,6 @@ export const api = {
   ledger: () => request<LedgerRow[]>("/market/ledger"),
   adminEscrows: () => request<(EscrowReceipt & { farmer_id: string })[]>("/auth/admin/escrows"),
   anomalies: () => request<ActiveAnomaly[]>("/mcp/anomalies"),
-  clearAnomaly: (anomalyId: string) => request<{ cleared: string }>(`/mcp/anomalies/${encodeURIComponent(anomalyId)}`, { method: "DELETE" }),
   traceHistory: (limit = 150) => request<TraceEvent[]>(`/agents/trace-history?limit=${limit}`),
 };
 
@@ -1103,17 +1103,6 @@ export interface AuthSession {
   token: string;
   expires_in_s: number;
   user: AuthUser;
-}
-
-export interface AdminOverview {
-  users_by_role: Record<Role, number>;
-  active_users: number;
-  truck_pools: number;
-  lots_in_pools: number;
-  escrows_locked: number;
-  active_anomalies: number;
-  trace_events: number;
-  time: string;
 }
 
 /** Raw JSON-RPC 2.0 round trip for the MCP inspector: returns HTTP status, latency and the untouched body. */
