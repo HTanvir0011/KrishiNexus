@@ -113,13 +113,14 @@ Review of `b1687ae` (security and robustness workstream). Lines refer to that co
 | 32 | `backend/mcp_servers/anomaly_state.py`, `base.py`, `deploy/cloudrun/serve.py` | Unlimited injected anomalies (72 h each, read by `/health`), unlimited JSON-RPC batch length, and no rate bucket for `/mcp` calls. | low | fixed: 50 anomalies (oldest evicted), 10 requests a batch, an `mcp` bucket of 400 a minute per visitor |
 | 33 | `backend/main.py:694`, `deploy/cloudrun/serve.py` | `POST /edge/tts` relays text to a third-party voice service at the generic 20 a minute. | low | fixed: own `tts` bucket, 10 a minute |
 | 34 | `docker-compose.yml:38`, `:51` | The compose stack published ports 8000 and 5173 on every interface while signing with the public development key and no admin password. | medium | fixed: both bind to `127.0.0.1`. The key stays a constant, because `check_config.py` expects it and the stack's saved accounts, escrows and certificates must verify after a restart |
+| 35 | `backend/main.py` (`market_bids_lock`), `backend/auth.py` | `POST /market/bids/lock` took any wallet number, so a sale for a farmer who signed up could name someone else's wallet, against the promise in the sign-up consent. | medium | fixed: the wallet must be the one that farmer registered (409), whoever asks; only the farmer's own session is told which one (masked). Demo farmers and IDs with no account have none to match. Check: `check_marketplace.py` |
 
 Checked and found sound: static files stay inside the site folder (`check_serve.py` tries encoded `..` paths); every
 outbound URL is fixed in code or set by the host, so no request goes where a visitor points it; logs carry scrubbed
 text only; CORS lists no origin on the hosted server.
 
-Checks: `backend/tests/check_security.py` and `deploy/cloudrun/tests/check_serve.py` cover every fixed item, and each
-fails on `b1687ae`.
+Checks: `backend/tests/check_security.py` and `deploy/cloudrun/tests/check_serve.py` cover every fixed item up to #34, and each
+fails on `b1687ae`; `backend/tests/check_marketplace.py` covers #35.
 
 ## Dependency audit
 

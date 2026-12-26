@@ -49,7 +49,7 @@ answer in spoken Bangla, online or offline at a union kiosk. It targets three fa
 |---|---|---|
 | Backend (FastAPI) | `cd backend && .venv/Scripts/python -m uvicorn main:app --port 8000` | `http://localhost:8000`, OpenAPI at `/docs` |
 | Mobile app (Flutter, Android/iOS) | `cd mobile && flutter run` · `flutter build apk --release` | talks to `https://tanvir.health` unless `--dart-define=API_BASE=...` or Me → Server says otherwise; see `mobile/README.md` |
-| Frontend (Vite) | `npm --prefix frontend run dev` | `http://localhost:5173`: overview `/`, live OS `/os` (`/os/field`, `/os/coop`, `/os/himagar`, `/os/trade`, `/os/driver`, `/os/market`), whitepaper `/docs` |
+| Frontend (Vite) | `npm --prefix frontend run dev` | `http://localhost:5173`: overview `/`, live OS `/os` (`/os/farmer`, `/os/buyer`, `/os/driver`, `/os/coop`, `/os/store`, `/os/bank`), whitepaper `/docs` |
 | Live agent trace | WebSocket | `ws://localhost:8000/ws/agent-trace?session_id=...` (proxied as `/ws`) |
 | MCP stdio servers | `cd backend && python -m mcp_servers.<server_module>` | newline-delimited JSON-RPC on stdin/stdout |
 | Local LLM runtimes (optional) | Ollama / llama.cpp / vLLM | `11434` / `8080` / `8001` |
@@ -208,25 +208,28 @@ KrishiNexus/
         ├── lib/format.ts · speech.ts · mcpExamples.ts · router.tsx (Route, navigate, Link) · summary.ts · i18n.ts (useCopy)
         ├── lib/motion.ts                       # useBecame (acknowledge a milestone once) · useFreshIds (mark rows new since the last poll)
         ├── story/                              # the product overview at /
-        │   ├── StoryPage.tsx                   # hero (live metric pills), bento, pipeline, team footer
-        │   ├── LiveDecisionCard.tsx            # Rahim / Abdul: runs the real orchestration on click; names the agent at work, bars grow in
-        │   ├── RouteGraphic.tsx                # "Five hands, or one truck": live syndicate road + the truck that drives Rahim's routed lot
-        │   ├── SyndicateCard.tsx · QuotaCard.tsx · HaorCard.tsx   # bento cards wired to MCP tools; HaorCard has the SAR map
-        │   ├── PipelineSection.tsx · pipeline.ts   # the 9 LangGraph nodes, their state contracts and per-node timing
+        │   ├── StoryPage.tsx                   # the overview's order of sections, back to top
+        │   ├── HeroSection.tsx · MoneySection.tsx  # Rahim's question and payouts over the field photo; the price ladder by crop and district
+        │   ├── RunSection.tsx                  # Rahim / Abdul: runs the real orchestration on click and compares the choices
+        │   ├── QuotaCard.tsx · HaorCard.tsx · AskBox.tsx   # cold-store quota and flood watch wired to live tools; the question box
+        │   ├── RolesSection.tsx · DemoSection.tsx · AppPanel.tsx · TeamSection.tsx · SiteFooter.tsx   # who it is for, demo chapters, Android app, team, footer
+        │   ├── parts.tsx · words.ts · Doodles.tsx · Hero.tsx   # shared pieces; crop and place names; pen drawings; photo hero of the guide and whitepaper
+        │   ├── PipelineSection.tsx · pipeline.ts   # the 9 LangGraph nodes, their state contracts and per-node timing (shown at /docs#agents)
         │   ├── useLive.ts                      # live call with status, round trip and dated-snapshot fallback
         │   └── data.ts · presets.ts            # adapters + SNAPSHOT_DATE snapshots; 5 dialect presets, team
-        ├── os/OsPage.tsx · DocsShell.tsx       # /os workspace (judge 12-col, field, coop, market) and /docs container
+        ├── os/OsPage.tsx · Shell.tsx · kit.tsx # /os workspace: picks the role's pages; header, account menu and page frame; shared cards, rows, buttons and notes
+        │   ├── farmer.tsx · farmerSales.tsx · buyer.tsx · driver.tsx · coop.tsx · store.tsx · bank.tsx · judge.tsx   # one file per role (the farmer has two)
+        │   ├── sale.tsx · practice.tsx · log.tsx   # a sale's steps, reports and notes; practice incidents; the judge's technical log
+        │   ├── desk.ts · ask.ts · advice.ts · say.ts   # lists and actions that follow the market; asking; reading the answer; names, units and money in words
+        │   └── DocsShell.tsx                   # /docs container
         ├── components/
         │   ├── Navbar.tsx · shell/Alerts.tsx   # sticky glass navbar (status, routes, বাং/EN, offline edge, CTA); toasts
-        │   ├── ui.tsx · gauges.tsx             # Badge Panel Button Stat ProgressBar Spinner SourceChip Segmented LiveDot; dials
-        │   ├── RouteSteps.tsx                  # a lot's road as steps (listed/sold/on the road/delivered); the line eases forward on change
-        │   ├── OpticalGraderCanvas.tsx · AgentTraceVisualizer.tsx · TruckPoolMap.tsx · ColdStorage3DTwin.tsx
-        │   ├── BuyerBidsPanel.tsx              # market seat: ranked buyer bids for a lot and the 1-tap bKash/Nagad escrow lock
+        │   ├── ui.tsx                         # Badge Panel Button Stat ProgressBar Spinner SourceChip Segmented LiveDot
+        │   ├── AgentTraceVisualizer.tsx · TruckPoolMap.tsx · PriceMonitorPanel.tsx (technical log) · ColdStorage3DTwin.tsx (cold store)
         │   └── docs/ProvenanceSection.tsx · McpInspectorSection.tsx · DepthMatrixSection.tsx · EvalsSection.tsx · EconomicsSection.tsx (+ per-truck unit economics, break-even, pilot plan) · DataSafetySection.tsx
         ├── lib/roles.ts                        # which seats each role opens (ROLE_VIEWS) and where it lands (homeOf)
-        ├── admin/AdminPage.tsx · AccountsSection.tsx · OperationsSections.tsx · useAdmin.ts   # /admin console: sidebar + six pages
-        └── pages/FarmerZeroUIApp.tsx · CommandCenter.tsx (judge mode) · CoopDesk.tsx · HimagarConsole.tsx + IncidentControl.tsx · MarketplaceSeat.tsx · DriverSeat.tsx · BuyerBankPortal.tsx · BankDesk.tsx · DocsPage.tsx · LoginPage.tsx
-            (components/DisputeBox.tsx: a sale's disputes and "Report a problem" for its farmer, buyer or driver)
+        ├── admin/AdminPage.tsx                 # /admin console: a list of seven pages beside the open one
+        └── pages/DocsPage.tsx · GuidePage.tsx · LoginPage.tsx · SignupPage.tsx · account.tsx (their shared fields and notices)
 ```
 
 ---
@@ -308,7 +311,7 @@ Shared enums (`schemas/mcp_models.py`): `Crop` (Cardinal Potato, Diamant Potato,
 | `POST /edge/verify-certificate` | `VerifyCertificateRequest` → `CertificateVerification` | 4 |
 | `GET /market/price-monitor?division` | → `PriceMonitorReport` (WFP staple prices, `krishi-price-v1` forecasts beside their measured test score, Dhaka margin flags) | 9 |
 | `GET /market/bids?crop&district&weight_kg&grade` | → `BidBoard` (`data_source` `MODELLED_BIDS`): every hub buying this crop and grade today, best net payout first, each with `bid_id` and `below_cost_floor` | 10 |
-| `POST /market/bids/lock` | `LockBidRequest` (`hub_id`, `wallet` bKash, Nagad, Rocket or Upay, `wallet_number` `01[3-9]` + 8 digits) → `EscrowReceipt` (`simulated: true`, HMAC-signed, number masked); the node recomputes the bid, a second tap returns the same escrow, 422 if the hub is not bidding | 10 |
+| `POST /market/bids/lock` | `LockBidRequest` (`hub_id`, `wallet` bKash, Nagad, Rocket or Upay, `wallet_number` `01[3-9]` + 8 digits) → `EscrowReceipt` (`simulated: true`, HMAC-signed, number masked); the node recomputes the bid, a second tap returns the same escrow, 422 if the hub is not bidding, 409 unless the wallet is the one a signed-up farmer registered | 10 |
 | `GET /edge/local-models?hardware_profile` | → `LocalModelsReport` | 4 |
 | `POST /edge/local-inference` | `LocalInferenceRequest` → `LocalInferenceResult` | 4 |
 | `GET /edge/lora-dataset?category&split&limit&format=json\|jsonl` | → `list[SftExample]` or JSONL | 4 |
@@ -461,35 +464,53 @@ versions `v1.0` → `v1.2-dspy-optimized`; agents read decision parameters from 
 ### 9.1 Frontend design system (Phase 8 Institutional Design System v2; tokens in `frontend/src/index.css`)
 
 - **Routes** (`lib/router.tsx`, History API; use `Link` / `navigate`, not `<a href>` reloads):
-  - `/` is the product overview: hero with live metrics, the live decision card, bento cards and the LangGraph pipeline.
-  - `/login` is a centred sign-in form (account ID + password) with the quick demo login below it: one click per account, grouped by role.
-  - `/os` is judge mode (12 columns: farmer phone + command centre); `/os/field`, `/os/coop`, `/os/himagar`, `/os/trade`, `/os/driver`, `/os/market`, `/os/bank` are the other seats.
-    The workspace needs a login and shows only the role's seats (`lib/roles.ts`): farmer → field + trade, coop → coop,
-    storage → himagar, buyer → trade + market, bank → bank desk + market, driver → driver, judge and admin → all eight.
-  - `/os/trade` (`pages/MarketplaceSeat.tsx`) is the direct marketplace: a farmer lists a lot (pre-filled from the last
-    decision and photo grade) and accepts a bid with a wallet; a buyer bids in the open (a new bid replaces his old one);
-    judges and admins see every lot read-only. `/os/driver` (`pages/DriverSeat.tsx`) is the truck driver's seat: claim,
-    pick up, report the load temperature (shelf-life check), deliver, which releases the escrow. Both poll every 8 s.
-  - `/os/himagar` (Himagar OS, `pages/HimagarConsole.tsx`) is the cold-storage manager's seat: district and facility pickers,
-    the quota split (traders slate, owners sky, farmers amber), every chamber's reading (the focused one polled live, the
-    others read once per facility), the 3D twin, a pooled slot booking that returns the HMAC-signed warehouse receipt
-    (`reserve_collective_storage_slot`, 50 t at most from this form) and a Q10 shelf-life check (`calculate_dynamic_shelf_life`).
-  - `/admin` (admin role) is a console with a sidebar (a scrolling strip on phones) and one page per route: `/admin` overview,
-    `/admin/accounts`, `/admin/pools`, `/admin/escrows`, `/admin/anomalies` (inject and clear), `/admin/activity` (agent trace), `/admin/feedback` (ratings and comments).
+  - `/` is the product overview: Rahim's question and payouts, where the money goes, the farmer run, cold stores and floods,
+    the question box, roles, demo, app and team. The LangGraph pipeline is in the whitepaper at `/docs#agents`.
+  - `/login` is a form (account ID + password) beside the field photo, with the quick demo login below it: one click per account, judge first; the admin row fills in the ID and asks for its password. `/os` and `/admin` show the same page to a visitor who is not logged in.
+  - `/signup` has four steps (who, about, numbers, check and password), each a browser history entry, then a page with the account ID. `pages/account.tsx` holds the fields, notices and refusal messages both pages use.
+  - `/os` is the workspace (Figma file, page "Workspace"). It needs a login and shows only the role's pages (`lib/roles.ts`):
+    `/os/farmer`, `/os/buyer`, `/os/driver`, `/os/coop`, `/os/store`, `/os/bank`. Judges and admins may open all of them, to
+    look: `/os` itself is their page, and only the person whose job it is can sell, buy, take jobs or decide. The old addresses
+    `/os/field`, `/os/himagar`, `/os/trade` and `/os/market` redirect.
+  - Every step has its own address (`/os/farmer/sales/LOT-…`), so the browser's back button works. On a wide screen a list
+    sits beside the open item; on a phone the item is a page of its own, with its buttons in a bar at the foot. A step that
+    moves money or cannot be undone has a page that says so before it is done.
+  - `/os/farmer` asks (voice, text, five recorded examples, photo grade) and shows one piece of advice, what each choice may
+    pay, how it was worked out and the shared truck. `/os/farmer/sales` lists a crop, accepts an offer into the farmer's
+    wallet and follows the truck and the money.
+  - `/os/buyer` offers on open lots; `/purchases` follows each sale; `/trucks` shows the shared trucks and Dhaka shop prices.
+    `/os/driver` takes a job, loads, shares the truck's place, sends the load's temperature and confirms delivery, which pays
+    the farmer. `/os/coop` adds members' lots to the shared trucks and checks a load's heat.
+  - `/os/store` shows one cold store: every chamber (with its 3D view), the space open to farmers, a pooled booking that
+    returns the signed receipt (`reserve_collective_storage_slot`, 50 t at most from this form), how long a crop keeps
+    (`calculate_dynamic_shelf_life`), other stores with space, and a practice power cut.
+  - `/os/bank` decides reported problems; `/payments` lists the money held and paid; `/loans` shows a farmer's score and
+    checks a quality certificate.
+  - `/os` for a judge asks Rahim's question and shows the steps of the answer, the technical log (agent trace, model status,
+    truck pool, staple price forecast), a practice power cut and a practice flood. Practice incidents change everyone's demo
+    and end together.
+  - `/admin` (admin role) opens on `/admin/approvals` (sign-ups to approve), with `/admin/accounts`, `/admin/pools`, `/admin/escrows`,
+    `/admin/anomalies` (practice incidents), `/admin/activity` (what the AI did) and `/admin/feedback`.
   - The farmer app asks for consent (Bangla and English) before the farmer's own voice or photo is used, stored only on
     the device (`knx.consent.v1`); recorded samples need none. Each decision ends with "Was this advice useful?".
   - `/docs#data` ("Data, consent and safety") lists what the node keeps, where and for how long; keep it true to the code.
   - `/docs` (with `#section` anchors) is the whitepaper. Only `/os` loads Three.js: the cold-storage twin is
-    `React.lazy` in `pages/CommandCenter.tsx`, so it arrives in its own chunk after the OS paints.
+    `React.lazy` in `os/store.tsx`, so it arrives in its own chunk when a chamber's 3D view is opened.
 - **Navbar** (`components/Navbar.tsx`) is rendered once in `App.tsx`. Its toggles write the store:
+  - `theme` (`light` | `dark` | `device`; every page has a dark design; the public header, the workspace head and the phone sheet show the choice);
   - `lang` (`en` | `bn`; components read their copy through `useCopy` from `lib/i18n.ts`);
-  - `offlineMode` (sent as `offline_mode` with every voice request).
+  - `offlineMode` (in the workspace's account menu; sent as `offline_mode` with every voice request).
 - **Colour:** the ramps in the `@theme` block of `index.css` are remapped on purpose to the Krishi Wallet palette of `docs/design/mobile.md`.
-  - emerald is the brand green #006A4E (700), slate a warm neutral, amber the mustard, rose the danger red, sky a blue-grey for info, violet the same as sky until it is removed;
+  - emerald is the brand teal-green #0B4A46 (700), slate a warm neutral, amber the mustard, rose the danger red, sky a blue-grey for info, violet the same as sky until it is removed;
   - new code uses the semantic aliases: `brand`, `accent`, `ink`, `muted`, `line`, `canvas`, `danger`;
-  - mustard (`accent`, amber-400) is a fill for primary actions only, never text; amber text uses 700;
-  - the `/guide` and `/team` prerender (`scripts/prerender.mjs`) copies the `--color-*` tokens from `index.css`.
-  - Surfaces: `--color-canvas` #F7F5EE, `.surface` white cards (`--shadow-card`, no border), `.well` obsidian #090D16.
+  - lime (`accent`) is a fill for the one main action of a screen, never text; mustard (amber-400) marks the farmer's share and warnings, and amber text uses 700;
+  - the `/guide` and `/team` prerender (`scripts/prerender.mjs`) copies the `--color-*` tokens, the light and dark `k-*` palettes and the `.t-*` type styles from `index.css`. Its header is the static twin of `Navbar.tsx`.
+    The team page takes names, photos and links from `data/team.json` (also served at `/team/team.json` for the mobile app) and its words and drawings from `data/team-page.json`.
+  - Surfaces: `--color-canvas` #F0F2DD, `.surface` bordered cards, `.well` obsidian #0A1714. `.well` and `.on-dark` stay dark in both themes, `.on-paper` stays light.
+  - The public pages, the login and the workspace frame use the `k-*` tokens (light and dark, from the approved Figma page) and `t-*` type classes, in the same file.
+    `public/theme.js` sets `data-theme="dark"` on `<html>` before the first paint (a file, because the page CSP allows no inline script) and `App.tsx` keeps it
+    in step. Dark turns the ramps over in the same file, so utilities such as `bg-white` and `text-slate-900` follow the theme. From 1280 px wide the public
+    column is 84% of the screen (`WRAP` in `story/parts.tsx`).
   - `.well` is used only for the agent trace, the CAD twin and the SAR map.
   - Quota shares: traders slate, plant owners sky, farmers amber, everywhere.
 - **Type:** Anek Bangla Variable, self-hosted, base 16px; sizes come from the `text-xs`..`text-4xl` scale, Bangla scaled 6.25% by `--script-scale`.
@@ -501,8 +522,7 @@ versions `v1.0` → `v1.2-dspy-optimized`; agents read decision parameters from 
   - Live cards use `story/useLive.ts`: they time the live call, fall back to a dated snapshot (`SNAPSHOT_DATE`) only on network or 5xx failures, and show the source with `SourceChip`.
   - Metric pills are computed on load; never type a result in.
   - Brief figures stay "cited in brief".
-- **Motion (Phase 9):** one authored moment, the hero's truck drive in
-  `RouteGraphic`, played only when its lane is on screen; everything else is feedback or continuity (navbar and seat tab
+- **Motion (Phase 9):** everything is feedback or continuity (sections settle in once on scroll, seat tab
   pills, seat crossfade, bars that grow, new-bid flash, payment released). Tokens and keyframes live in `index.css`
   (`--ease-out-expo`, `animate-draw/drive/pop/stamp/flash/fade-in`); `flash` and `stamp` have only a start state, so they
   settle into the element's own background and ring. Reduced motion lands every animation on its end state, with no delays.

@@ -722,8 +722,10 @@ async def market_bids(crop: Crop, district: str, weight_kg: Annotated[float, Que
 @app.post("/market/bids/lock", response_model=EscrowReceipt, tags=["market"])
 async def market_bids_lock(body: LockBidRequest, request: Request, user: Annotated[auth.User, Depends(auth.current_user)]) -> EscrowReceipt:
     """Lock a bid in one tap: the node recomputes it and opens a simulated wallet escrow (bKash, Nagad, Rocket or Upay)
-    for its net payout. Needs a session; a farmer's own session can lock only for its own farmer ID."""
+    for its net payout. Needs a session; a farmer's own session can lock only for its own farmer ID, and a farmer who
+    signed up is paid only into the wallet they registered (409)."""
     auth.own_farmer_id(user, body.farmer_id)
+    auth.own_payout_wallet(user, body.farmer_id, body.wallet, body.wallet_number)
     try:
         return await ESCROWS.lock(body, auth.visitor_address(request))
     except ToolExecutionError as exc:

@@ -1,6 +1,6 @@
 {
   "note": "The user guide: rendered by src/pages/GuidePage.tsx at /guide and written to dist/guide/ (and /guide/bn/) by scripts/prerender.mjs. Blocks: p, ul, ol, faq, link, app (the Android download buttons). Keep every claim true to the app.",
-  "updated": "2026-11-19",
+  "updated": "2026-12-26",
   "en": {
     "title": "KrishiNexus user guide",
     "lede": "Plain steps for farmers, buyers, truck drivers, co-ops, cold stores and banks. KrishiNexus is a demonstration: no real money moves.",
@@ -29,12 +29,12 @@
         "blocks": [
           { "ol": [
             "Create a farmer account (it works at once), or ask someone to help you. Then open My workspace.",
-            "Ask your question: tap a sample question, tap the microphone and speak in Bangla, or type it.",
-            "Scan the harvest: tap Take a photo and hold the crop inside the frame, or choose a photo you already have. The grade and a certificate appear.",
-            "Read the decision cards: the middleman's offer, the shared truck and cold storage, each with the money it brings. Tap শুনুন to hear the answer.",
-            "To sell directly, open Direct market, list your lot and wait for bids. Accept the bid you like and type your wallet number to confirm: payouts go only to the wallet you registered.",
-            "Follow the truck on the lot card. When the crop is delivered, the payment is released to your wallet.",
-            "If something goes wrong, tap Report a problem on the lot; the bank desk decides."
+            "On Ask, tap the microphone and speak in Bangla, type your question, or try an example question.",
+            "To grade a crop, open Grade your crop with a photo. Take a photo, or choose one you already have. The grade and a certificate appear.",
+            "Read the advice, then what each choice may pay you: the shared truck, your best offer, the trader and cold storage. Tap Listen to the answer to hear it.",
+            "To sell, open My sales and tap Put a crop up for sale. When offers come, tap Accept on the one you like, check the amount and type your wallet number: payouts go only to the wallet you registered.",
+            "Follow the truck on the same sale in My sales. When the driver confirms delivery, you are paid.",
+            "If something goes wrong, tap Report a problem on that sale; the bank decides."
           ] }
         ]
       },
@@ -44,10 +44,10 @@
         "blocks": [
           { "ol": [
             "Create a buyer account; it works at once.",
-            "Open Direct market to see the lots open for bids, with grade, weight and place.",
-            "Place a bid. Others can bid higher: you get a message if you are outbid, and you can raise your bid.",
-            "When a farmer accepts your bid, your payment is held until delivery. Follow the truck on the lot.",
-            "If the crop is not as graded, tap Report a problem on the lot; the bank desk decides."
+            "Open Lots to see the crops open for offers, with grade, weight and place.",
+            "Make an offer. Others can offer more: you get a message if you are outbid, and you can raise your offer.",
+            "When a farmer accepts, your payment is held until delivery. Follow the truck in Purchases.",
+            "If the crop is not as graded, tap Report a problem on that purchase; the bank decides."
           ] }
         ]
       },
@@ -57,11 +57,11 @@
         "blocks": [
           { "ol": [
             "Create a driver account; it works at once.",
-            "Open your seat: a job appears, with a message, as soon as a lot is sold.",
-            "Tap Take this job, load the crop, then tap Loaded: start the trip.",
-            "If you agree, switch on Share live location: the farmer and the buyer of that sale see roughly where the truck is and when it will arrive.",
+            "Open Your jobs: a job appears, with a message, as soon as a lot is sold.",
+            "Tap Take this job, load the crop, then tap I have loaded it. Start the trip.",
+            "If you agree, switch on Show where the truck is: the farmer and the buyer of that sale see roughly where the truck is and when it will arrive.",
             "On the road, report the load's temperature; the app warns you if the crop may spoil before it arrives.",
-            "At the buyer, tap Delivered: release payment. The farmer is paid."
+            "At the buyer, tap I have delivered it, then confirm that the buyer has the load. The farmer is paid at once."
           ] }
         ]
       },
@@ -71,7 +71,7 @@
         "blocks": [
           { "p": "These accounts work for many farmers and handle storage or money, so an admin approves them before first use. Give the name of your organisation when you sign up." },
           { "ul": [
-            "Co-op: pool members' lots into full 5-ton trucks, and watch the cold chambers and the agents' work.",
+            "Co-op: add members' lots to shared 5-ton trucks, see when each one leaves, and check that a load is not too hot.",
             "Cold storage (himagar): chamber health, the share kept for small farmers, signed slot bookings and shelf life.",
             "Bank: hold every payment until delivery, settle disputes, and give credit backed by signed certificates."
           ] }
@@ -96,10 +96,10 @@
         "id": "live",
         "title": "Live tracking",
         "blocks": [
-          { "p": "Bids, sales, deliveries and disputes appear on screen as they happen. The Live sign at the top of your workspace shows the connection; when it says Reconnecting, the page still refreshes every few seconds." },
+          { "p": "Bids, sales, deliveries and disputes appear on screen as they happen. If the internet connection is lost, the page says so and shows the last list it had." },
           { "ul": [
             "You get a message when something concerns you: a new bid on your lot, you were outbid, your lot is sold, a job is waiting for drivers, the crop is picked up, it is delivered and paid, or a dispute is opened or settled.",
-            "When the driver shares a location, the lot shows, for example: Truck is 42 km from Dhaka · ETA 1.2 h · updated 30 s ago.",
+            "When the driver shares a location, the sale shows how far the truck still has to go, for example: 42 km to go, about 1 h.",
             "The position is rounded to about a kilometre and shown only to the farmer, the buyer and the driver of that sale, and to the bank, judge and admin desks; other accounts never receive it. It stops when the crop is delivered or the driver switches it off."
           ] }
         ]
@@ -125,10 +125,10 @@
           { "faq": [
             { "q": "Does it cost anything?", "a": "No. This is a demonstration: there is no fee and no real money moves; payments are simulated." },
             { "q": "Why does a co-op, cold-storage or bank account wait?", "a": "Those accounts act for many farmers and handle storage or money, so an admin checks them first. You can log in once it is approved." },
-            { "q": "I forgot my account ID.", "a": "It is shown when you sign up and at the top of your workspace. An admin can look it up for you." },
+            { "q": "I forgot my account ID.", "a": "It is shown when you sign up, and in the menu under your name in the workspace. An admin can look it up for you." },
             { "q": "Can I change my payout wallet?", "a": "Not from the app yet: payouts go only to the wallet registered with your account." },
             { "q": "Who sees my location?", "a": "Only drivers share a location, and only when they switch it on. The farmer and the buyer of that sale see it, rounded to about a kilometre, and so do the bank, judge and admin desks; other accounts never receive it." },
-            { "q": "Does it work without the internet?", "a": "A village kiosk running KrishiNexus can answer questions offline (Offline edge in the top bar). The market, payments and live tracking need a connection." },
+            { "q": "Does it work without the internet?", "a": "A village kiosk running KrishiNexus can answer questions offline (choose Offline in the menu under your name). The market, payments and live tracking need a connection." },
             { "q": "Is my voice recorded?", "a": "Your question is used for that answer and not saved. Online, your browser's speech service hears it; offline, the kiosk writes it down itself." }
           ] }
         ]
@@ -163,12 +163,12 @@
         "blocks": [
           { "ol": [
             "কৃষক অ্যাকাউন্ট খুলুন (সাথে সাথে চালু হয়), বা কারও সাহায্য নিন। তারপর ‘আমার কাজের জায়গা’ খুলুন।",
-            "প্রশ্ন করুন: নমুনা প্রশ্নে চাপুন, মাইকে চেপে বাংলায় বলুন, বা লিখে পাঠান।",
-            "ফসল স্ক্যান করুন: ‘ছবি তুলুন’ চেপে ফসল ফ্রেমের ভেতরে রাখুন, বা আগে তোলা ছবি বেছে নিন। গ্রেড ও সনদ দেখা যাবে।",
-            "সিদ্ধান্তের কার্ড পড়ুন: ফড়িয়ার দাম, যৌথ ট্রাক আর হিমাগার, প্রতিটিতে কত টাকা আসবে। উত্তর শুনতে ‘শুনুন’ চাপুন।",
-            "সরাসরি বেচতে ‘সরাসরি বাজার’ খুলুন, লট দিন ও দরের অপেক্ষা করুন। পছন্দের দর গ্রহণ করে ওয়ালেট নম্বর লিখে নিশ্চিত করুন: টাকা যাবে শুধু আপনার নিবন্ধিত ওয়ালেটে।",
-            "লটের কার্ডে ট্রাকের অবস্থান দেখুন। ফসল পৌঁছালে টাকা আপনার ওয়ালেটে ছাড় হয়।",
-            "কোনো সমস্যা হলে লটে ‘সমস্যা জানান’ চাপুন; ব্যাংক ডেস্ক সিদ্ধান্ত দেয়।"
+            "‘জিজ্ঞাসা’ পাতায় মাইকে চেপে বাংলায় বলুন, লিখে পাঠান, বা নমুনা প্রশ্ন শুনে দেখুন।",
+            "ফসলের মান জানতে ‘ছবি তুলে ফসলের মান দেখুন’ খুলুন। ছবি তুলুন, বা আগে তোলা ছবি বেছে নিন। গ্রেড ও সনদ দেখা যাবে।",
+            "পরামর্শ পড়ুন, তারপর দেখুন কোন পথে কত টাকা পেতে পারেন: যৌথ ট্রাক, সবচেয়ে ভালো দর, ফড়িয়া আর হিমাগার। শুনতে ‘উত্তরটি শুনুন’ চাপুন।",
+            "বেচতে ‘আমার বিক্রি’ খুলে ‘ফসল বিক্রির জন্য দিন’ চাপুন। দর এলে পছন্দের দরে ‘রাজি’ চাপুন, টাকার অঙ্ক দেখে ওয়ালেট নম্বর লিখুন: টাকা যাবে শুধু আপনার নিবন্ধিত ওয়ালেটে।",
+            "‘আমার বিক্রি’ পাতায় ওই বিক্রিতেই ট্রাকের অবস্থান দেখুন। মাল পৌঁছেছে বলে চালক জানালে আপনি টাকা পাবেন।",
+            "কোনো সমস্যা হলে ওই বিক্রিতে ‘সমস্যা জানান’ চাপুন; ব্যাংক সিদ্ধান্ত দেয়।"
           ] }
         ]
       },
@@ -178,10 +178,10 @@
         "blocks": [
           { "ol": [
             "ক্রেতা অ্যাকাউন্ট খুলুন; সাথে সাথে চালু হয়।",
-            "‘সরাসরি বাজার’ খুলে দর দেওয়ার মতো লটগুলো দেখুন, গ্রেড, ওজন ও জায়গা সহ।",
+            "‘ফসলের লট’ খুলে দেখুন কোন কোন ফসলে দর দেওয়া যায়, গ্রেড, ওজন ও জায়গা সহ।",
             "দর দিন। অন্যরা বেশি দর দিতে পারেন: কেউ আপনার দর ছাড়িয়ে গেলে বার্তা পাবেন, তখন দর বাড়াতে পারেন।",
-            "কৃষক আপনার দর গ্রহণ করলে ডেলিভারি পর্যন্ত আপনার টাকা আটকে থাকে। লটে ট্রাকের অবস্থান দেখুন।",
-            "ফসল গ্রেডের সাথে না মিললে লটে ‘সমস্যা জানান’ চাপুন; ব্যাংক ডেস্ক সিদ্ধান্ত দেয়।"
+            "কৃষক রাজি হলে মাল পৌঁছানো পর্যন্ত আপনার টাকা জমা থাকে। ‘আমার কেনা’ পাতায় ট্রাকের অবস্থান দেখুন।",
+            "ফসল গ্রেডের সাথে না মিললে ওই কেনায় ‘সমস্যা জানান’ চাপুন; ব্যাংক সিদ্ধান্ত দেয়।"
           ] }
         ]
       },
@@ -191,11 +191,11 @@
         "blocks": [
           { "ol": [
             "চালক অ্যাকাউন্ট খুলুন; সাথে সাথে চালু হয়।",
-            "আপনার আসন খুলুন: কোনো লট বিক্রি হলেই কাজটি দেখা যায়, সাথে বার্তাও আসে।",
-            "‘কাজটি নিন’ চাপুন, মাল তুলুন, তারপর ‘মাল তোলা হয়েছে: রওনা’ চাপুন।",
-            "রাজি থাকলে ‘লাইভ অবস্থান জানান’ চালু করুন: সেই বিক্রির কৃষক ও ক্রেতা দেখবেন ট্রাক মোটামুটি কোথায় আর কখন পৌঁছাবে।",
+            "‘আপনার কাজ’ পাতা খুলুন: কোনো লট বিক্রি হলেই কাজটি দেখা যায়, সাথে বার্তাও আসে।",
+            "‘কাজটি নিন’ চাপুন, মাল তুলুন, তারপর ‘মাল তুলেছি, রওনা দিচ্ছি’ চাপুন।",
+            "রাজি থাকলে ‘ট্রাক কোথায় আছে জানান’ চালু করুন: সেই বিক্রির কৃষক ও ক্রেতা দেখবেন ট্রাক মোটামুটি কোথায় আর কখন পৌঁছাবে।",
             "পথে মালের তাপমাত্রা জানান; পৌঁছানোর আগে ফসল নষ্টের ঝুঁকি থাকলে অ্যাপ সতর্ক করবে।",
-            "ক্রেতার কাছে পৌঁছে ‘পৌঁছে দিয়েছি: টাকা ছাড়’ চাপুন। কৃষক টাকা পান।"
+            "ক্রেতার কাছে পৌঁছে ‘পৌঁছে দিয়েছি’ চাপুন, তারপর নিশ্চিত করুন যে ক্রেতা মাল পেয়েছেন। কৃষক সঙ্গে সঙ্গে টাকা পান।"
           ] }
         ]
       },
@@ -205,7 +205,7 @@
         "blocks": [
           { "p": "এই অ্যাকাউন্টগুলো অনেক কৃষকের হয়ে কাজ করে এবং গুদাম বা টাকা সামলায়, তাই প্রথম ব্যবহারের আগে একজন অ্যাডমিন অনুমোদন দেন। নিবন্ধনের সময় আপনার প্রতিষ্ঠানের নাম দিন।" },
           { "ul": [
-            "সমবায়: সদস্যদের লট মিলিয়ে পূর্ণ ৫ টনের ট্রাক বানান, আর হিমাগারের চেম্বার ও এজেন্টদের কাজ দেখুন।",
+            "সমবায়: সদস্যদের লট ৫ টনের যৌথ ট্রাকে যোগ করুন, কোন ট্রাক কখন ছাড়বে দেখুন, আর মাল বেশি গরম হচ্ছে কি না যাচাই করুন।",
             "হিমাগার: চেম্বারের অবস্থা, ছোট কৃষকের জন্য রাখা অংশ, স্বাক্ষরিত বুকিং ও সংরক্ষণকাল।",
             "ব্যাংক: ডেলিভারি পর্যন্ত সব টাকা আটকে রাখা, অভিযোগের মীমাংসা, আর স্বাক্ষরিত সনদের ভিত্তিতে ঋণ।"
           ] }
@@ -230,10 +230,10 @@
         "id": "live",
         "title": "লাইভ ট্র্যাকিং",
         "blocks": [
-          { "p": "দর, বিক্রি, ডেলিভারি ও অভিযোগ ঘটার সাথে সাথে স্ক্রিনে আসে। কাজের জায়গার ওপরে ‘লাইভ’ চিহ্ন সংযোগ দেখায়; ‘আবার সংযোগ হচ্ছে’ দেখালেও পাতা কয়েক সেকেন্ড পরপর হালনাগাদ হয়।" },
+          { "p": "দর, বিক্রি, ডেলিভারি ও অভিযোগ ঘটার সাথে সাথে স্ক্রিনে আসে। ইন্টারনেট সংযোগ চলে গেলে পাতায় তা জানানো হয়, আর সবশেষ পাওয়া তালিকাটি দেখা যায়।" },
           { "ul": [
             "আপনার সাথে জড়িত কিছু ঘটলে বার্তা পাবেন: আপনার লটে নতুন দর, কেউ আপনার দর ছাড়িয়ে গেছেন, লট বিক্রি হয়েছে, চালকের জন্য কাজ অপেক্ষায়, মাল তোলা হয়েছে, পৌঁছেছে ও টাকা ছাড় হয়েছে, বা কোনো অভিযোগ খোলা বা মীমাংসা হয়েছে।",
-            "চালক অবস্থান জানালে লটে দেখা যায়, যেমন: ট্রাক ঢাকা থেকে ৪২ কিমি দূরে · পৌঁছাতে প্রায় ১.২ ঘণ্টা · ৩০ সেকেন্ড আগে হালনাগাদ।",
+            "চালক অবস্থান জানালে বিক্রির পাতায় দেখা যায় ট্রাকের আর কত পথ বাকি, যেমন: আর ৪২ কিমি, প্রায় ১ ঘণ্টা।",
             "অবস্থান প্রায় এক কিলোমিটার পর্যন্ত মোটা দাগে দেখানো হয়, শুধু সেই বিক্রির কৃষক, ক্রেতা ও চালক এবং ব্যাংক, বিচারক ও অ্যাডমিন ডেস্ক তা দেখেন; অন্য কোনো অ্যাকাউন্ট পায় না। ফসল পৌঁছালে বা চালক বন্ধ করলে থেমে যায়।"
           ] }
         ]
@@ -259,10 +259,10 @@
           { "faq": [
             { "q": "টাকা লাগে কি?", "a": "না। এটি একটি প্রদর্শনী: কোনো ফি নেই, সত্যিকারের টাকা লেনদেন হয় না; লেনদেনগুলো সিমুলেটেড।" },
             { "q": "সমবায়, হিমাগার বা ব্যাংকের অ্যাকাউন্ট কেন অপেক্ষায় থাকে?", "a": "এগুলো অনেক কৃষকের হয়ে কাজ করে এবং গুদাম বা টাকা সামলায়, তাই আগে একজন অ্যাডমিন যাচাই করেন। অনুমোদনের পর লগইন করতে পারবেন।" },
-            { "q": "অ্যাকাউন্ট আইডি ভুলে গেছি।", "a": "নিবন্ধনের সময় এবং কাজের জায়গার ওপরে এটি দেখানো হয়। একজন অ্যাডমিনও খুঁজে দিতে পারেন।" },
+            { "q": "অ্যাকাউন্ট আইডি ভুলে গেছি।", "a": "নিবন্ধনের সময় এটি দেখানো হয়, আর কাজের জায়গায় আপনার নামের মেনুতেও থাকে। একজন অ্যাডমিনও খুঁজে দিতে পারেন।" },
             { "q": "টাকা পাওয়ার ওয়ালেট বদলাতে পারি?", "a": "অ্যাপ থেকে এখনো না: টাকা যায় শুধু অ্যাকাউন্টে নিবন্ধিত ওয়ালেটে।" },
             { "q": "আমার অবস্থান কে দেখেন?", "a": "শুধু চালকেরা অবস্থান জানান, তাও নিজে চালু করলে। সেই বিক্রির কৃষক ও ক্রেতা তা দেখেন, প্রায় এক কিলোমিটার পর্যন্ত মোটা দাগে; ব্যাংক, বিচারক ও অ্যাডমিন ডেস্কও দেখে, অন্য কোনো অ্যাকাউন্ট পায় না।" },
-            { "q": "ইন্টারনেট ছাড়া চলে?", "a": "কৃষিনেক্সাস চালানো গ্রামের কিয়স্ক ইন্টারনেট ছাড়াও প্রশ্নের উত্তর দিতে পারে (ওপরের বারে ‘অফলাইন এজ’)। বাজার, লেনদেন ও লাইভ ট্র্যাকিংয়ে সংযোগ লাগে।" },
+            { "q": "ইন্টারনেট ছাড়া চলে?", "a": "কৃষিনেক্সাস চালানো গ্রামের কিয়স্ক ইন্টারনেট ছাড়াও প্রশ্নের উত্তর দিতে পারে (আপনার নামের মেনুতে ‘অফলাইন’ বেছে নিন)। বাজার, লেনদেন ও লাইভ ট্র্যাকিংয়ে সংযোগ লাগে।" },
             { "q": "আমার কণ্ঠ কি রেকর্ড হয়?", "a": "আপনার প্রশ্ন শুধু সেই উত্তরের জন্য ব্যবহার হয়, জমা রাখা হয় না। অনলাইনে ব্রাউজারের স্পিচ সেবা শোনে; অফলাইনে কিয়স্ক নিজেই লিখে নেয়।" }
           ] }
         ]

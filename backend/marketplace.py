@@ -474,10 +474,7 @@ class MarketBook:
                 raise HTTPException(status_code=403, detail="Only the farmer who listed this lot can accept a bid.")
             if lot.status != "OPEN":
                 raise HTTPException(status_code=409, detail="This lot is no longer open.")
-            if not auth.USERS.payout_wallet_matches(farmer, body.wallet, body.wallet_number):
-                raise HTTPException(status_code=409, detail=(
-                    "Payouts go only to the wallet registered with this account "
-                    f"({farmer.kyc.wallet_provider} {farmer.kyc.wallet_masked})."))
+            auth.own_payout_wallet(farmer, farmer.user_id, body.wallet, body.wallet_number)
             chosen = next((b for b in lot.bids if b.bid_id == body.bid_id and b.status == "ACTIVE"), None)
             if chosen is None:
                 raise HTTPException(status_code=404, detail="That bid is not active on this lot.")

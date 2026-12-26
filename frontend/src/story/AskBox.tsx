@@ -1,13 +1,14 @@
-import { CircleAlert, EyeOff, MessageCircleQuestion, RotateCcw, Send, ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowRight, CircleAlert, Mic, RotateCcw, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, type VoiceInteractResponse } from "../api/client";
 import { AnswerCard, AnswerPending } from "../components/AnswerCard";
-import { Button, Callout, INPUT, Spinner } from "../components/ui";
 import { cn } from "../lib/format";
 import { useCopy } from "../lib/i18n";
+import { listenOnce, speechRecognitionSupported } from "../lib/speech";
 import { englishSummary } from "../lib/summary";
 import { getState, useAppState } from "../state/store";
+import { FIELD, LimeButton, OUTLINE, SECTION } from "./parts";
 import { ASK_EXAMPLES } from "./presets";
 
 type View =
@@ -19,13 +20,14 @@ type View =
 const COPY = {
   en: {
     title: "Ask a farming question",
-    lede: "Type a question the way a farmer would: in Bangla, a regional dialect, Banglish or English.",
-    how: "Answers come from the agents' tools and a knowledge library. A language model only words the reply, and its numbers are checked against those sources. General advice the library does not cover is marked with a caution.",
+    lede: "Try an example, or ask the way you speak: in Bangla, a regional dialect, Banglish or English.",
     label: "Your farming question",
     placeholder: "e.g. ধানের পাতায় বাদামি দাগ, কী করব?",
-    ask: "Ask",
-    examples: "Try one:",
-    privacy: "Names and phone numbers are hidden before any agent or model sees the question.",
+    ask: "Ask", speak: "Speak", stop: "Stop",
+    listening: "Listening. Say your question, then press Stop.",
+    notHeard: "Your voice could not be heard. Check that the browser may use the microphone, or type your question.",
+    examples: "Try an example question",
+    privacy: "Phone, national ID and mobile-wallet numbers you type are hidden before the AI sees them. If you speak, a speech service (Google’s in Chrome) hears the recording first. Please leave out names and numbers.",
     asked: "You asked",
     clarify: "One detail is missing. Add it to your question above and ask again.",
     unreachable: "The server could not be reached, so this question was not answered. Try again in a moment.",
@@ -34,14 +36,15 @@ const COPY = {
     again: "Ask again",
   },
   bn: {
-    title: "কৃষির প্রশ্ন করুন",
-    lede: "কৃষক যেভাবে বলেন সেভাবেই লিখুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে।",
-    how: "উত্তর আসে এজেন্টদের টুল আর তথ্যভান্ডার থেকে; ভাষা-মডেল শুধু উত্তরটি গুছিয়ে লেখে, আর তার সংখ্যাগুলো এগুলোর সাথে মিলিয়ে দেখা হয়। তথ্যভান্ডারে নেই এমন সাধারণ পরামর্শে মেলানোর সূত্র থাকে না, তাই সেটি সতর্কতা দিয়ে চিহ্নিত থাকে।",
-    label: "আপনার কৃষি প্রশ্ন",
+    title: "চাষবাস নিয়ে প্রশ্ন করুন",
+    lede: "নিচের একটি নমুনা প্রশ্ন চাপুন, অথবা যেভাবে কথা বলেন সেভাবেই জিজ্ঞেস করুন: বাংলায়, আঞ্চলিক ভাষায়, বাংলিশে বা ইংরেজিতে।",
+    label: "আপনার প্রশ্ন",
     placeholder: "যেমন: ধানের পাতায় বাদামি দাগ, কী করব?",
-    ask: "জিজ্ঞেস করুন",
-    examples: "উদাহরণ:",
-    privacy: "কোনো এজেন্ট বা মডেল প্রশ্নটি দেখার আগেই নাম ও ফোন নম্বর লুকিয়ে ফেলা হয়।",
+    ask: "জিজ্ঞেস করুন", speak: "বলুন", stop: "থামুন",
+    listening: "শুনছি। প্রশ্নটি বলুন, তারপর “থামুন” চাপুন।",
+    notHeard: "আপনার কথা শোনা যায়নি। ব্রাউজারকে মাইক্রোফোন ব্যবহারের অনুমতি দিন, অথবা প্রশ্নটি লিখুন।",
+    examples: "নমুনা প্রশ্ন",
+    privacy: "লিখে প্রশ্ন করলে এআই দেখার আগেই ফোন, জাতীয় পরিচয়পত্র ও মোবাইল ওয়ালেট নম্বর লুকিয়ে ফেলা হয়। বলে প্রশ্ন করলে আগে একটি অনলাইন সেবা (ক্রোমে গুগলের) আপনার কথা শুনে লেখায় রূপ দেয়। দয়া করে কারও নাম বা নম্বর দেবেন না।",
     asked: "আপনার প্রশ্ন",
     clarify: "একটি তথ্য বাকি আছে। উপরের প্রশ্নে সেটি যোগ করে আবার জিজ্ঞেস করুন।",
     unreachable: "সার্ভারের সাথে সংযোগ হয়নি, তাই প্রশ্নটির উত্তর দেওয়া যায়নি। একটু পরে আবার চেষ্টা করুন।",
@@ -56,7 +59,7 @@ const COPY = {
  * an advisory answer from the library, a sale question as the agents' decision, a sale without its quantity as a question
  * back. One question at a time, and a 429 is honoured for as long as the node asks.
  */
-export function AskBox({ className }: { className?: string }) {
+export function AskBox() {
   const c = useCopy(COPY);
   const lang = useAppState((s) => s.lang);
   const [text, setText] = useState("");
@@ -64,6 +67,19 @@ export function AskBox({ className }: { className?: string }) {
   const [cooling, setCooling] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const asking = view.kind === "asking";
+  const [canSpeak] = useState(speechRecognitionSupported);
+  const [listening, setListening] = useState(false);
+  const [notHeard, setNotHeard] = useState(false);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+
+  // The words land in the field, not on the server: the visitor reads them, mends them and presses Ask.
+  const speak = () => {
+    if (listening) { stop.current?.(); return; }
+    setNotHeard(false);
+    setListening(true);
+    stop.current = listenOnce("bn-BD", setText, () => setNotHeard(true), () => { setListening(false); input.current?.focus(); }, setText);
+  };
 
   const ask = async (raw: string) => {
     const question = raw.trim();
@@ -96,80 +112,77 @@ export function AskBox({ className }: { className?: string }) {
   const summary = response && lang === "en" ? englishSummary(response) : "";
 
   return (
-    <section aria-labelledby="ask-title" className={cn("surface p-4 sm:p-5", className)}>
-      <h2 id="ask-title" className="m-0 flex items-center gap-2 text-lg leading-snug font-semibold tracking-tight text-ink">
-        <MessageCircleQuestion className="size-5 shrink-0 text-emerald-700" aria-hidden /> {c.title}
-      </h2>
-      <p className="m-0 mt-1 text-sm leading-relaxed text-pretty text-slate-600">{c.lede}</p>
+    <section aria-labelledby="ask-title" className={SECTION}>
+      <div className="reveal grid gap-6 rounded-[1.125rem] border border-k-line bg-k-panel p-5 sm:p-8 lg:grid-cols-[23.75rem_minmax(0,1fr)] lg:gap-16 lg:p-12">
+        <header>
+          <h2 id="ask-title" className="t-h2 m-0 text-balance">{c.title}</h2>
+          <p className="t-body m-0 mt-3 text-pretty text-k-muted">{c.lede}</p>
+        </header>
 
-      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
-        <label className="sr-only" htmlFor="ask-input">{c.label}</label>
-        <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn"
-          placeholder={c.placeholder} autoComplete="off" className={cn(INPUT, "min-h-12 w-auto min-w-0 flex-1")} />
-        <Button variant="primary" type="submit" className="min-h-12 shrink-0 px-4" disabled={asking || cooling || !text.trim()}>
-          {asking ? <Spinner /> : <Send className="size-4" aria-hidden />} <span className="max-[400px]:sr-only">{c.ask}</span>
-        </Button>
-      </form>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="mr-0.5 text-xs text-slate-500">{c.examples}</span>
-        {ASK_EXAMPLES.map((e) => (
-          <button key={e.id} type="button" onClick={() => void ask(e.question)} disabled={asking || cooling} title={e.question} lang={lang}
-            className={cn("inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-medium transition-colors enabled:hover:bg-emerald-50 enabled:hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9",
-              example?.id === e.id ? "border-emerald-700/40 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-700")}>
-            {e.label[lang]}
-          </button>
-        ))}
-      </div>
-
-      {shown && (
-        <div className="mt-4 space-y-3" aria-busy={asking} aria-live="polite">
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <div className="text-xs text-slate-500">{c.asked}</div>
-            <p lang="bn" className="voice m-0 text-base leading-relaxed wrap-anywhere text-slate-900">{shown.question}</p>
-            {lang === "en" && example && <p className="m-0 text-xs text-slate-600">“{example.english}”</p>}
+        <div className="min-w-0">
+          <p id="ask-examples" className="t-small m-0 font-semibold">{c.examples}</p>
+          <div role="group" aria-labelledby="ask-examples" className="mt-2 flex flex-wrap gap-2">
+            {ASK_EXAMPLES.map((e) => (
+              <button key={e.id} type="button" onClick={() => void ask(e.question)} disabled={asking || cooling || listening} title={e.question} aria-pressed={example?.id === e.id}
+                className={cn("t-small inline-flex min-h-11 items-center rounded-full border border-k-control px-4 font-semibold transition-colors disabled:cursor-not-allowed",
+                  example?.id === e.id ? "bg-k-success-bg" : "bg-k-card enabled:hover:bg-k-soft disabled:opacity-60")}>
+                {e.label[lang]}
+              </button>
+            ))}
           </div>
 
-          {view.kind === "asking" && <AnswerPending since={view.since} lang={lang} className="rounded-xl bg-slate-50 p-3" />}
+          <form className="mt-5" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
+            <label className="t-small block font-semibold" htmlFor="ask-input">{c.label}</label>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <div className={cn(FIELD, "min-h-15 pr-4 xl:w-auto xl:flex-1")}>
+                <input id="ask-input" ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} lang="bn" readOnly={listening}
+                  placeholder={c.placeholder} autoComplete="off" className="t-body min-h-14 w-full min-w-0 border-0 bg-transparent text-k-ink outline-hidden placeholder:text-k-muted" />
+              </div>
+              {canSpeak && (
+                <button type="button" onClick={speak} disabled={asking} className={cn(OUTLINE, "min-h-15 max-xl:flex-1")}>
+                  {listening ? c.stop : c.speak} {listening ? <Square className="size-4 fill-current" aria-hidden /> : <Mic className="size-5" aria-hidden />}
+                </button>
+              )}
+              <LimeButton type="submit" icon={ArrowRight} busy={asking} disabled={cooling || listening || !text.trim()} className="min-h-15 max-xl:flex-1">{c.ask}</LimeButton>
+            </div>
+            <p role="status" className={cn("t-small m-0", (listening || notHeard) && "mt-2", notHeard && "text-k-danger")}>{listening ? c.listening : notHeard ? c.notHeard : ""}</p>
+          </form>
 
-          {response?.status === "NEEDS_CLARIFICATION" && (
-            <Callout tone="amber" className="animate-rise">
-              <p lang="bn" className="voice m-0 text-base leading-relaxed text-ink">{response.follow_up_question_bn ?? response.spoken_response_bn}</p>
-              <p className="m-0 mt-1 text-xs text-slate-600">{c.clarify}</p>
-            </Callout>
-          )}
+          {shown && (
+            <div className="mt-5 grid gap-3" aria-busy={asking} aria-live="polite">
+              <div className="rounded-[0.875rem] bg-k-card px-4 py-3">
+                <p className="t-small m-0 text-k-muted">{c.asked}</p>
+                <p lang="bn" className="voice t-body m-0 wrap-anywhere">{shown.question}</p>
+                {lang === "en" && example && <p className="t-small m-0 text-k-muted">“{example.english}”</p>}
+              </div>
 
-          {response && view.kind === "answered" && response.status !== "NEEDS_CLARIFICATION" && (
-            <AnswerCard text={response.spoken_response_bn} answer={response.answer ?? response.orchestration?.state.answer_meta} lang={lang}
-              roundTripMs={view.ms} className="animate-rise">
-              {summary && <p className="m-0 mt-2 text-xs leading-relaxed text-slate-600">{summary}</p>}
-            </AnswerCard>
-          )}
+              {view.kind === "asking" && <AnswerPending since={view.since} lang={lang} className="rounded-[0.875rem] bg-k-card p-4" />}
 
-          {view.kind === "failed" && (
-            <div role="alert">
-              <Callout tone="red" icon={CircleAlert}>
-                <span className="block wrap-anywhere text-rose-800">{view.message}</span>
-                {view.retry && (
-                  <Button variant="ghost" className="mt-2" onClick={() => void ask(view.question)}>
-                    <RotateCcw className="size-3.5" aria-hidden /> {c.again}
-                  </Button>
-                )}
-              </Callout>
+              {response?.status === "NEEDS_CLARIFICATION" && (
+                <div className="rounded-[0.875rem] bg-k-warning-bg p-4">
+                  <p lang="bn" className="voice t-body m-0">{response.follow_up_question_bn ?? response.spoken_response_bn}</p>
+                  <p className="t-small m-0 mt-1">{c.clarify}</p>
+                </div>
+              )}
+
+              {response && view.kind === "answered" && response.status !== "NEEDS_CLARIFICATION" && (
+                <AnswerCard text={response.spoken_response_bn} answer={response.answer ?? response.orchestration?.state.answer_meta} lang={lang} roundTripMs={view.ms}>
+                  {summary && <p className="t-small m-0 mt-2">{summary}</p>}
+                </AnswerCard>
+              )}
+
+              {view.kind === "failed" && (
+                <div role="alert" className="rounded-[0.875rem] bg-k-danger-bg p-4 text-k-danger">
+                  <p className="t-body m-0 grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 wrap-anywhere"><CircleAlert className="mt-0.5 size-5" aria-hidden /> {view.message}</p>
+                  {view.retry && <button type="button" className={cn(OUTLINE, "mt-3")} onClick={() => void ask(view.question)}>{c.again} <RotateCcw className="size-5" aria-hidden /></button>}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* How answers are made and what is hidden: always shown, after the answer so it never parts question and reply. */}
-      <ul className="m-0 mt-4 grid list-none gap-1.5 border-t border-line p-0 pt-3 text-xs leading-relaxed">
-        <li className="flex gap-2 text-slate-600">
-          <ShieldCheck className="mt-[3px] size-3.5 shrink-0 text-emerald-700" aria-hidden /> <span className="max-w-[72ch]">{c.how}</span>
-        </li>
-        <li className="flex gap-2 text-slate-500">
-          <EyeOff className="mt-[3px] size-3.5 shrink-0" aria-hidden /> <span>{c.privacy}</span>
-        </li>
-      </ul>
+          <p className="t-small m-0 mt-4 text-pretty text-k-muted">{c.privacy}</p>
+        </div>
+      </div>
     </section>
   );
 }

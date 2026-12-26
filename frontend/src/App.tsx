@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import { api, connectAgentTrace } from "./api/client";
 import { Navbar } from "./components/Navbar";
@@ -6,6 +6,7 @@ import { Button } from "./components/ui";
 import { Alerts } from "./components/shell/Alerts";
 import { useCopy } from "./lib/i18n";
 import { homeOf } from "./lib/roles";
+import { useDark } from "./lib/theme";
 import { Link, routeOf, useLocation, type Route } from "./lib/router";
 import { connectMarketStream } from "./state/marketStream";
 import { getState, pushTraces, refreshPools, refreshQuota, refreshTelemetry, restoreSession, setState, useAppState } from "./state/store";
@@ -159,6 +160,15 @@ export default function App() {
     document.documentElement.lang = lang === "bn" ? "bn" : "en";
   }, [lang]);
 
+  // public/theme.js does the same before the first paint.
+  const dark = useDark();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (dark) root.dataset.theme = "dark";
+    else delete root.dataset.theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--k-page").trim());
+  }, [dark]);
+
   return (
     <>
       <a href="#main" onClick={(event) => { event.preventDefault(); focusMain(); }}
@@ -172,8 +182,8 @@ export default function App() {
           {route.page === "login" && <LoginPage />}
           {route.page === "signup" && <SignupPage />}
           {route.page === "guide" && <GuidePage />}
-          {route.page === "os" && <Gate><OsPage view={route.view} /></Gate>}
-          {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} /></Gate>}
+          {route.page === "os" && <Gate><OsPage view={route.view} rest={route.rest} /></Gate>}
+          {route.page === "admin" && <Gate adminOnly><AdminPage section={route.section} rest={route.rest} /></Gate>}
           {route.page === "docs" && <DocsShell />}
         </Suspense>
       </PageBoundary>

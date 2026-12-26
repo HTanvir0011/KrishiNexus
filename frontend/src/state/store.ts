@@ -41,12 +41,15 @@ export interface FocusChamber {
 }
 
 export type Lang = "en" | "bn";
+/** The overview's colours: a fixed choice, or whatever the device is set to. */
+export type Theme = "light" | "dark" | "device";
 
 export interface AppState {
   backendLive: boolean | null;
   /** Counts from GET /health for the navbar status pill. */
   health: { mcpServers: number; tools: number; speechToText: boolean } | null;
   lang: Lang;
+  theme: Theme;
   /** The logged-in demo account; authChecked turns true once a stored session has been confirmed or dropped. */
   user: AuthUser | null;
   authChecked: boolean;
@@ -73,6 +76,8 @@ export interface AppState {
 
 const MAX_TRACES = 600;
 const LANG_KEY = "knx.lang";
+/** index.html reads the same key before the first paint. */
+const THEME_KEY = "knx.theme";
 let alertSeq = 0;
 
 /** The remembered language; with none, Bangla for a browser set to Bangla. Storage can throw (private mode, blocked). */
@@ -86,10 +91,21 @@ function initialLang(): Lang {
   return navigator.language?.toLowerCase().startsWith("bn") ? "bn" : "en";
 }
 
+function initialTheme(): Theme {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Storage unavailable: follow the device.
+  }
+  return "device";
+}
+
 let state: AppState = {
   backendLive: null,
   health: null,
   lang: initialLang(),
+  theme: initialTheme(),
   user: null,
   authChecked: !hasSessionToken(),
   traceStatus: "connecting",
@@ -119,9 +135,10 @@ export function getState(): AppState {
 
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
   const next = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
-  if (next.lang !== state.lang) {
+  if (next.lang !== state.lang || next.theme !== state.theme) {
     try {
       localStorage.setItem(LANG_KEY, next.lang);
+      localStorage.setItem(THEME_KEY, next.theme);
     } catch {
       // Not persisted: the choice lasts for this visit only.
     }

@@ -41,7 +41,6 @@ export interface AskExample {
   label: { en: string; bn: string };
   question: string;
   english: string;
-  dialect?: string;
 }
 
 export const ASK_EXAMPLES: AskExample[] = [
@@ -51,12 +50,7 @@ export const ASK_EXAMPLES: AskExample[] = [
     english: "After the fog, black spots are appearing on my potato leaves. What disease is it, and what should I do?",
   },
   {
-    id: "dialect", label: { en: "In Rangpuri dialect", bn: "রংপুরের ভাষায়" }, dialect: "Rangpuri",
-    question: "বাহে, হিমাগারত আলু কত ডিগ্রিত থুইলে পচি যাইবে না?",
-    english: "At what temperature should potatoes be kept in the cold store so that they do not rot?",
-  },
-  {
-    id: "pesticide", label: { en: "Pesticide safety", bn: "কীটনাশকের নিরাপত্তা" },
+    id: "pesticide", label: { en: "Pesticide safety", bn: "কীটনাশকের নিরাপদ ব্যবহার" },
     question: "বেগুনে কীটনাশক দেওয়ার কত দিন পর তোলা নিরাপদ?",
     english: "How many days after spraying is brinjal safe to pick?",
   },

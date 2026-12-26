@@ -33,7 +33,7 @@ wake. Demo password: `krishi2026`.
 | `DRIVER-BOG-01` | Jalal Uddin, 5-ton truck driver |
 | `BUY-DHK-01` | Dhaka Fresh DC (buyer) |
 | `BANK-UCB-01` | UCB Agri Desk (bank) |
-| `JUDGE-01` | Judge: every seat in split-screen |
+| `JUDGE-01` | Judge: sees every role's pages |
 | `ADMIN-01` | Admin console |
 
 Every demo account uses the password `krishi2026`, or one click on the quick-login cards. This is a demo login, not
@@ -85,7 +85,7 @@ Team Heat Wave.
 | **CRAG pipeline with intent routing** | PII scrub → HyDE dialect rewrite → intent detection → hybrid BM25 + vector retrieval with RRF and reranking → GraphRAG multi-hop facts → Corrective-RAG grading → live MCP augmentation |
 | **LangGraph supervisor + 4 agents** | Vision grading, syndicate bypass (5-ton pooled trucks), cold-chain arbitrage (ΔΠ circuit-breaker), climate credit (SAR flood shield + 300–850 score) |
 | **Offline edge node** | Bangla voice pipeline, optical grader with signed certificates, local LLM manager for **Ollama** / llama.cpp / vLLM with automatic fallback when no runtime is reachable |
-| **Vite + React + TypeScript frontend** (`frontend/`, port `5173`) | A product overview at `/` with one-click live farmer decisions and live MCP cards; the live OS at `/os` (farmer zero-UI app, co-op command center with a Three.js cold-storage twin, market and bank desk); the `/docs` whitepaper with a 14-tool MCP inspector |
+| **Vite + React + TypeScript frontend** (`frontend/`, port `5173`) | A product overview at `/` with one-click live farmer decisions and live MCP cards; the live workspace at `/os` with pages for each role (farmer, buyer, truck driver, co-op, cold store with a Three.js chamber view, bank, judge); the `/docs` whitepaper with a 14-tool MCP inspector |
 | **Flutter mobile app** (`mobile/`, v1.2.0) | Android app (iOS-ready) on the same API and accounts: Bangla voice questions, phone-camera photo grading, lots and bids, driver jobs with live location, bank disputes, sign-up. See [`mobile/README.md`](mobile/README.md) |
 | **Accounts and admin console** | Seeded accounts for all eight roles (farmer, co-op, cold storage, buyer, driver, bank, judge, admin), password or quick login, HMAC-signed session tokens; sign-up at `/signup`; `/admin` reviews new accounts and manages demo state |
 | **Docker Compose** | Backend and nginx-served frontend; optional `local-llm` profile adds Ollama and pulls the quantised models; optional `data` profile adds PostgreSQL + pgvector, Neo4j, Redis and n8n, loaded with the app's own data |
@@ -161,7 +161,7 @@ docker compose up --build
 | URL | What |
 |---|---|
 | http://localhost:5173 | Product overview with live decision cards (nginx) |
-| http://localhost:5173/os | Live OS: split-screen judge mode |
+| http://localhost:5173/os | Live workspace (log in as `JUDGE-01` to see every role) |
 | http://localhost:5173/docs | Live whitepaper, MCP inspector, evals |
 | http://localhost:8000/docs | FastAPI OpenAPI reference |
 

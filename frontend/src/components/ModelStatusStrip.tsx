@@ -101,7 +101,7 @@ export function ModelStatusStrip({ className }: { className?: string }) {
         <h2 id="models-title" className="m-0 text-sm font-semibold text-slate-900">{c.title}</h2>
         {checkedAt && <span className="font-mono text-xs text-slate-600">{c.checked(checkedAt)}</span>}
       </div>
-      <ul className="m-0 mt-2 grid list-none gap-px overflow-hidden rounded-xl bg-slate-200 p-0 shadow-card ring-1 ring-slate-200 @lg:grid-cols-2 @4xl:grid-cols-5">
+      <ul className="m-0 mt-2 grid list-none gap-px overflow-hidden rounded-[1.125rem] border border-k-line bg-slate-200 p-0 @lg:grid-cols-2 @4xl:grid-cols-5">
         {KEYS.map((key, i) => {
           const model = report?.data[key];
           const where = model ? c.where[model.where] : "";
@@ -118,7 +118,7 @@ export function ModelStatusStrip({ className }: { className?: string }) {
                 <div className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 pl-4 text-xs text-slate-600 @4xl:flex-col">
                   {where && <span>{where}</span>}
                   {where && model?.name && <span aria-hidden className="@4xl:hidden">·</span>}
-                  {model?.name && <span className="min-w-0 truncate font-mono text-xs text-slate-500" title={model.name}>{model.name}</span>}
+                  {model?.name && <span className="max-w-full min-w-0 truncate font-mono text-xs text-slate-500" title={model.name}>{model.name}</span>}
                 </div>
               )}
               {model?.detail && <p className="m-0 mt-0.5 line-clamp-2 pl-4 text-xs leading-snug text-slate-500" title={model.detail}>{model.detail}</p>}

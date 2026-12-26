@@ -1,82 +1,65 @@
-import { lazy, Suspense, useEffect } from "react";
+import { ArrowRight, CircleAlert } from "lucide-react";
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from "react";
 
-import { api } from "../api/client";
-import { WorkspaceShell } from "../components/AccountControls";
-import { SampleDataNotice, Spinner } from "../components/ui";
+import { api, type Role } from "../api/client";
 import { useCopy } from "../lib/i18n";
 import { homeOf, ROLE_VIEWS } from "../lib/roles";
-import { Link, type OsView } from "../lib/router";
+import { navigate, replace, type OldView, type OsView } from "../lib/router";
 import { useAppState } from "../state/store";
+import { Loading, Main, Note } from "./kit";
+import { Page, Shell } from "./Shell";
 
-// Each seat is its own chunk, so a driver does not download the co-op desk or the Three.js twin.
-const BankDesk = lazy(() => import("../pages/BankDesk").then((m) => ({ default: m.BankDesk })));
-const BuyerBankPortal = lazy(() => import("../pages/BuyerBankPortal").then((m) => ({ default: m.BuyerBankPortal })));
-const CommandCenter = lazy(() => import("../pages/CommandCenter").then((m) => ({ default: m.CommandCenter })));
-const CoopDesk = lazy(() => import("../pages/CoopDesk").then((m) => ({ default: m.CoopDesk })));
-const FarmerZeroUIApp = lazy(() => import("../pages/FarmerZeroUIApp").then((m) => ({ default: m.FarmerZeroUIApp })));
-const DriverSeat = lazy(() => import("../pages/DriverSeat").then((m) => ({ default: m.DriverSeat })));
-const HimagarConsole = lazy(() => import("../pages/HimagarConsole").then((m) => ({ default: m.HimagarConsole })));
-const MarketplaceSeat = lazy(() => import("../pages/MarketplaceSeat").then((m) => ({ default: m.MarketplaceSeat })));
+type View = LazyExoticComponent<ComponentType<{ rest: string[] }>>;
+// Each role's pages are their own chunk, so a driver does not download the co-op's pages or the 3D cold store.
+const VIEWS: Record<OsView, View> = {
+  judge: lazy(() => import("./judge")), farmer: lazy(() => import("./farmer")), buyer: lazy(() => import("./buyer")), coop: lazy(() => import("./coop")),
+  store: lazy(() => import("./store")), driver: lazy(() => import("./driver")), bank: lazy(() => import("./bank")),
+};
+const FarmerSales: View = lazy(() => import("./farmerSales"));
 
 const COPY = {
-  en: {
-    title: "Live operations workspace",
-    lede: "One backend, seven seats: the farmer's phone, the co-op desk, the himagar (cold storage), the direct market, the truck driver, and the buyer and bank desk. An action in one updates the others.",
-    notAllowed: "This seat is not part of your role's workspace.",
-    toHome: "Go to my workspace",
-    loading: "Loading",
-  },
-  bn: {
-    title: "লাইভ অপারেশনস ওয়ার্কস্পেস",
-    lede: "একই ব্যাকএন্ড, সাতটি আসন: কৃষকের ফোন, সমবায় ডেস্ক, হিমাগার, সরাসরি বাজার, ট্রাকচালক, আর ক্রেতা ও ব্যাংক ডেস্ক। এক জায়গার কাজ অন্যগুলোতেও দেখা যায়।",
-    notAllowed: "এই আসনটি আপনার ভূমিকার কাজের জায়গায় নেই।",
-    toHome: "আমার কাজের জায়গা",
-    loading: "লোড হচ্ছে",
-  },
+  en: { title: "Your workspace", other: "This page is for another role", otherMore: "Go back to your own workspace to carry on.", mine: "Go to my page" },
+  bn: { title: "আপনার কাজের পাতা", other: "এই পাতা অন্যদের জন্য", otherMore: "কাজ চালিয়ে যেতে নিজের পাতায় ফিরুন।", mine: "আমার পাতায় যান" },
 };
 
-/** The live workspace for the logged-in account: only the seats its role may open (lib/roles.ts). The seat links, account and
- *  connection live in the shell (components/AccountControls.tsx). */
-export function OsPage({ view }: { view: OsView }) {
+/** Where an address from before 26 December 2026 leads today. */
+function today(view: OldView, role: Role): string {
+  if (view === "field") return "/os/farmer";
+  if (view === "himagar") return "/os/store";
+  if (view === "trade") return role === "farmer" ? "/os/farmer/sales" : "/os/buyer";
+  return role === "bank" ? "/os/bank/loans" : "/os/buyer/trucks";
+}
+const isOld = (view: OsView | OldView): view is OldView => !(view in VIEWS);
+
+/** The live workspace of the logged-in account: only the pages its role may open (lib/roles.ts). */
+export function OsPage({ view, rest }: { view: OsView | OldView; rest: string[] }) {
   const c = useCopy(COPY);
-  const user = useAppState((s) => s.user);
-  const backendLive = useAppState((s) => s.backendLive);
+  const role = useAppState((s) => s.user?.role);
   // The model servers sleep when idle: wake them as the workspace opens, before the first question.
   useEffect(() => api.warm(), []);
-  if (!user) return null;
-  const allowed = ROLE_VIEWS[user.role];
+  const moved = role && isOld(view) ? today(view, role) : null;
+  useEffect(() => {
+    if (moved) replace(moved);
+  }, [moved]);
+  if (!role || isOld(view)) return null;
+  if (!ROLE_VIEWS[role].includes(view)) {
+    return (
+      <Shell>
+        <Page title={c.title}>
+          <div className="grid max-w-[45rem] gap-5">
+            <Note tone="warning" icon={CircleAlert} title={c.other}>{c.otherMore}</Note>
+            <Main icon={ArrowRight} className="justify-self-start" onClick={() => navigate(homeOf(role))}>{c.mine}</Main>
+          </div>
+        </Page>
+      </Shell>
+    );
+  }
+  const sales = view === "farmer" && rest[0] === "sales";
+  const View = sales ? FarmerSales : VIEWS[view];
   return (
-    <WorkspaceShell current={view}>
-      <main id="main" className="mx-auto max-w-[1440px] px-4 pt-6 pb-16 sm:px-6 lg:px-8">
-        {backendLive === false && <SampleDataNotice className="mb-4" />}
-        <h1 className="m-0 text-2xl font-semibold tracking-tight text-ink lg:text-3xl">{c.title}</h1>
-        <p className="m-0 mt-1 max-w-[52rem] text-sm text-pretty text-muted">{c.lede}</p>
-
-        {/* Each seat fades in when you switch to it. */}
-        <div key={view} className="mt-5 animate-fade-in">
-          {!allowed.includes(view) && (
-            <p className="m-0 rounded-xl border border-line bg-slate-50 p-4 text-sm text-slate-700">
-              {c.notAllowed} <Link to={homeOf(user.role)} className="font-semibold text-emerald-700">{c.toHome}</Link>
-            </p>
-          )}
-          <Suspense fallback={<Spinner label={c.loading} />}>
-            {allowed.includes(view) && view === "judge" && (
-              <div className="grid gap-5 lg:grid-cols-12">
-                <FarmerZeroUIApp className="lg:sticky lg:top-5 lg:col-span-5 lg:max-h-[calc(100vh_-_40px)] xl:col-span-4 [&>div]:lg:max-h-[calc(100vh_-_40px)]" />
-                <CommandCenter className="lg:col-span-7 xl:col-span-8" />
-              </div>
-            )}
-            {allowed.includes(view) && view === "field" && <FarmerZeroUIApp className="mx-auto max-w-[440px]" />}
-            {allowed.includes(view) && view === "coop" && <CoopDesk />}
-            {allowed.includes(view) && view === "himagar" && <HimagarConsole />}
-            {allowed.includes(view) && view === "trade" && <MarketplaceSeat />}
-            {allowed.includes(view) && view === "driver" && <DriverSeat />}
-            {allowed.includes(view) && view === "market" && <BuyerBankPortal />}
-            {allowed.includes(view) && view === "bank" && <BankDesk />}
-          </Suspense>
-        </div>
-      </main>
-    </WorkspaceShell>
+    <Suspense fallback={<Shell><Page title={c.title} bare><Loading /></Page></Shell>}>
+      <View key={sales ? "sales" : view} rest={sales ? rest.slice(1) : rest} />
+    </Suspense>
   );
 }
 

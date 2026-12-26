@@ -1,19 +1,7 @@
-import { Circle, CircleAlert, CircleCheck, CircleX, FlaskConical, Info, Radio, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Circle, CircleAlert, CircleCheck, CircleX, Info, Radio, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "../lib/format";
-import { useCopy } from "../lib/i18n";
-
-const SAMPLE_COPY = {
-  en: "Sample data is showing because the server is not answering. It will update when the server is back.",
-  bn: "সার্ভার সাড়া দিচ্ছে না, তাই নমুনা তথ্য দেখানো হচ্ছে। সার্ভার ফিরলে হালনাগাদ হবে।",
-};
-
-/** Shown wherever cached stand-in figures could be read as live ones (backendLive false, or a withFallback result with live false). */
-export function SampleDataNotice({ className }: { className?: string }) {
-  const text = useCopy(SAMPLE_COPY);
-  return <Callout tone="sky" icon={FlaskConical} className={className}><span role="status">{text}</span></Callout>;
-}
 
 /** Semantic tones: emerald growth, amber action/quota, red = rose danger, sky cold chain/agents. */
 export type Tone = "emerald" | "amber" | "red" | "sky" | "slate";
@@ -32,7 +20,8 @@ const BADGE_DARK: Record<Tone, string> = {
   emerald: "text-emerald-300", amber: "text-amber-300", red: "text-rose-300", sky: "text-sky-300", slate: "text-slate-300",
 };
 
-/** Status label: icon + word in the tone colour. Long text wraps. `icon={null}` drops the icon. */
+/** Status label: icon + word in the tone colour. Long text wraps. `icon={null}` drops the icon, and an icon among the
+ *  children replaces it. */
 export function Badge({ tone = "slate", dark = false, icon, className, children }: {
   tone?: Tone;
   /** Inside an obsidian well. */
@@ -43,9 +32,9 @@ export function Badge({ tone = "slate", dark = false, icon, className, children 
 }) {
   const Icon = icon === undefined ? TONE_ICON[tone] : icon;
   return (
-    <span className={cn("inline-flex items-start gap-1 text-xs font-medium", (dark ? BADGE_DARK : BADGE_LIGHT)[tone], className)}>
+    <span className={cn("inline-flex items-start gap-1 text-xs font-medium [&:has(>span>svg)>svg]:hidden", (dark ? BADGE_DARK : BADGE_LIGHT)[tone], className)}>
       {Icon && <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0 [&>svg]:mr-1 [&>svg]:inline-block [&>svg]:size-3.5 [&>svg]:align-[-0.2em]">{children}</span>
     </span>
   );
 }
@@ -66,7 +55,7 @@ export function Callout({ tone = "sky", icon, title, children, className }: {
 }) {
   const Icon = icon ?? TONE_ICON[tone];
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm text-slate-700", CALLOUT_BG[tone], className)}>
+    <div className={cn("flex items-start gap-2.5 rounded-[0.875rem] px-3.5 py-3 text-sm text-slate-700", CALLOUT_BG[tone], className)}>
       <Icon className={cn("mt-0.5 size-4 shrink-0", CALLOUT_ICON[tone])} aria-hidden />
       <div className="min-w-0">
         {title && <div className="font-semibold text-ink">{title}</div>}
@@ -76,7 +65,7 @@ export function Callout({ tone = "sky", icon, title, children, className }: {
   );
 }
 
-export const INPUT = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-ink outline-hidden placeholder:text-slate-500 focus-visible:ring-[3px] focus-visible:ring-emerald-700 aria-invalid:border-rose-600";
+export const INPUT = "min-h-12 w-full rounded-[0.875rem] border border-k-control bg-white px-3.5 text-base text-ink outline-hidden placeholder:text-slate-500 focus-visible:ring-[3px] focus-visible:ring-emerald-700 aria-invalid:border-rose-600";
 
 export const describedBy = (id: string, { hint, error }: { hint?: ReactNode; error?: ReactNode }) => [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
@@ -91,7 +80,7 @@ export function Field({ id, label, hint, error, children, className }: {
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">{label}</label>
+      <label htmlFor={id} className="text-sm font-semibold text-ink">{label}</label>
       {children}
       {hint && <p id={`${id}-hint`} className="m-0 text-xs text-slate-600">{hint}</p>}
       {error && <p id={`${id}-error`} className="m-0 flex items-start gap-1 text-sm text-rose-600"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{error}</p>}
@@ -112,24 +101,24 @@ export function Panel({ title, icon, actions, well = false, className, bodyClass
   return (
     <section className={cn(well ? "well" : "surface", "flex min-h-0 min-w-0 flex-col", className)}>
       {(title || actions) && (
-        <header className={cn("flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3", well ? "border-white/10" : "border-line")}>
-          <h2 className={cn("m-0 flex min-w-0 items-center gap-2 text-lg font-semibold", well ? "text-slate-100" : "text-ink")}>
+        <header className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-3 sm:px-5", well && "border-b border-white/10")}>
+          <h2 className={cn("m-0 flex min-w-0 items-center gap-2.5 text-xl font-semibold", well ? "text-slate-100" : "text-ink")}>
             {icon && <span className={cn("shrink-0", !well && "text-brand")}>{icon}</span>}
-            <span className="truncate">{title}</span>
+            <span className="min-w-0 text-balance">{title}</span>
           </h2>
           {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">{actions}</div>}
         </header>
       )}
-      <div className={cn("min-h-0 flex-1 p-4", bodyClassName)}>{children}</div>
+      <div className={cn("min-h-0 flex-1 p-4 sm:px-5 sm:pb-5", (title || actions) && !well && "pt-1", bodyClassName)}>{children}</div>
     </section>
   );
 }
 
 const BUTTON_VARIANTS = {
   primary: "bg-brand text-white hover:bg-emerald-800",
-  accent: "bg-accent text-on-accent hover:bg-amber-300",
-  danger: "border border-rose-600 bg-white text-rose-600 hover:bg-rose-50",
-  ghost: "border border-slate-300 bg-white text-ink hover:bg-slate-50",
+  accent: "bg-accent text-on-accent hover:bg-k-action-hover",
+  danger: "border border-rose-600 bg-transparent text-rose-600 hover:bg-rose-50",
+  ghost: "border border-k-control bg-transparent text-ink hover:bg-slate-50",
   quiet: "text-brand hover:bg-emerald-50",
 } as const;
 
@@ -140,7 +129,7 @@ export function Button({ variant = "ghost", className, children, ...props }: But
     <button
       type="button"
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold sm:min-h-10",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold",
         // A press is acknowledged at once (100 ms) and released quicker than it arrived.
         "transition-[color,background-color,box-shadow,transform] duration-150 enabled:active:scale-[0.98] enabled:active:duration-100",
         "disabled:cursor-not-allowed disabled:opacity-50",
@@ -222,12 +211,12 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
     event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[at]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={cn("inline-flex max-w-full rounded-[10px] border border-line bg-slate-100 p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={cn("inline-flex max-w-full rounded-full bg-slate-100 p-1", className)}>
       {options.map((option) => (
         <button key={option.value} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value ? 0 : -1}
           onClick={() => onChange(option.value)} title={option.title}
-          className={cn("inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:min-h-11 max-sm:min-w-11",
-            value === option.value ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-slate-900")}>
+          className={cn("inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors max-sm:min-h-11 max-sm:min-w-11",
+            value === option.value ? "bg-white font-semibold text-ink" : "text-slate-600 hover:text-slate-900")}>
           {option.label}
         </button>
       ))}

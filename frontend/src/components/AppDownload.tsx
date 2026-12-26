@@ -24,14 +24,14 @@ export function AppDownload({ className, quiet = false, dark = false }: { classN
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className)}>
       <a href={site.apk} className={cn("inline-flex min-h-11 items-center gap-2 px-4 text-base font-semibold no-underline transition-colors",
-        dark ? "min-h-12 rounded-full bg-[#bdec3c] px-6 text-[#073d3d] hover:bg-[#cdf35e]"
-          : quiet ? "rounded-xl border border-slate-300 bg-white text-ink hover:bg-slate-50" : "rounded-xl bg-brand text-white hover:bg-emerald-800")}>
+        dark ? "min-h-12 rounded-full bg-k-action px-6 text-k-on-action hover:bg-k-action-hover"
+          : quiet ? "rounded-full border border-k-control px-5 text-ink hover:bg-slate-50" : "rounded-full bg-brand px-5 text-white hover:bg-emerald-800")}>
         <Download className="size-4" aria-hidden /> {c.get}
       </a>
-      <span className={cn("flex flex-wrap items-center gap-x-2 text-xs", dark ? "text-emerald-50/80" : "text-slate-600")}>
+      <span className={cn("flex flex-wrap items-center gap-x-2 text-xs", dark ? "text-k-on-deep-muted" : "text-slate-600")}>
         <span>{c.meta}</span>
         <a href={site.apk_armv7} className={cn("inline-flex min-h-11 items-center font-medium",
-          dark ? "text-white hover:text-[#bdec3c]" : "text-brand hover:text-emerald-800")}>{c.older}</a>
+          dark ? "text-k-on-deep hover:text-k-action" : "text-brand hover:text-emerald-800")}>{c.older}</a>
       </span>
     </div>
   );

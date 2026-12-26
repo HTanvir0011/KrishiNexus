@@ -3,11 +3,14 @@
 /*
  * KrishiNexus design tokens, from the Krishi Wallet palette (docs/design/mobile.md). The ramps below are remapped on purpose
  * (docs/architecture.md 9.1): emerald is the deep teal brand #0B4A46, slate a sage neutral, amber the mustard, rose the danger red,
- * sky a blue-grey for cold chain and info. Mustard (amber-400) is a fill for primary actions only, never text; amber text uses 700.
+ * sky a blue-grey for cold chain and info. Lime (accent) is a fill for the one main action of a screen, never text; mustard marks the
+ * farmer's share and warnings, and amber text uses 700.
  * New code uses the semantic aliases (brand, accent, ink, muted, line, canvas, danger). Type is the text-xs..text-4xl scale,
  * Bangla scaled 6.25% by --script-scale. Three surfaces: the warm canvas, white cards (.surface) and obsidian wells (.well).
  */
 @theme {
+  /* The overview's desktop layout starts here (1280 px): its hero and app panel need the full 1200 px column. */
+  --breakpoint-wide: 80rem;
   /* Deep teal brand and sage neutrals, shared by every page (the overview sets the look; the workspace follows). */
   --color-emerald-50: #EDF4EE;
   --color-emerald-100: #D4E7DA;
@@ -77,13 +80,13 @@
   --font-mono: ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
   --color-canvas: #F0F2DD;
-  --color-obsidian: #090d16;
-  --color-obsidian-raised: #0f172a;
+  --color-obsidian: #0a1714;
+  --color-obsidian-raised: #12251f;
 
   --color-brand: var(--color-emerald-700);
   --color-brand-deep: var(--color-emerald-900);
-  --color-accent: var(--color-amber-400);
-  --color-on-accent: var(--color-amber-950);
+  --color-accent: #BDEC3C;
+  --color-on-accent: #073D3D;
   --color-ink: var(--color-slate-900);
   --color-muted: var(--color-slate-600);
   --color-line: var(--color-slate-200);
@@ -166,7 +169,10 @@
 /* Outside @theme so the Bangla override below can change it per page language. */
 :root {
   --script-scale: 1;
-  --nav-h: 3.2rem; /* 20% under the old 4rem bar */
+  --nav-h: 4.5rem;
+}
+@media (min-width: 70rem) {
+  :root { --nav-h: 4.75rem; }
 }
 html[lang="bn"] {
   --script-scale: 1.0625;
@@ -199,10 +205,6 @@ body {
   :focus-visible {
     outline: 3px solid var(--color-emerald-700);
     outline-offset: 2px;
-  }
-  /* On a brand-green fill the green ring vanishes. */
-  .on-brand :focus-visible {
-    outline-color: #fff;
   }
   /* The page's main region takes focus after a route change (App.tsx) so a screen reader announces it; it is not a control, so no ring. */
   main:focus-visible {
@@ -238,31 +240,322 @@ html {
   letter-spacing: 0;
 }
 
-/* The overview's own palette: deep teal ink on a pale sage page, a lime mark for the one action, soft green hairlines,
-   white cards with round corners and pill buttons. Scoped to .story, so the workspace keeps its own look. */
-.story {
-  --color-brand: #0b4a46;
-  --color-brand-deep: #073d3d;
-  --color-accent: #bdec3c;
-  --color-on-accent: #073d3d;
-  --color-ink: #073d3d;
-  --color-muted: #47605c;
-  --color-line: #cfdcc6;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
+/* The public overview, its header and the public footer: the approved Figma page (24 to 26 December 2026), light and dark.
+   Colours are the k-* names below; dark is on while <html> has data-theme="dark" (public/theme.js, then App.tsx). */
+@theme inline {
+  --color-k-page: var(--k-page);
+  --color-k-paper: var(--k-paper);
+  --color-k-paper-ink: var(--k-paper-ink);
+  --color-k-bezel: var(--k-bezel);
+  --color-k-card: var(--k-card);
+  --color-k-soft: var(--k-soft);
+  --color-k-track: var(--k-track);
+  --color-k-panel: var(--k-panel);
+  --color-k-deep: var(--k-deep);
+  --color-k-deep-raised: var(--k-deep-raised);
+  --color-k-success-bg: var(--k-success-bg);
+  --color-k-danger-bg: var(--k-danger-bg);
+  --color-k-warning-bg: var(--k-warning-bg);
+  --color-k-action: var(--k-action);
+  --color-k-action-hover: var(--k-action-hover);
+  --color-k-action-pressed: var(--k-action-pressed);
+  --color-k-on-action: var(--k-on-action);
+  --color-k-ink: var(--k-ink);
+  --color-k-muted: var(--k-muted);
+  --color-k-brand: var(--k-brand);
+  --color-k-danger: var(--k-danger);
+  --color-k-warning: var(--k-warning);
+  --color-k-on-deep: var(--k-on-deep);
+  --color-k-on-deep-muted: var(--k-on-deep-muted);
+  --color-k-line: var(--k-line);
+  --color-k-control: var(--k-control);
+  --color-k-line-deep: var(--k-line-deep);
+  --color-k-farmer: var(--k-farmer);
+  --color-k-good: var(--k-good);
+  --color-k-neutral: var(--k-neutral);
+  --color-k-bad: var(--k-bad);
+  --color-k-trader: var(--k-trader);
+  --color-k-store-traders: var(--k-store-traders);
+  --color-k-store-owners: var(--k-store-owners);
+  --color-k-store-booked: var(--k-store-booked);
+  --color-k-store-open: var(--k-store-open);
+  --color-k-logo-field: var(--k-logo-field);
+  --color-k-logo-grain: var(--k-logo-grain);
+  --color-k-logo-water: var(--k-logo-water);
+  --color-k-logo-leaf: var(--k-logo-leaf);
+  --color-k-logo-field-deep: var(--k-logo-field-deep);
+  --color-k-logo-water-deep: var(--k-logo-water-deep);
+  --color-k-logo-leaf-deep: var(--k-logo-leaf-deep);
+  --color-k-grass: var(--k-grass);
+  --color-k-ground: var(--k-ground);
+  --color-k-ledge-top: var(--k-ledge-top);
+  --color-k-ledge-face: var(--k-ledge-face);
+  --color-k-ledge-edge: var(--k-ledge-edge);
+  --color-k-shadow: var(--k-shadow);
 }
-/* Page titles in bold, the weight bau.edu.bd uses; Anek Bangla carries both scripts. Unlayered, so it beats the weight
-   utilities. The workspace's small h2 panel labels keep their own weight. */
+
+:root {
+  /* White paper with dark ink in both themes: buttons that sit on photos. */
+  --k-paper: #ffffff;
+  --k-paper-ink: #073d3d;
+  --k-bezel: #0b1413;
+  --k-page: #f0f2dd;
+  --k-card: #ffffff;
+  --k-soft: #f3f4e4;
+  --k-track: #e9ecd6;
+  --k-panel: #e9ecd6;
+  --k-deep: #073d3d;
+  --k-deep-raised: #0b4a46;
+  --k-success-bg: #edf4ee;
+  --k-danger-bg: #fdf1f0;
+  --k-warning-bg: #fdf8e7;
+  --k-action: #bdec3c;
+  --k-action-hover: #d3f27a;
+  --k-action-pressed: #a4d02a;
+  --k-on-action: #073d3d;
+  --k-ink: #073d3d;
+  --k-muted: #47605c;
+  --k-brand: #0b4a46;
+  --k-danger: #931c14;
+  --k-warning: #7a5300;
+  --k-on-deep: #ffffff;
+  --k-on-deep-muted: #d4e7da;
+  --k-line: #d8dec6;
+  --k-control: #3f8e76;
+  --k-line-deep: #76b095;
+  --k-farmer: #edb723;
+  --k-good: #1d725f;
+  --k-neutral: #4e8c9b;
+  --k-bad: #cc3a2d;
+  --k-trader: #aacfb8;
+  --k-store-traders: #073d3d;
+  --k-store-owners: #3f8e76;
+  --k-store-booked: #aacfb8;
+  --k-store-open: #edb723;
+  --k-logo-field: #0b4a46;
+  --k-logo-grain: #edb723;
+  --k-logo-water: #4e8c9b;
+  --k-logo-leaf: #1d725f;
+  --k-logo-field-deep: #ffffff;
+  --k-logo-water-deep: #6fa8b5;
+  --k-logo-leaf-deep: #aacfb8;
+  --k-grass: #073d3d;
+  --k-ground: #f0f2dd;
+  --k-ledge-top: #3f7a6c;
+  --k-ledge-face: #052e2e;
+  --k-ledge-edge: #8cbfa6;
+  --k-shadow: #021414;
+  --k-focus: #073d3d;
+  --k-photo: none;
+  --k-pool: transparent;
+}
+/* dark:start (scripts/prerender.mjs copies this block to the static pages). Screen only, so a printed page stays ink on paper. */
+@media screen {
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background: var(--k-page);
+  --k-page: #0e211a;
+  --k-card: #17352a;
+  --k-soft: #132b22;
+  --k-track: #285240;
+  --k-panel: #17352a;
+  --k-deep: #0a1913;
+  --k-deep-raised: #1f4436;
+  --k-success-bg: #14503d;
+  --k-danger-bg: #4f1b20;
+  --k-warning-bg: #43360f;
+  --k-action: #b9e04f;
+  --k-action-hover: #c9eb6c;
+  --k-action-pressed: #a4cb3c;
+  --k-on-action: #0a1913;
+  --k-ink: #efebdd;
+  --k-muted: #b3c4b8;
+  --k-brand: #8fddb8;
+  --k-danger: #ffada6;
+  --k-warning: #f2cb52;
+  --k-on-deep: #efebdd;
+  --k-on-deep-muted: #b3c4b8;
+  --k-line: #315343;
+  --k-control: #86a394;
+  --k-line-deep: #6f8e7e;
+  --k-farmer: #e5b33a;
+  --k-good: #4fbf93;
+  --k-neutral: #7db6c4;
+  --k-bad: #e8766d;
+  --k-trader: #94c4ac;
+  --k-store-traders: #8fddb8;
+  --k-store-owners: #4fbf93;
+  --k-store-booked: #5c9a80;
+  --k-store-open: #e5b33a;
+  --k-logo-field: #efebdd;
+  --k-logo-grain: #edb723;
+  --k-logo-water: #6fa8b5;
+  --k-logo-leaf: #94c4ac;
+  --k-logo-field-deep: #efebdd;
+  --k-logo-water-deep: #6fa8b5;
+  --k-logo-leaf-deep: #94c4ac;
+  --k-grass: #315343;
+  --k-ground: #1f4436;
+  --k-ledge-top: #2b5545;
+  --k-ledge-face: #122a20;
+  --k-ledge-edge: #7fae97;
+  --k-shadow: #000000;
+  --k-focus: #d3f27a;
+  --k-photo: brightness(0.88);
+  --k-pool: rgb(185 227 204 / 0.3);
+  /* The ramps the workspace, guide and whitepaper use, turned over: light steps become dark fills, dark steps light text. */
+  --color-white: #17352a;
+  --color-canvas: #0e211a;
+  --color-accent: #b9e04f;
+  --color-on-accent: #0a1913;
+  --color-emerald-50: #14503d;
+  --color-emerald-100: #1f5a47;
+  --color-emerald-200: #2c6b56;
+  --color-emerald-500: #4fbf93;
+  --color-emerald-600: #4fbf93;
+  --color-emerald-700: #8fddb8;
+  --color-emerald-800: #a5e6c8;
+  --color-emerald-900: #efebdd;
+  --color-emerald-950: #efebdd;
+  --color-slate-50: #132b22;
+  --color-slate-100: #285240;
+  --color-slate-200: #315343;
+  --color-slate-300: #86a394;
+  --color-slate-400: #8ba396;
+  --color-slate-500: #a9bbb0;
+  --color-slate-600: #b3c4b8;
+  --color-slate-700: #c5d2c8;
+  --color-slate-800: #dfe3d6;
+  --color-slate-900: #efebdd;
+  --color-amber-50: #43360f;
+  --color-amber-100: #524215;
+  --color-amber-400: #e5b33a;
+  --color-amber-500: #e5b33a;
+  --color-amber-600: #f2cb52;
+  --color-amber-700: #f2cb52;
+  --color-amber-800: #f2cb52;
+  --color-amber-900: #f7df8c;
+  --color-amber-950: #f7df8c;
+  --color-rose-50: #4f1b20;
+  --color-rose-100: #63242a;
+  --color-rose-500: #e8766d;
+  --color-rose-600: #ffada6;
+  --color-rose-700: #ffada6;
+  --color-rose-800: #ffc4bf;
+  --color-rose-900: #ffd9d6;
+  --color-rose-950: #ffd9d6;
+  --color-sky-50: #17363d;
+  --color-sky-100: #1f454e;
+  --color-sky-500: #7db6c4;
+  --color-sky-600: #7db6c4;
+  --color-sky-700: #a3d0db;
+  --color-sky-800: #a3d0db;
+  --color-sky-900: #cfe7ec;
+}
+}
+/* dark:end */
+:root[data-theme="dark"] body { background: var(--k-page); }
+
+/* Grounds that stay dark in both themes (telemetry wells, the camera) keep the light theme's ramps. */
+/* A drawing on a pale ground in both themes (the crop tray): its labels keep the light theme's colours. */
+.on-paper {
+  --color-white: #ffffff;
+  --color-ink: #0A3533;
+  --color-muted: #55665F;
+  --color-line: #D8DEC6;
+  --color-emerald-700: #0B4A46;
+  --color-amber-50: #FDF8E7;
+  --color-amber-700: #755300;
+}
+.well, .on-dark {
+  --color-ink: #0A3533;
+  --color-white: #ffffff;
+  --color-slate-100: #E9ECD6;
+  --color-slate-200: #D8DEC6;
+  --color-slate-300: #C2CAB0;
+  --color-slate-400: #9AA595;
+  --color-slate-500: #8b9a90;
+  --color-slate-700: #2F4846;
+  --color-slate-800: #1E3837;
+  --color-slate-900: #0A3533;
+  --color-rose-200: #F5B8B2;
+  --color-rose-950: #330A07;
+}
+.story {
+  background: var(--k-page);
+  color: var(--k-ink);
+}
+/* A region focused by script after a page change (so a screen reader starts there) is not a control: no ring. */
+[tabindex="-1"]:focus-visible { outline: none !important; }
+:is(.story, .workspace, .public-bar, .public-foot) :focus-visible {
+  outline: 3px solid var(--k-focus);
+  outline-offset: 3px;
+}
+:is(.on-deep, .public-foot) :focus-visible {
+  outline-color: var(--k-action-hover);
+}
+/* Photos are a little darker on the dark page, so they do not glare. */
+.k-photo { filter: var(--k-photo); }
+
+/* The overview's type styles, English and Bangla. In rem, so the page grows with the window (below). */
+.t-display { font-size: 2.25rem; line-height: 2.75rem; font-weight: 700; }
+html[lang="bn"] .t-display { font-size: 2.1875rem; line-height: 3.125rem; }
+.t-h2 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 700; }
+html[lang="bn"] .t-h2 { font-size: 1.75rem; line-height: 2.625rem; }
+.t-h3 { font-size: 1.375rem; line-height: 1.875rem; font-weight: 600; }
+html[lang="bn"] .t-h3 { font-size: 1.4375rem; line-height: 2.1875rem; }
+.t-lead { font-size: 1.1875rem; line-height: 1.875rem; }
+html[lang="bn"] .t-lead { font-size: 1.25rem; line-height: 2.125rem; }
+.t-body { font-size: 1rem; line-height: 1.625rem; }
+html[lang="bn"] .t-body { font-size: 1.0625rem; line-height: 1.875rem; }
+.t-small { font-size: 0.875rem; line-height: 1.375rem; }
+html[lang="bn"] .t-small { font-size: 0.9375rem; line-height: 1.625rem; }
+.t-button { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
+html[lang="bn"] .t-button { font-size: 1.125rem; line-height: 1.75rem; }
+.t-num { font-size: 2.75rem; line-height: 3.25rem; font-weight: 600; }
+html[lang="bn"] .t-num { font-size: 2.75rem; line-height: 3.5rem; }
+.t-num-md { font-size: 1.375rem; line-height: 1.875rem; font-weight: 600; }
+html[lang="bn"] .t-num-md { font-size: 1.4375rem; line-height: 2.125rem; }
+.t-best { font-size: 2.25rem; line-height: 2.75rem; font-weight: 600; }
+html[lang="bn"] .t-best { font-size: 2.25rem; line-height: 3rem; }
+.t-voice-md { font-size: 1.375rem; line-height: 2.25rem; }
+/* Three texts change style, not only size, between a phone and a wide screen. */
+.t-hero-lede { font-size: 1rem; line-height: 1.625rem; }
+html[lang="bn"] .t-hero-lede { font-size: 1.0625rem; line-height: 1.875rem; }
+.t-voice { font-size: 1.375rem; line-height: 2.25rem; }
+.t-role { font-size: 1rem; line-height: 1.625rem; font-weight: 600; }
+html[lang="bn"] .t-role { font-size: 1.0625rem; line-height: 1.875rem; }
+@media (min-width: 40rem) {
+  .t-voice { font-size: 1.875rem; line-height: 2.875rem; }
+  .t-role { font-size: 1.375rem; line-height: 1.875rem; }
+  html[lang="bn"] .t-role { font-size: 1.4375rem; line-height: 2.1875rem; }
+}
+@media (min-width: 80rem) {
+  .t-hero-lede { font-size: 1.1875rem; line-height: 1.875rem; }
+  html[lang="bn"] .t-hero-lede { font-size: 1.25rem; line-height: 2.125rem; }
+}
+.t-display, .t-h2, .t-num, .t-best, .t-num-md { letter-spacing: -0.01em; }
+html[lang="bn"] :is(.t-display, .t-h2, .t-num, .t-best, .t-num-md) { letter-spacing: 0; }
+@media (min-width: 40rem) {
+  .t-display { font-size: 3.25rem; line-height: 3.75rem; }
+  html[lang="bn"] .t-display { font-size: 3rem; line-height: 4.125rem; }
+}
+@media (min-width: 64rem) {
+  .t-display { font-size: 4.75rem; line-height: 5.25rem; }
+  html[lang="bn"] .t-display { font-size: 4.5rem; line-height: 6rem; }
+  .t-h2 { font-size: 2.375rem; line-height: 2.875rem; }
+  html[lang="bn"] .t-h2 { font-size: 2.375rem; line-height: 3.375rem; }
+}
+
 h1,
-.story h2 {
-  font-weight: 700;
+.story h2,
+.workspace h2 {
   letter-spacing: 0;
 }
-/* Wide screens: the whole overview grows with the window (type, spacing and the 105rem page cap), so a 1920 px
-   display is filled edge to edge instead of framing a 1280 px column. */
-html:has(.story) {
-  font-size: clamp(16px, 12px + 0.3vw, 20px);
+h1 { font-weight: 700; }
+/* Wide screens: the layout spreads (WRAP in story/parts.tsx) and the type grows only a little, 16 px at 1440 px to 20 px. */
+html:has(.story, .workspace) {
+  font-size: clamp(16px, 11.2px + 0.3333vw, 20px);
 }
 @layer components {
   /* A pen drawing painted through its mask in the current text colour. */
@@ -273,30 +566,29 @@ html:has(.story) {
     pointer-events: none;
   }
 }
-.story .surface {
-  background: #f6f7ea;
-  border: 1px solid var(--color-line);
-  border-radius: 16px;
-  box-shadow: none;
+
+/* The hero: page-coloured panels cut into the photo. Each .cut-* square paints the inverse curve where a panel's edge
+   meets the photo. --r is the corner radius. */
+.hero-cut { --r: 1.75rem; --g: 1.25rem; }
+.page-hero { --r: 1.75rem; }
+@media (min-width: 80rem) {
+  /* --hero-min keeps the two cuts apart on short laptop windows, so the photo stays in one piece. */
+  .hero-cut { --r: 2rem; --hero-min: 37.5rem; }
+  html[lang="bn"] .hero-cut { --hero-min: 41rem; }
+  /* One line across the photo's top edge, so the picture stays whole. */
+  .page-hero { --r: 2rem; }
+  .hero-cut .t-display { font-size: 3.5rem; line-height: 4rem; white-space: nowrap; }
+  html[lang="bn"] .hero-cut .t-display { font-size: 3.25rem; line-height: 4.5rem; }
 }
-/* The hero's sage panels cut into the photo: 30px sage squares with a round bite, set where a panel meets the photo,
-   so each join curves inward. The title panel's join exists only from xl, where that panel lifts 6rem above the photo. */
-.hero-btn-curve::before,
-.hero-btn-curve::after,
-.hero-curve::after {
-  content: "";
+.cut-tl, .cut-br {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  background: radial-gradient(circle at 100% 100%, transparent 29.5px, #f0f2dd 30px);
+  /* One pixel larger than the curve and tucked under its neighbours, so no seam of photo shows at fractional zoom. */
+  width: calc(var(--r) + 1px);
+  height: calc(var(--r) + 1px);
   pointer-events: none;
 }
-.hero-btn-curve::before { left: 0; bottom: -29px; }
-.hero-btn-curve::after { top: 0; right: -29px; }
-.hero-curve::after { display: none; }
-@media (min-width: 80rem) {
-  .hero-curve::after { display: block; top: 96px; right: -29px; }
-}
+.cut-tl { margin: -1px 0 0 -1px; background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--k-page) var(--r)); }
+.cut-br { margin: 0 -1px -1px 0; background: radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--k-page) var(--r)); }
 /* The hero's words rise in once on load, like the reveals below. */
 @keyframes hero-in {
   from { opacity: 0; transform: translateY(24px); }
@@ -310,23 +602,15 @@ html:has(.story) {
 @layer components {
   .story .reveal,
   .story .reveal-group > * {
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-    transition-delay: calc(0.15s + var(--i, 0) * 80ms);
+    transition: opacity 0.35s ease-out, transform 0.35s ease-out;
+    transition-delay: calc(var(--i, 0) * 50ms);
   }
   .story.motion .reveal:not(.in),
   .story.motion .reveal-group > :not(.in) {
     opacity: 0;
-    transform: translateY(40px);
+    transform: translateY(20px);
   }
 }
-/* Watercolour plants that grow in from the page edge, behind the content. */
-.story .leaf {
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
 /* Words a farmer says or hears; never interface text. */
 .voice {
   font-family: var(--font-voice);
@@ -340,18 +624,18 @@ html:has(.story) {
   letter-spacing: -0.01em;
 }
 
-/* White elevated card on the canvas. */
+/* A card on the canvas, as on the overview. */
 .surface {
-  background: #ffffff;
-  border-radius: 20px;
-  box-shadow: var(--shadow-card);
+  background: var(--k-card);
+  border: 1px solid var(--k-line);
+  border-radius: 1.125rem;
 }
 
 /* Obsidian telemetry well: agent trace, CAD viewport, SAR radar. */
 .well {
   background: var(--color-obsidian);
   border: 1px solid rgb(148 163 184 / 0.16);
-  border-radius: 12px;
+  border-radius: 1.125rem;
   color: var(--color-slate-200);
 }
 
@@ -394,5 +678,5 @@ body {
   }
 }
 
-/* Jumps to a section (/#tools-title) stop below the sticky bar. */
+/* Jumps to a section (/#run-title) stop below the sticky bar. */
 .story [id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
